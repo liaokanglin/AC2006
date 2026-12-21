@@ -1,0 +1,194 @@
+objs/apps/common/dev_manager/dev_manager.c.o: \
+  apps/common/dev_manager/dev_manager.c \
+  apps/common/dev_manager/dev_manager.h interface\system/includes.h \
+  interface/system/init.h interface/system/malloc.h \
+  interface/system/generic/typedef.h interface/system/generic/cpu.h \
+  interface/driver/cpu/br67\asm/cpu.h \
+  interface/driver/cpu/br67/asm/br67.h \
+  interface/driver/cpu/br67\br67_periph.h \
+  interface/driver/cpu/br67/asm/hal/adc_hal.h \
+  interface/driver/cpu/br67/asm/hal/adv_timer_hal.h \
+  interface/driver/cpu/br67/asm/hal/bsbpll_hal.h \
+  interface/driver/cpu/br67/asm/hal/dcdc_hal.h \
+  interface/driver/cpu/br67/asm/hal/dcp_hal.h \
+  interface/driver/cpu/br67/asm/hal/efuse_hal.h \
+  interface/driver/cpu/br67/asm/hal/emu_hal.h \
+  interface/driver/cpu/br67/asm/hal/eq_hal.h \
+  interface/driver/cpu/br67/asm/hal/espi_hal.h \
+  interface/driver/cpu/br67/asm/hal/fusb_hal.h \
+  interface/driver/cpu/br67/asm/hal/gpcnt_hal.h \
+  interface/driver/cpu/br67/asm/hal/gpio_hal.h \
+  interface/driver/cpu/br67/asm/hal/gptimer_hal.h \
+  interface/driver/cpu/br67/asm/hal/hacc_hal.h \
+  interface/driver/cpu/br67/asm/hal/i2c_hal.h \
+  interface/driver/cpu/br67/asm/hal/iomc_hal.h \
+  interface/driver/cpu/br67/asm/hal/lcdc_hal.h \
+  interface/driver/cpu/br67/asm/hal/ledc_hal.h \
+  interface/driver/cpu/br67/asm/hal/lrct_hal.h \
+  interface/driver/cpu/br67/asm/hal/mcpwm_hal.h \
+  interface/driver/cpu/br67/asm/hal/memcfg_hal.h \
+  interface/driver/cpu/br67/asm/hal/mtap_hal.h \
+  interface/driver/cpu/br67/asm/hal/mode_hal.h \
+  interface/driver/cpu/br67/asm/hal/pcnt_hal.h \
+  interface/driver/cpu/br67/asm/hal/pled_hal.h \
+  interface/driver/cpu/br67/asm/hal/pmu_hal.h \
+  interface/driver/cpu/br67/asm/hal/ppm_hal.h \
+  interface/driver/cpu/br67/asm/hal/pps_hal.h \
+  interface/driver/cpu/br67/asm/hal/qdec_hal.h \
+  interface/driver/cpu/br67/asm/hal/rcc_hal.h \
+  interface/driver/cpu/br67/asm/hal/sdc_hal.h \
+  interface/driver/cpu/br67/asm/hal/nfc_hal.h \
+  interface/driver/cpu/br67/asm/hal/sfc_hal.h \
+  interface/driver/cpu/br67/asm/hal/spdif_hal.h \
+  interface/driver/cpu/br67/asm/hal/spi_hal.h \
+  interface/driver/cpu/br67/asm/hal/src_hal.h \
+  interface/driver/cpu/br67/asm/hal/syspll_hal.h \
+  interface/driver/cpu/br67/asm/hal/txha_hal.h \
+  interface/driver/cpu/br67/asm/hal/uart_hal.h \
+  interface/driver/cpu/br67/asm/hal/uart_dt_hal.h \
+  interface/driver/cpu/br67/asm/hal/vcu_hal.h \
+  interface/driver/cpu/br67/asm/hal/vdo_hal.h \
+  interface/driver/cpu/br67/asm/hal/wakeup_hal.h \
+  interface/driver/cpu/br67/asm/hal/wla_hal.h \
+  interface/driver/cpu/br67/asm/hal/cordic_hal.h \
+  interface/driver/cpu/br67/asm/hal/udma_hal.h \
+  interface/driver/cpu/br67/asm/hal/aes_hal.h \
+  interface/driver/cpu/br67/asm/hal/wwdg_hal.h \
+  interface/driver/cpu/br67/asm/hal/lrc48m_hal.h \
+  interface/driver/cpu/br67/asm/hal/xosc_hal.h \
+  interface/driver/cpu/br67/asm/hal/dpll_hal.h \
+  interface/driver/cpu/br67/asm/hal/io_omap.h \
+  interface/driver/cpu/br67/asm/hal/io_imap.h \
+  interface/driver/cpu/br67/asm/hal/fir_hal.h \
+  interface/driver/cpu/br67/asm/hal/soarcfg_hal.h \
+  interface/driver/cpu/br67/asm/hal/fm_hal.h \
+  interface/driver/cpu/br67/audio/audio_hal.h \
+  interface/driver/cpu/br67/asm/csfr.h \
+  interface/driver/cpu/br67/asm/cache.h \
+  interface/driver/cpu/br67\asm/irq.h \
+  interface/driver/cpu/br67\asm/hwi.h interface/utils\generic/printf.h \
+  interface/system\generic/typedef.h interface/utils/generic/dlog.h \
+  interface/system/generic\typedef.h interface/utils\generic/log.h \
+  interface/system\generic/errno-base.h \
+  C:/JL/pi32/pi32v2-include\string.h C:/JL/pi32/pi32v2-include/_ansi.h \
+  C:/JL/pi32/pi32v2-include\newlib.h \
+  C:/JL/pi32/pi32v2-include\sys/config.h \
+  C:/JL/pi32/pi32v2-include\machine/ieeefp.h \
+  C:/JL/pi32/pi32v2-include\sys/features.h \
+  C:/JL/pi32/pi32v2-include\sys/reent.h \
+  C:/JL/pi32/pi32v2-include\sys/_types.h \
+  C:/JL/pi32/pi32v2-include\machine/_types.h \
+  C:/JL/pi32/pi32v2-include\machine/_default_types.h \
+  C:/JL/pi32/pi32v2-include\sys/lock.h \
+  C:/JL/pi32/pi32v2-include\sys/cdefs.h \
+  C:/JL/pi32/pi32v2-include\sys/string.h \
+  C:/JL/pi32/pi32v2-include\strings.h \
+  C:/JL/pi32/pi32v2-include\sys/types.h \
+  C:/JL/pi32/pi32v2-include\sys/_stdint.h \
+  C:/JL/pi32/pi32v2-include\machine/types.h interface\system/malloc.h \
+  interface/system/spinlock.h interface/system/generic\irq.h \
+  interface/system/task.h interface/system/os/os_api.h \
+  interface/system\os/os_cpu.h interface/system/generic\jiffies.h \
+  interface/system\os/os_error.h interface/system\os/os_type.h \
+  interface/system/timer.h interface/system/generic/list.h \
+  interface/utils\fs/fs.h interface/system\generic/ioctl.h \
+  interface/utils\generic/atomic.h interface\utils/sys_time.h \
+  interface/utils/fs/fs_file_name.h interface/utils/fs\sdfile.h \
+  interface/system\boot.h interface/system/bank_switch.h \
+  interface/system/movable.h interface\utils/syscfg_id.h \
+  interface/utils/device/vm.h interface/system/generic/includes.h \
+  interface/system/generic/index.h interface/utils\device/includes.h \
+  interface/utils/device/device.h interface/utils\device/ioctl_cmds.h \
+  interface/driver\cpu/includes.h \
+  interface/driver/cpu/br67\asm/clock_hal.h \
+  interface/driver/cpu/br67\asm/spiflash.h \
+  interface/driver/cpu/br67\asm/power_interface.h \
+  interface/driver/cpu/periph\gpio.h \
+  interface/driver/cpu/br67\asm/gpio_hw.h \
+  interface/driver/cpu/br67\asm/hal/crossbar_def.h \
+  interface/driver/cpu/br67/asm/power/p33/p33_sfr.h \
+  interface/driver/cpu/br67/asm/power/p33/p33_access.h \
+  interface/driver/cpu/br67/asm/power/p33/charge_hw.h \
+  interface/driver/cpu/br67/asm/power/p33/p33_api.h \
+  interface/driver/cpu/br67/asm/power/p11/p11_sfr.h \
+  interface/driver/cpu/br67/asm/power/power_api.h \
+  interface/driver\power/low_power.h \
+  interface/driver/power/power_manage.h \
+  interface/driver\power/power_wakeup.h \
+  interface/driver\power/power_reset.h interface/driver/power\hw/port.h \
+  interface/driver/cpu/br67/asm/power/power_port.h \
+  interface/driver/cpu/br67/asm/power/vbat_det_trim.h \
+  interface/driver/cpu/br67/asm/power/rtc.h interface/driver\power/wdt.h \
+  interface/driver/cpu/br67/asm/power/power_trim.h \
+  interface/driver\power/power_app.h \
+  interface/driver/power/lib_power_config.h \
+  interface/driver/cpu/br67/asm/power/power_compat.h \
+  interface/driver/cpu/br67\asm/efuse.h \
+  interface/driver/cpu/br67\asm/debug.h \
+  interface/driver/cpu/br67\asm/wdt.h \
+  interface/driver/cpu/periph\clock.h interface/driver/cpu/periph\crc.h \
+  interface/driver/cpu/periph\uart.h \
+  interface/utils/generic\circular_buf.h \
+  interface/driver/cpu/periph\gpadc.h \
+  interface/driver/cpu/br67\asm/gpadc_hw.h \
+  interface/driver/cpu/periph\gpadc_hw_v10.h \
+  interface/driver/cpu/periph\gptimer.h \
+  interface/driver/cpu/br67\asm/gptimer_hw.h \
+  interface/driver/cpu/periph\gptimer_hw_v5.h \
+  interface/driver\device/inside_flash.h \
+  interface/driver\device/rtc/rtc_dev.h \
+  interface/lib_config/soundbox\lib_driver_config.h \
+  interface/driver/device\tzflash_api.h \
+  interface/driver/cpu/periph\tzflash.h \
+  interface/driver/cpu/br67\asm/tzsfc.h \
+  interface/lib_config/soundbox\lib_system_config.h \
+  apps/common/dev_manager/dev_reg.h apps/soundbox/include\app_config.h \
+  apps/soundbox/board/br67\sdk_config.h \
+  apps/soundbox/board/br67/jlstream_node_cfg.h \
+  apps/soundbox/include/../car/car_config.h \
+  apps/soundbox/board/br67\board_config.h \
+  apps/soundbox/board/br67/board_ac200n_demo_global_build_cfg.h \
+  interface/media/cvp\audio_cvp_def.h interface/media\audio_def.h \
+  apps/common/third_party_profile/jieli/rcsp/rcsp_functions\rcsp_define.h \
+  interface/btctrler\btcontroller_mode.h \
+  apps/soundbox/include/user_cfg_id.h \
+  apps/common/config/include\bt_profile_cfg.h \
+  interface/btctrler\btcontroller_modules.h \
+  interface/btctrler/hci_transport.h interface/btctrler/ble/hci_ll.h \
+  C:/JL/pi32/pi32v2-include\stdint.h \
+  C:/JL/pi32/pi32v2-include\sys/_intsup.h \
+  C:/JL/pi32/pi32v2-include\stdlib.h \
+  C:/JL/pi32/pi32v2-include\machine/stdlib.h \
+  C:/JL/pi32/pi32v2-include\alloca.h \
+  interface/btctrler/classic/hci_lmp.h \
+  apps/common/device/usb\usb_std_class_def.h \
+  apps/common/device/usb\usb_common_def.h \
+  apps/soundbox/include\app_main.h apps/soundbox/include/app_msg.h \
+  apps/common\app_mode_manager/app_mode_manager.h \
+  apps/soundbox/include/app_mode.h apps/soundbox/include/poweroff.h \
+  apps/soundbox/include/app_default_msg_handler.h \
+  interface\system/event.h interface/system/generic/rect.h \
+  apps/soundbox/include/bt_background.h interface/btstack\avctp_user.h \
+  interface/btstack/btstack_typedef.h apps/soundbox/include/soundbox.h \
+  apps/soundbox/include/idle.h apps/soundbox/include/app_music.h \
+  apps/soundbox/include/app_main.h apps/common\music/breakpoint.h \
+  interface\media/audio_decoder.h interface\media/audio_base.h \
+  interface/media/media_memory.h apps/common\music/music_player.h \
+  apps/common\file_operate/file_manager.h \
+  audio/interface/include\file_player.h \
+  interface/media/framework/include\jlstream.h \
+  interface/media/framework/include/node_uuid.h \
+  interface\media/media_config.h interface/media\media_bank.h \
+  interface/utils\fs/resfile.h \
+  interface/media/framework/include/jlstream_report.h \
+  apps/common\music/music_decrypt.h apps/common\music/music_id3.h \
+  audio\effect/effects_default_param.h apps/soundbox/include/fm.h \
+  apps/soundbox/include/pc.h apps/soundbox/include/linein.h \
+  apps/soundbox/include/rtc.h apps/soundbox/include/record.h \
+  apps/soundbox/include/spdif.h apps/soundbox/include/power_on.h \
+  apps/soundbox/include/iis.h apps/soundbox/include/mic.h \
+  apps/soundbox/include/dsp_mode.h apps/soundbox/include/loudspeaker.h \
+  apps/common\fat_nor/nor_fs.h apps/common/dev_manager/dev_update.h \
+  interface/driver/cpu/br67\asm/sdmmc.h \
+  interface/driver\device/sdmmc/sdmmc.h \
+  interface/utils/fs\exflash_sdfile.h

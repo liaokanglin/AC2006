@@ -1,0 +1,1748 @@
+{
+ "fields": [
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "UI配置",
+    "enableUuid": "TCFG_UI_ENABLE",
+    "showComponentName": true,
+    "dataType": [
+     "8",
+     "1"
+    ],
+    "template": "",
+    "span": 24,
+    "formId": 660,
+    "renderKey": "6601678622212458",
+    "children": [
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "UI类型",
+       "enableUuid": "",
+       "showComponentName": false,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "template": "",
+       "span": 24,
+       "formId": 670,
+       "renderKey": "6701678623061293",
+       "children": [
+        {
+         "__config__": {
+          "label": "UI类型",
+          "labelWidth": 80,
+          "showLabel": true,
+          "tag": "el-radio-group",
+          "tagIcon": "radio",
+          "changeTag": true,
+          "defaultValue": "STYLE_JL_LED7",
+          "layout": "colFormItem",
+          "span": 24,
+          "optionType": "default",
+          "regList": [],
+          "required": false,
+          "border": false,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 669,
+          "renderKey": "6691678622751766",
+          "originValue": "STYLE_JL_LED7",
+          "saveWay": "macro",
+          "uuid": "CONFIG_UI_STYLE",
+          "tip": "选择LCD屏需要按说明添加资源文件",
+          "tipAlways": true,
+          "eventField": [],
+          "formItemWidth": ""
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "LED数码管屏",
+            "value": "STYLE_JL_LED7"
+           }
+          ]
+         },
+         "style": {
+          "width": "500px"
+         },
+         "size": "medium",
+         "disabled": false,
+         "id": "id_1678622751766_9",
+         "__vModel__": "field669"
+        }
+       ],
+       "eventField": []
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "40px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1678623061293_10",
+      "show-text": false
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "歌词配置",
+       "enableUuid": "",
+       "showComponentName": true,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "template": "",
+       "span": 24,
+       "formId": 799,
+       "renderKey": "7991679384397209",
+       "children": [
+        {
+         "__config__": {
+          "label": "歌词获取",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 12,
+          "showLabel": true,
+          "labelWidth": 130,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "float"
+          ],
+          "formId": 801,
+          "renderKey": "8011679384397209",
+          "eventField": [],
+          "uuid": "TCFG_LRC_LYRICS_ENABLE",
+          "saveWay": "macro",
+          "tip": "",
+          "formItemWidth": "",
+          "emptyValue": "0",
+          "originValue": 0
+         },
+         "style": {},
+         "disabled": true,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1679384397209_3",
+         "__vModel__": "field801"
+        },
+        {
+         "__config__": {
+          "label": "保存歌词时间标签到flash",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 12,
+          "showLabel": true,
+          "labelWidth": 200,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "float"
+          ],
+          "formId": 121,
+          "renderKey": "1211717576869109",
+          "eventField": [],
+          "uuid": "LRC_ENABLE_SAVE_LABEL_TO_FLASH",
+          "saveWay": "macro",
+          "tip": "可兼容长歌词文件，但需要占用flash空间（默认4k）",
+          "formItemWidth": "",
+          "emptyValue": "0",
+          "originValue": 0
+         },
+         "style": {},
+         "disabled": true,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1717576869109_0",
+         "__vModel__": "field121"
+        }
+       ],
+       "eventField": [],
+       "status": 1
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "30px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1679384397209_1",
+      "show-text": false
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "LED数码管屏配置",
+       "enableUuid": "",
+       "showComponentName": true,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "template": "",
+       "span": 24,
+       "formId": 806,
+       "renderKey": "8061679646183102",
+       "children": [
+        {
+         "__config__": {
+          "label": "LED屏驱动跑RAM",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 1,
+          "span": 6,
+          "showLabel": true,
+          "labelWidth": 130,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "float"
+          ],
+          "formId": 689,
+          "renderKey": "6891678623838622",
+          "saveWay": "macro",
+          "uuid": "TCFG_LED7_RUN_RAM",
+          "originValue": 1,
+          "formItemWidth": "",
+          "emptyValue": "0",
+          "eventField": []
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1678623838622_29",
+         "__vModel__": "field689"
+        },
+        {
+         "__config__": {
+          "label": "LED7脚数码管屏",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 1,
+          "span": 6,
+          "showLabel": true,
+          "labelWidth": 120,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "float"
+          ],
+          "formId": 787,
+          "renderKey": "7871678794312350",
+          "saveWay": "macro",
+          "uuid": "TCFG_UI_LED7_ENABLE",
+          "originValue": 1,
+          "formItemWidth": "",
+          "emptyValue": "0"
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1678794312350_1",
+         "__vModel__": "field787"
+        },
+        {
+         "__config__": {
+          "label": "LED7使用硬件模块",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 5,
+          "showLabel": true,
+          "labelWidth": 130,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "float"
+          ],
+          "formId": 210,
+          "renderKey": "2101769050200707",
+          "saveWay": "macro",
+          "uuid": "TCFG_LED7_USE_UDMA_ENABLE",
+          "originValue": 0,
+          "formItemWidth": "",
+          "emptyValue": "0",
+          "tip": "使用硬件模块推LED7需要保证LED7的IO都用同一组端口",
+          "tipAlways": false,
+          "eventField": []
+         },
+         "style": {},
+         "disabled": true,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1769050200707_0",
+         "__vModel__": "field210"
+        },
+        {
+         "__config__": {
+          "label": "硬件模块使用端口",
+          "showLabel": true,
+          "labelWidth": 130,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 5,
+          "required": false,
+          "defaultValue": "JL_PORTB",
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "status": 0,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 212,
+          "renderKey": "2121769050250415",
+          "eventField": [],
+          "uuid": "TCFG_LED7_GPIO_PORT",
+          "saveWay": "macro",
+          "originValue": "JL_PORTB",
+          "emptyValue": "JL_PORTB"
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "PORTA",
+            "value": "JL_PORTA",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "PORTB",
+            "value": "JL_PORTB",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "PORTC",
+            "value": "JL_PORTC",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "PORTF",
+            "value": "JL_PORTF",
+            "hide": false,
+            "disabled": false
+           }
+          ]
+         },
+         "placeholder": "请选择硬件模块使用端口",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": false,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1769050250415_2",
+         "__vModel__": "field212"
+        }
+       ],
+       "eventField": []
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "40px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1679646183102_0"
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "LED灯板配置",
+       "enableUuid": "",
+       "showComponentName": true,
+       "dataType": [
+        "float"
+       ],
+       "status": 1,
+       "template": "",
+       "hideAddTemplate": false,
+       "span": 24,
+       "formId": 107,
+       "renderKey": "1071717472883929",
+       "children": [
+        {
+         "__config__": {
+          "label": "LED灯板使能",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 12,
+          "showLabel": true,
+          "labelWidth": 180,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "status": 0,
+          "dataType": [
+           "float"
+          ],
+          "formId": 109,
+          "renderKey": "1091717473160379",
+          "formItemWidth": "",
+          "originValue": 0,
+          "saveWay": "macro",
+          "uuid": "LED_LYRICS_ENABLE"
+         },
+         "style": {},
+         "disabled": true,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1717473160378_5",
+         "__vModel__": "field109"
+        },
+        {
+         "__config__": {
+          "label": "开机动画",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 12,
+          "showLabel": true,
+          "labelWidth": 180,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "status": 0,
+          "dataType": [
+           "float"
+          ],
+          "formId": 110,
+          "renderKey": "1101717473376212",
+          "saveWay": "macro",
+          "uuid": "TCFG_LED_BOOT_ANIMATION"
+         },
+         "style": {},
+         "disabled": true,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1717473376212_6",
+         "__vModel__": "field110"
+        },
+        {
+         "__config__": {
+          "label": "本地歌词解析",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 12,
+          "showLabel": true,
+          "labelWidth": 180,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "status": 0,
+          "dataType": [
+           "float"
+          ],
+          "formId": 112,
+          "renderKey": "1121717479783363",
+          "uuid": "UI_LED_LRC_DECODE_FONT",
+          "saveWay": "macro",
+          "syncFlag": "",
+          "tip": "打开表示在本地将歌词字符串解析成待显示字符点阵buf，关闭则不处理歌词字符串；如果AD10X带有flash，则可以在AD10X端解析歌词"
+         },
+         "style": {},
+         "disabled": true,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1717479783363_8",
+         "__vModel__": "field112"
+        },
+        {
+         "__config__": {
+          "label": "串口通信使能",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 12,
+          "showLabel": true,
+          "labelWidth": 180,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "status": 0,
+          "dataType": [
+           "float"
+          ],
+          "formId": 113,
+          "renderKey": "1131717480857516",
+          "saveWay": "macro",
+          "uuid": "MUTIL_CPU_UART_UPDATE_ENABLE",
+          "originValue": 0,
+          "tip": "主控和AD10X的通信开关，串口通信；关闭则无法将待显示内容发送到AD10X"
+         },
+         "style": {},
+         "disabled": true,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1717480857516_9",
+         "__vModel__": "field113"
+        },
+        {
+         "__config__": {
+          "label": "AD10X不带flash",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 12,
+          "showLabel": true,
+          "labelWidth": 180,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "status": 0,
+          "dataType": [
+           "float"
+          ],
+          "formId": 114,
+          "renderKey": "1141717481132582",
+          "uuid": "AD10X_WITHOUT_FLASH",
+          "saveWay": "macro",
+          "tip": "AD10X不带flash时必须使能本地歌词解析；AD10X带flash时可自行选择是否使能本地歌词解析"
+         },
+         "style": {},
+         "disabled": true,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1717481132582_10",
+         "__vModel__": "field114"
+        },
+        {
+         "__config__": {
+          "label": "定时检测AD10X是否在线",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 12,
+          "showLabel": true,
+          "labelWidth": 180,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "status": 0,
+          "dataType": [
+           "float"
+          ],
+          "formId": 115,
+          "renderKey": "1151717481673884",
+          "saveWay": "macro",
+          "uuid": "LED_LYRICS_SH50_CHECK_ONLINE",
+          "tip": "当使能AD10X不带flash时，使能该配置可定时检测AD10X，保证AD10X工作正常；需在AD10X不带flash的前提下开启",
+          "eventField": []
+         },
+         "style": {},
+         "disabled": true,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1717481673884_11",
+         "__vModel__": "field115"
+        },
+        {
+         "__config__": {
+          "label": "串口通信TX引脚",
+          "showLabel": true,
+          "labelWidth": 160,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 12,
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 124,
+          "renderKey": "1241718350605276",
+          "saveWay": "macro",
+          "eventField": [
+           "device",
+           "gpio"
+          ],
+          "uuid": "UART_UPDATE_TX_PORT",
+          "emptyValue": "NO_CONFIG_PORT",
+          "defaultValue": "IO_PORTA_03",
+          "originValue": "id_1647485267192_69"
+         },
+         "__slot__": {
+          "options": []
+         },
+         "placeholder": "请选择串口通信TX引脚",
+         "style": {
+          "width": "80%"
+         },
+         "clearable": true,
+         "disabled": true,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1718350605276_2",
+         "__vModel__": "field124",
+         "searchSource": true
+        },
+        {
+         "__config__": {
+          "label": "串口通信RX引脚",
+          "showLabel": true,
+          "labelWidth": 160,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 12,
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 125,
+          "renderKey": "1251718350692227",
+          "saveWay": "macro",
+          "eventField": [
+           "device",
+           "gpio"
+          ],
+          "uuid": "UART_UPDATE_RX_PORT",
+          "emptyValue": "NO_CONFIG_PORT",
+          "defaultValue": "IO_PORTA_03",
+          "originValue": "id_1647485267192_69"
+         },
+         "__slot__": {
+          "options": []
+         },
+         "placeholder": "请选择串口通信RX引脚",
+         "style": {
+          "width": "80%"
+         },
+         "clearable": true,
+         "disabled": true,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1718350692227_3",
+         "__vModel__": "field125",
+         "searchSource": true
+        }
+       ],
+       "eventField": [],
+       "expand": 2,
+       "showResetBtn": false
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "300px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1717472883929_3",
+      "show-text": false
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "LCD屏配置",
+       "enableUuid": "",
+       "showComponentName": true,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "template": "",
+       "span": 24,
+       "formId": 690,
+       "renderKey": "6901678624035690",
+       "children": [
+        {
+         "__config__": {
+          "layout": "rowFormItem",
+          "tag": "group",
+          "tagIcon": "row",
+          "componentName": "row_759",
+          "enableUuid": "",
+          "showComponentName": false,
+          "dataType": [
+           "8",
+           "1"
+          ],
+          "template": "",
+          "span": 24,
+          "formId": 759,
+          "renderKey": "7591678632364022",
+          "children": [
+           {
+            "__config__": {
+             "label": "LCD SPI口选择",
+             "labelWidth": 150,
+             "showLabel": true,
+             "tag": "el-radio-group",
+             "tagIcon": "radio",
+             "changeTag": true,
+             "defaultValue": 1,
+             "layout": "colFormItem",
+             "span": 24,
+             "optionType": "default",
+             "regList": [],
+             "required": false,
+             "border": false,
+             "dataType": [
+              "float"
+             ],
+             "formId": 703,
+             "renderKey": "7031678624154420",
+             "saveWay": "macro",
+             "uuid": "TCFG_TFT_LCD_DEV_SPI_HW_NUM",
+             "originValue": 1,
+             "syncFlag": "",
+             "tip": "SPI引脚配置请在硬件SPI配置项配置",
+             "tipAlways": true,
+             "formItemWidth": "",
+             "eventField": []
+            },
+            "__slot__": {
+             "options": [
+              {
+               "label": "SPI1",
+               "value": 1
+              },
+              {
+               "label": "SPI2",
+               "value": 2
+              }
+             ]
+            },
+            "style": {
+             "width": "20%"
+            },
+            "size": "medium",
+            "disabled": false,
+            "id": "id_1678624154420_43",
+            "__vModel__": "field703"
+           }
+          ],
+          "eventField": []
+         },
+         "type": "default",
+         "justify": "start",
+         "align": "top",
+         "style": {
+          "height": "30px",
+          "paddingLeft": "0px"
+         },
+         "id": "id_1678632364022_99",
+         "show-text": false
+        },
+        {
+         "__config__": {
+          "layout": "rowFormItem",
+          "tag": "group",
+          "tagIcon": "row",
+          "componentName": "驱动选择",
+          "enableUuid": "",
+          "showComponentName": true,
+          "dataType": [
+           "float"
+          ],
+          "template": "",
+          "span": 24,
+          "formId": 758,
+          "renderKey": "7581678632344995",
+          "children": [
+           {
+            "__config__": {
+             "layout": "rowFormItem",
+             "tag": "group",
+             "tagIcon": "row",
+             "componentName": "row_807",
+             "enableUuid": "",
+             "showComponentName": false,
+             "dataType": [
+              "8",
+              "1"
+             ],
+             "template": "",
+             "span": 24,
+             "formId": 807,
+             "renderKey": "8071679647264246",
+             "children": [
+              {
+               "__config__": {
+                "label": "OLED屏使能",
+                "tag": "el-switch",
+                "tagIcon": "switch",
+                "defaultValue": 0,
+                "span": 24,
+                "showLabel": true,
+                "labelWidth": null,
+                "layout": "colFormItem",
+                "required": false,
+                "regList": [],
+                "changeTag": true,
+                "dataType": [
+                 "float"
+                ],
+                "formId": 760,
+                "renderKey": "7601678632436716",
+                "uuid": "TCFG_LCD_OLED_ENABLE",
+                "saveWay": "macro",
+                "tip": "",
+                "originValue": 0,
+                "eventField": []
+               },
+               "style": {},
+               "disabled": true,
+               "active-text": "",
+               "inactive-text": "",
+               "active-color": null,
+               "inactive-color": null,
+               "active-value": 1,
+               "inactive-value": 0,
+               "id": "id_1678632436716_100",
+               "__vModel__": "field760"
+              }
+             ],
+             "eventField": []
+            },
+            "type": "default",
+            "justify": "start",
+            "align": "top",
+            "style": {
+             "height": "40px",
+             "paddingLeft": "0px"
+            },
+            "id": "id_1679647264246_1"
+           },
+           {
+            "__config__": {
+             "layout": "rowFormItem",
+             "tag": "group",
+             "tagIcon": "row",
+             "componentName": "row_808",
+             "enableUuid": "",
+             "showComponentName": false,
+             "dataType": [
+              "8",
+              "1"
+             ],
+             "template": "",
+             "span": 24,
+             "formId": 808,
+             "renderKey": "8081679647283313",
+             "children": [
+              {
+               "__config__": {
+                "label": "SSD1306",
+                "tag": "el-switch",
+                "tagIcon": "switch",
+                "defaultValue": 0,
+                "span": 24,
+                "showLabel": true,
+                "labelWidth": null,
+                "layout": "colFormItem",
+                "required": false,
+                "regList": [],
+                "changeTag": true,
+                "dataType": [
+                 "float"
+                ],
+                "formId": 762,
+                "renderKey": "7621678634563748",
+                "uuid": "TCFG_OLED_SPI_SSD1306_ENABLE",
+                "saveWay": "macro",
+                "tip": "OLED 12864点阵屏",
+                "originValue": 0
+               },
+               "style": {},
+               "disabled": true,
+               "active-text": "",
+               "inactive-text": "",
+               "active-color": null,
+               "inactive-color": null,
+               "active-value": 1,
+               "inactive-value": 0,
+               "id": "id_1678634563748_1",
+               "__vModel__": "field762"
+              }
+             ],
+             "eventField": []
+            },
+            "type": "default",
+            "justify": "start",
+            "align": "top",
+            "style": {
+             "height": "40px",
+             "paddingLeft": "0px"
+            },
+            "id": "id_1679647283313_2"
+           }
+          ],
+          "eventField": [],
+          "saveWay": "macro"
+         },
+         "type": "default",
+         "justify": "start",
+         "align": "top",
+         "style": {
+          "height": "50px",
+          "paddingLeft": "0px"
+         },
+         "id": "id_1678632344995_98",
+         "show-text": false
+        }
+       ],
+       "eventField": [],
+       "status": 1
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "100px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1678624035690_30"
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "LED屏引脚配置",
+       "enableUuid": "",
+       "showComponentName": true,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "template": "",
+       "span": 24,
+       "formId": 687,
+       "renderKey": "6871678623647935",
+       "children": [
+        {
+         "__config__": {
+          "layout": "rowFormItem",
+          "tag": "group",
+          "tagIcon": "row",
+          "componentName": "row_671",
+          "enableUuid": "",
+          "showComponentName": false,
+          "dataType": [
+           "8",
+           "1"
+          ],
+          "template": "",
+          "span": 24,
+          "formId": 671,
+          "renderKey": "6711678623122614",
+          "children": [
+           {
+            "__config__": {
+             "label": "LED引脚0",
+             "showLabel": true,
+             "labelWidth": null,
+             "tag": "el-select",
+             "tagIcon": "select",
+             "layout": "colFormItem",
+             "span": 12,
+             "required": false,
+             "regList": [],
+             "changeTag": true,
+             "searchSource": false,
+             "dataType": [
+              "macro"
+             ],
+             "formId": 674,
+             "renderKey": "6741678623376462",
+             "saveWay": "macro",
+             "eventField": [
+              "device",
+              "gpio"
+             ],
+             "uuid": "TCFG_LED7_PIN0",
+             "emptyValue": "NO_CONFIG_PORT",
+             "defaultValue": "IO_PORTB_05",
+             "originValue": "id_1647485267192_79"
+            },
+            "__slot__": {
+             "options": []
+            },
+            "placeholder": "请选择LED引脚0",
+            "style": {
+             "width": "100%"
+            },
+            "clearable": true,
+            "disabled": false,
+            "filterable": false,
+            "multiple": false,
+            "id": "id_1678623376462_14",
+            "__vModel__": "field674",
+            "searchSource": true
+           },
+           {
+            "__config__": {
+             "label": "LED引脚1",
+             "showLabel": true,
+             "labelWidth": null,
+             "tag": "el-select",
+             "tagIcon": "select",
+             "layout": "colFormItem",
+             "span": 12,
+             "required": false,
+             "regList": [],
+             "changeTag": true,
+             "searchSource": false,
+             "dataType": [
+              "macro"
+             ],
+             "formId": 677,
+             "renderKey": "6771678623521305",
+             "saveWay": "macro",
+             "eventField": [
+              "device",
+              "gpio"
+             ],
+             "uuid": "TCFG_LED7_PIN1",
+             "emptyValue": "NO_CONFIG_PORT",
+             "defaultValue": "IO_PORTB_06",
+             "originValue": "id_1647485267192_80"
+            },
+            "__slot__": {
+             "options": []
+            },
+            "placeholder": "请选择LED引脚1",
+            "style": {
+             "width": "100%"
+            },
+            "clearable": true,
+            "disabled": false,
+            "filterable": false,
+            "multiple": false,
+            "id": "id_1678623521305_17",
+            "__vModel__": "field677",
+            "searchSource": true
+           }
+          ],
+          "eventField": []
+         },
+         "type": "default",
+         "justify": "start",
+         "align": "top",
+         "style": {
+          "height": "40px",
+          "paddingLeft": "0px"
+         },
+         "id": "id_1678623122614_11"
+        },
+        {
+         "__config__": {
+          "layout": "rowFormItem",
+          "tag": "group",
+          "tagIcon": "row",
+          "componentName": "row_678",
+          "enableUuid": "",
+          "showComponentName": false,
+          "dataType": [
+           "8",
+           "1"
+          ],
+          "template": "",
+          "span": 24,
+          "formId": 678,
+          "renderKey": "6781678623549283",
+          "children": [
+           {
+            "__config__": {
+             "label": "LED引脚2",
+             "showLabel": true,
+             "labelWidth": null,
+             "tag": "el-select",
+             "tagIcon": "select",
+             "layout": "colFormItem",
+             "span": 12,
+             "required": false,
+             "regList": [],
+             "changeTag": true,
+             "searchSource": false,
+             "dataType": [
+              "macro"
+             ],
+             "formId": 679,
+             "renderKey": "6791678623549283",
+             "saveWay": "macro",
+             "eventField": [
+              "device",
+              "gpio"
+             ],
+             "uuid": "TCFG_LED7_PIN2",
+             "emptyValue": "NO_CONFIG_PORT",
+             "defaultValue": "IO_PORTA_07",
+             "originValue": "id_1647485267192_73"
+            },
+            "__slot__": {
+             "options": []
+            },
+            "placeholder": "请选择LED引脚2",
+            "style": {
+             "width": "100%"
+            },
+            "clearable": true,
+            "disabled": false,
+            "filterable": false,
+            "multiple": false,
+            "id": "id_1678623549283_19",
+            "__vModel__": "field679",
+            "searchSource": true
+           },
+           {
+            "__config__": {
+             "label": "LED引脚3",
+             "showLabel": true,
+             "labelWidth": null,
+             "tag": "el-select",
+             "tagIcon": "select",
+             "layout": "colFormItem",
+             "span": 12,
+             "required": false,
+             "regList": [],
+             "changeTag": true,
+             "searchSource": false,
+             "dataType": [
+              "macro"
+             ],
+             "formId": 680,
+             "renderKey": "6801678623549283",
+             "saveWay": "macro",
+             "eventField": [
+              "device",
+              "gpio"
+             ],
+             "uuid": "TCFG_LED7_PIN3",
+             "emptyValue": "NO_CONFIG_PORT",
+             "defaultValue": "IO_PORTA_08",
+             "originValue": "id_1653449701350_0"
+            },
+            "__slot__": {
+             "options": []
+            },
+            "placeholder": "请选择LED引脚3",
+            "style": {
+             "width": "100%"
+            },
+            "clearable": true,
+            "disabled": false,
+            "filterable": false,
+            "multiple": false,
+            "id": "id_1678623549283_20",
+            "__vModel__": "field680",
+            "searchSource": true
+           }
+          ],
+          "eventField": []
+         },
+         "type": "default",
+         "justify": "start",
+         "align": "top",
+         "style": {
+          "height": "40px",
+          "paddingLeft": "0px"
+         },
+         "id": "id_1678623549283_18"
+        },
+        {
+         "__config__": {
+          "layout": "rowFormItem",
+          "tag": "group",
+          "tagIcon": "row",
+          "componentName": "row_681",
+          "enableUuid": "",
+          "showComponentName": false,
+          "dataType": [
+           "8",
+           "1"
+          ],
+          "template": "",
+          "span": 24,
+          "formId": 681,
+          "renderKey": "6811678623552168",
+          "children": [
+           {
+            "__config__": {
+             "label": "LED引脚4",
+             "showLabel": true,
+             "labelWidth": null,
+             "tag": "el-select",
+             "tagIcon": "select",
+             "layout": "colFormItem",
+             "span": 12,
+             "required": false,
+             "regList": [],
+             "changeTag": true,
+             "searchSource": false,
+             "dataType": [
+              "macro"
+             ],
+             "formId": 682,
+             "renderKey": "6821678623552168",
+             "saveWay": "macro",
+             "eventField": [
+              "device",
+              "gpio"
+             ],
+             "uuid": "TCFG_LED7_PIN4",
+             "emptyValue": "NO_CONFIG_PORT",
+             "defaultValue": "IO_PORTA_09",
+             "originValue": "id_1659942254419_11"
+            },
+            "__slot__": {
+             "options": []
+            },
+            "placeholder": "请选择LED引脚4",
+            "style": {
+             "width": "100%"
+            },
+            "clearable": true,
+            "disabled": false,
+            "filterable": false,
+            "multiple": false,
+            "id": "id_1678623552168_22",
+            "__vModel__": "field682",
+            "searchSource": true
+           },
+           {
+            "__config__": {
+             "label": "LED引脚5",
+             "showLabel": true,
+             "labelWidth": null,
+             "tag": "el-select",
+             "tagIcon": "select",
+             "layout": "colFormItem",
+             "span": 12,
+             "required": false,
+             "regList": [],
+             "changeTag": true,
+             "searchSource": false,
+             "dataType": [
+              "macro"
+             ],
+             "formId": 683,
+             "renderKey": "6831678623552168",
+             "saveWay": "macro",
+             "eventField": [
+              "device",
+              "gpio"
+             ],
+             "uuid": "TCFG_LED7_PIN5",
+             "emptyValue": "NO_CONFIG_PORT",
+             "defaultValue": "IO_PORTA_10",
+             "originValue": "id_1659942300489_12"
+            },
+            "__slot__": {
+             "options": []
+            },
+            "placeholder": "请选择LED引脚5",
+            "style": {
+             "width": "100%"
+            },
+            "clearable": true,
+            "disabled": false,
+            "filterable": false,
+            "multiple": false,
+            "id": "id_1678623552168_23",
+            "__vModel__": "field683",
+            "searchSource": true
+           }
+          ],
+          "eventField": []
+         },
+         "type": "default",
+         "justify": "start",
+         "align": "top",
+         "style": {
+          "height": "40px",
+          "paddingLeft": "0px"
+         },
+         "id": "id_1678623552168_21"
+        },
+        {
+         "__config__": {
+          "layout": "rowFormItem",
+          "tag": "group",
+          "tagIcon": "row",
+          "componentName": "row_684",
+          "enableUuid": "",
+          "showComponentName": false,
+          "dataType": [
+           "8",
+           "1"
+          ],
+          "template": "",
+          "span": 24,
+          "formId": 684,
+          "renderKey": "6841678623556356",
+          "children": [
+           {
+            "__config__": {
+             "label": "LED引脚6",
+             "showLabel": true,
+             "labelWidth": null,
+             "tag": "el-select",
+             "tagIcon": "select",
+             "layout": "colFormItem",
+             "span": 12,
+             "required": false,
+             "regList": [],
+             "changeTag": true,
+             "searchSource": false,
+             "dataType": [
+              "macro"
+             ],
+             "formId": 685,
+             "renderKey": "6851678623556356",
+             "saveWay": "macro",
+             "eventField": [
+              "device",
+              "gpio"
+             ],
+             "uuid": "TCFG_LED7_PIN6",
+             "emptyValue": "NO_CONFIG_PORT",
+             "defaultValue": "IO_PORTA_11",
+             "originValue": "id_1659942301465_13"
+            },
+            "__slot__": {
+             "options": []
+            },
+            "placeholder": "请选择LED引脚6",
+            "style": {
+             "width": "100%"
+            },
+            "clearable": true,
+            "disabled": false,
+            "filterable": false,
+            "multiple": false,
+            "id": "id_1678623556356_25",
+            "__vModel__": "field685",
+            "searchSource": true
+           }
+          ],
+          "eventField": []
+         },
+         "type": "default",
+         "justify": "start",
+         "align": "top",
+         "style": {
+          "height": "40px",
+          "paddingLeft": "0px"
+         },
+         "id": "id_1678623556356_24"
+        }
+       ],
+       "eventField": []
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "40px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1678623647935_27"
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "LCD屏引脚配置",
+       "enableUuid": "",
+       "showComponentName": true,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "template": "",
+       "span": 24,
+       "formId": 748,
+       "renderKey": "7481678631829452",
+       "children": [
+        {
+         "__config__": {
+          "label": "LCD RESET ",
+          "showLabel": true,
+          "labelWidth": 130,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 12,
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 752,
+          "renderKey": "7521678631896153",
+          "saveWay": "macro",
+          "uuid": "TCFG_LCD_PIN_RESET",
+          "eventField": [
+           "device",
+           "gpio"
+          ],
+          "emptyValue": "NO_CONFIG_PORT",
+          "defaultValue": "IO_PORTA_03"
+         },
+         "__slot__": {
+          "options": []
+         },
+         "placeholder": "请选择LCD RESET ",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1678631896153_92",
+         "__vModel__": "field752",
+         "searchSource": true
+        },
+        {
+         "__config__": {
+          "label": "LCD CS",
+          "showLabel": true,
+          "labelWidth": 130,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 12,
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 753,
+          "renderKey": "7531678632016503",
+          "saveWay": "macro",
+          "uuid": "TCFG_LCD_PIN_CS",
+          "eventField": [
+           "device",
+           "gpio"
+          ],
+          "emptyValue": "NO_CONFIG_PORT",
+          "defaultValue": "IO_PORTA_04"
+         },
+         "__slot__": {
+          "options": []
+         },
+         "placeholder": "请选择LCD CS",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1678632016503_93",
+         "__vModel__": "field753",
+         "searchSource": true
+        },
+        {
+         "__config__": {
+          "label": "LCD BLCKLIGHT",
+          "showLabel": true,
+          "labelWidth": 130,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 12,
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 754,
+          "renderKey": "7541678632029166",
+          "saveWay": "macro",
+          "uuid": "TCFG_LCD_PIN_BL",
+          "eventField": [
+           "device",
+           "gpio"
+          ],
+          "emptyValue": "NO_CONFIG_PORT",
+          "defaultValue": "NO_CONFIG_PORT",
+          "originValue": ""
+         },
+         "__slot__": {
+          "options": []
+         },
+         "placeholder": "请选择LCD BLCKLIGHTLCD BLCKLIGHT",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1678632029166_94",
+         "__vModel__": "field754",
+         "searchSource": true
+        },
+        {
+         "__config__": {
+          "label": "LCD DC",
+          "showLabel": true,
+          "labelWidth": 130,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 12,
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 755,
+          "renderKey": "7551678632092183",
+          "saveWay": "macro",
+          "uuid": "TCFG_LCD_PIN_DC",
+          "eventField": [
+           "device",
+           "gpio"
+          ],
+          "emptyValue": "NO_CONFIG_PORT",
+          "defaultValue": "IO_PORTA_02"
+         },
+         "__slot__": {
+          "options": []
+         },
+         "placeholder": "请选择LCD BLCKLIGHTLCD DC",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1678632092183_95",
+         "__vModel__": "field755",
+         "searchSource": true
+        },
+        {
+         "__config__": {
+          "label": "LCD EN",
+          "showLabel": true,
+          "labelWidth": 130,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 12,
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 756,
+          "renderKey": "7561678632104757",
+          "saveWay": "macro",
+          "uuid": "TCFG_LCD_PIN_EN",
+          "eventField": [
+           "device",
+           "gpio"
+          ],
+          "emptyValue": "NO_CONFIG_PORT",
+          "defaultValue": "NO_CONFIG_PORT"
+         },
+         "__slot__": {
+          "options": []
+         },
+         "placeholder": "请选择LCD BLCKLIGHTLCD EN",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1678632104757_96",
+         "__vModel__": "field756",
+         "searchSource": true
+        },
+        {
+         "__config__": {
+          "label": "LCD TE",
+          "showLabel": true,
+          "labelWidth": 130,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 12,
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 757,
+          "renderKey": "7571678632149261",
+          "saveWay": "macro",
+          "uuid": "TCFG_LCD_PIN_TE",
+          "eventField": [
+           "device",
+           "gpio"
+          ],
+          "emptyValue": "NO_CONFIG_PORT",
+          "defaultValue": "NO_CONFIG_PORT"
+         },
+         "__slot__": {
+          "options": []
+         },
+         "placeholder": "请选择LCD BLCKLIGHTLCD TE",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1678632149261_97",
+         "__vModel__": "field757",
+         "searchSource": true
+        }
+       ],
+       "eventField": [],
+       "status": 1
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1678631829452_88"
+     }
+    ],
+    "eventField": [],
+    "disable": true
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "70px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1678622212458_0"
+  }
+ ],
+ "size": "small",
+ "labelPosition": "right",
+ "labelWidth": 100,
+ "gutter": 15,
+ "disabled": false,
+ "span": 6,
+ "maxFormId": 472,
+ "version": {
+  "code": 1,
+  "tool": "4.4.0"
+ }
+}

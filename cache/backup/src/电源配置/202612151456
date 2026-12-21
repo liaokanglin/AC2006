@@ -1,0 +1,3921 @@
+{
+ "fields": [
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "时钟&电源",
+    "showComponentName": true,
+    "dataType": [],
+    "template": "",
+    "span": 24,
+    "formId": 166,
+    "renderKey": "1661654068165621",
+    "children": [
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_173",
+       "showComponentName": false,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "template": "",
+       "span": 24,
+       "formId": 173,
+       "renderKey": "1731654071670980",
+       "children": [
+        {
+         "__config__": {
+          "label": "系统时钟源选择",
+          "showLabel": true,
+          "labelWidth": "120",
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 6,
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 101,
+          "renderKey": "1011784086843554",
+          "defaultValue": "SYS_CLOCK_INPUT_PLL_RCL",
+          "saveWay": "macro",
+          "uuid": "TCFG_CLOCK_SYS_SRC",
+          "eventField": [],
+          "originValue": "SYS_CLOCK_INPUT_PLL_RCL",
+          "emptyValue": "",
+          "paddingLeft": ""
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "外部晶振(单脚振)",
+            "value": "SYS_CLOCK_INPUT_BT_OSC"
+           },
+           {
+            "label": "LRC_48M",
+            "value": "SYS_CLOCK_INPUT_PLL_RCL",
+            "hide": false,
+            "disabled": false
+           }
+          ]
+         },
+         "placeholder": "请选择系统时钟源选择",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "__vModel__": "field101",
+         "id": "id_1784086843554_0"
+        },
+        {
+         "__config__": {
+          "label": "PA11脚输出低电平",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 18,
+          "showLabel": true,
+          "labelWidth": "",
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "status": 0,
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 113,
+          "renderKey": "1131785218682281",
+          "eventField": [],
+          "tip": "PIN对PIN方案：如该PIN脚PCB接地，PA11脚输出低电平来避免烧毁IO",
+          "tipAlways": true,
+          "saveWay": "macro",
+          "uuid": "TCFG_CLOCK_XOSC0PIN_OUTPUT_LOW",
+          "formItemWidth": "",
+          "tipHigh": true,
+          "originValue": 0,
+          "exportCheckTip": false
+         },
+         "style": {
+          "width": ""
+         },
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1785218682281_0",
+         "__vModel__": "field113"
+        },
+        {
+         "__config__": {
+          "label": "低功耗时钟源",
+          "showLabel": true,
+          "labelWidth": 120,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 6,
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 172,
+          "renderKey": "1721654071360228",
+          "saveWay": "macro",
+          "uuid": "TCFG_LOWPOWER_OSC_TYPE",
+          "defaultValue": "OSC_TYPE_LRC"
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "LRC",
+            "value": "OSC_TYPE_LRC"
+           },
+           {
+            "label": "BT_OSC",
+            "value": "OSC_TYPE_BT_OSC"
+           }
+          ]
+         },
+         "placeholder": "请选择低功耗时钟源",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "__vModel__": "field172",
+         "id": "id_1654071360228_1"
+        },
+        {
+         "__config__": {
+          "label": "晶振频率",
+          "showLabel": true,
+          "labelWidth": 80,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 5,
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "dataType": [
+           "32"
+          ],
+          "formId": 138,
+          "renderKey": "1381646372957244",
+          "defaultValue": 24000000,
+          "saveWay": "macro",
+          "uuid": "TCFG_CLOCK_OSC_HZ",
+          "eventField": []
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "24M",
+            "value": 24000000
+           }
+          ]
+         },
+         "placeholder": "请选择晶振频率",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "__vModel__": "field138",
+         "id": "id_1647484466450_33"
+        },
+        {
+         "__config__": {
+          "label": "时钟模式",
+          "showLabel": true,
+          "labelWidth": 120,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 8,
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 659,
+          "renderKey": "6591677159707061",
+          "saveWay": "macro",
+          "uuid": "TCFG_CLOCK_MODE",
+          "defaultValue": "CLOCK_MODE_ADAPTIVE",
+          "originValue": "CLOCK_MODE_ADAPTIVE"
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "ADAPTIVE",
+            "value": "CLOCK_MODE_ADAPTIVE"
+           },
+           {
+            "label": "USR",
+            "value": "CLOCK_MODE_USR"
+           }
+          ]
+         },
+         "placeholder": "请选择时钟模式",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "__vModel__": "field659",
+         "id": "id_1677159707061_0"
+        },
+        {
+         "__config__": {
+          "label": "电源模式",
+          "showLabel": true,
+          "labelWidth": 80,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 4,
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 167,
+          "renderKey": "1671654068165621",
+          "defaultValue": "PWR_LDO15",
+          "saveWay": "macro",
+          "uuid": "TCFG_LOWPOWER_POWER_SEL",
+          "originValue": "PWR_LDO15",
+          "eventField": [],
+          "tipAlways": true,
+          "tip": ""
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "LDO",
+            "value": "PWR_LDO15"
+           }
+          ]
+         },
+         "placeholder": "",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "__vModel__": "field167",
+         "id": "id_1654068165621_18"
+        }
+       ],
+       "eventField": []
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1654071670980_2"
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_174",
+       "showComponentName": false,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "template": "",
+       "span": 24,
+       "formId": 174,
+       "renderKey": "1741654071695906",
+       "children": [
+        {
+         "__config__": {
+          "label": "IOVDD",
+          "showLabel": true,
+          "labelWidth": 80,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 7,
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 168,
+          "renderKey": "1681654068165621",
+          "saveWay": "macro",
+          "uuid": "TCFG_LOWPOWER_VDDIOM_LEVEL",
+          "defaultValue": "VDDIOM_VOL_34V",
+          "eventField": [],
+          "originValue": "VDDIOM_VOL_34V",
+          "tip": "IOVDD配置小于3.3V会影响设备兼容性",
+          "tipAlways": true
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "2.0V",
+            "value": "VDDIOM_VOL_20V"
+           },
+           {
+            "label": "2.2V",
+            "value": "VDDIOM_VOL_22V"
+           },
+           {
+            "label": "2.4V",
+            "value": "VDDIOM_VOL_24V"
+           },
+           {
+            "label": "2.6V",
+            "value": "VDDIOM_VOL_26V"
+           },
+           {
+            "label": "2.8V",
+            "value": "VDDIOM_VOL_28V"
+           },
+           {
+            "label": "3.0V",
+            "value": "VDDIOM_VOL_30V"
+           },
+           {
+            "label": "3.2V",
+            "value": "VDDIOM_VOL_32V"
+           },
+           {
+            "label": "3.3V",
+            "value": "VDDIOM_VOL_33V"
+           },
+           {
+            "label": "3.4V",
+            "value": "VDDIOM_VOL_34V",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "3.6V",
+            "value": "VDDIOM_VOL_36V",
+            "hide": false,
+            "disabled": false
+           }
+          ]
+         },
+         "placeholder": "IOVDD",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "__vModel__": "field168",
+         "id": "id_1654068165621_19"
+        },
+        {
+         "__config__": {
+          "label": "弱IOVDD",
+          "showLabel": true,
+          "labelWidth": 80,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 5,
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 792,
+          "renderKey": "7921678844947727",
+          "saveWay": "macro",
+          "uuid": "TCFG_LOWPOWER_VDDIOW_LEVEL",
+          "defaultValue": "VDDIOM_VOL_26V",
+          "eventField": [],
+          "originValue": "VDDIOM_VOL_26V"
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "2.0V",
+            "value": "VDDIOM_VOL_20V"
+           },
+           {
+            "label": "2.2V",
+            "value": "VDDIOM_VOL_22V"
+           },
+           {
+            "label": "2.4V",
+            "value": "VDDIOM_VOL_24V"
+           },
+           {
+            "label": "2.6V",
+            "value": "VDDIOM_VOL_26V"
+           },
+           {
+            "label": "2.8V",
+            "value": "VDDIOM_VOL_28V"
+           },
+           {
+            "label": "3.2V",
+            "value": "VDDIOM_VOL_32V"
+           },
+           {
+            "label": "3.4V",
+            "value": "VDDIOM_VOL_34V"
+           }
+          ]
+         },
+         "placeholder": "弱IOVDD",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "__vModel__": "field792",
+         "id": "id_1678844947727_0"
+        },
+        {
+         "__config__": {
+          "label": "LVD档位",
+          "showLabel": true,
+          "labelWidth": null,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 5,
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 136,
+          "renderKey": "1361679724418892",
+          "eventField": [],
+          "defaultValue": "2.5v",
+          "originValue": "2.5v",
+          "emptyValue": "2.6v",
+          "saveWay": "macro",
+          "uuid": "CONFIG_LVD_LEVEL"
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "1.5V",
+            "value": "1.5v"
+           },
+           {
+            "label": "1.6V",
+            "value": "1.6v"
+           },
+           {
+            "label": "1.7V",
+            "value": "1.7v",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "1.8V",
+            "value": "1.8v",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "1.9V",
+            "value": "1.9v",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "2.0V",
+            "value": "2.0v",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "2.1V",
+            "value": "2.1v",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "2.2V",
+            "value": "2.2v",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "2.3V",
+            "value": "2.3v",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "2.4V",
+            "value": "2.4v",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "2.5V",
+            "value": "2.5v",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "2.6V",
+            "value": "2.6v",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "2.7V",
+            "value": "2.7v",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "2.8V",
+            "value": "2.8v",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "2.9V",
+            "value": "2.9v",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "3.0V",
+            "value": "3.0v",
+            "hide": false,
+            "disabled": false
+           }
+          ]
+         },
+         "placeholder": "请选择LVD档位",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1679724418892_0",
+         "__vModel__": "field136"
+        },
+        {
+         "__config__": {
+          "label": "软关机IOVDD状态",
+          "showLabel": true,
+          "labelWidth": 125,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 5,
+          "required": false,
+          "defaultValue": 1,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "status": 0,
+          "dataType": [
+           "32",
+           "1"
+          ],
+          "formId": 318,
+          "renderKey": "3181713436831323",
+          "uuid": "TCFG_SOFTOFF_VDDIO_STATE",
+          "saveWay": "macro",
+          "eventField": [],
+          "originValue": 1,
+          "tip": "需要使用软关机IOVDD掉电模式，硬件电路设置的唤醒按键使用内部上拉，要断开外部上拉电路"
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "不掉电",
+            "value": 1,
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "掉电",
+            "value": 4,
+            "hide": false,
+            "disabled": false
+           }
+          ]
+         },
+         "placeholder": "请选择软关机IOVDD状态",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1713436831323_0",
+         "__vModel__": "field318"
+        }
+       ],
+       "eventField": []
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "120px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1654071695906_3"
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_175",
+       "showComponentName": false,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "template": "",
+       "span": 24,
+       "formId": 175,
+       "renderKey": "1751654071811324",
+       "children": [
+        {
+         "__config__": {
+          "label": "低功耗模式",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 5,
+          "showLabel": true,
+          "labelWidth": "",
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "8"
+          ],
+          "formId": 179,
+          "renderKey": "1791654071811324",
+          "saveWay": "macro",
+          "uuid": "TCFG_LOWPOWER_LOWPOWER_SEL",
+          "eventField": [],
+          "originValue": 0,
+          "tip": "注意打开之后系统也可能无法进入低功耗，目前已知打开UI、IRKEY会限制进入低功耗，其他的需要通过代码添加调试信息分析"
+         },
+         "style": {},
+         "disabled": true,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "__vModel__": "field179",
+         "id": "id_1654071811324_8"
+        },
+        {
+         "__config__": {
+          "label": "上电自动开机",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 1,
+          "span": 5,
+          "showLabel": true,
+          "labelWidth": "",
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "8"
+          ],
+          "formId": 111,
+          "renderKey": "1111665459905865",
+          "saveWay": "macro",
+          "uuid": "TCFG_AUTO_POWERON_ENABLE",
+          "eventField": [],
+          "tip": "第一次上电是否需要自动开机，关闭后需要长按按键开机"
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "__vModel__": "field111",
+         "id": "id_1665459905865_1"
+        },
+        {
+         "__config__": {
+          "label": "短按复位",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 6,
+          "showLabel": true,
+          "labelWidth": null,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "status": 0,
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 208,
+          "renderKey": "2081769048980622",
+          "eventField": [],
+          "saveWay": "macro",
+          "uuid": "TCFG_SHORT_PRESS_RESET_EN",
+          "tip": "是否使能PB2短按复位功能",
+          "paddingLeft": ""
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1769048980622_0",
+         "__vModel__": "field208"
+        },
+        {
+         "__config__": {
+          "label": "INI配置IOVDD档位",
+          "labelWidth": 160,
+          "showLabel": true,
+          "changeTag": true,
+          "tag": "el-input",
+          "tagIcon": "input",
+          "defaultValue": "3.4v",
+          "required": false,
+          "layout": "colFormItem",
+          "span": 6,
+          "regList": [],
+          "status": 1,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 163,
+          "renderKey": "1631751859242430",
+          "eventField": [],
+          "saveWay": "macro",
+          "originValue": "3.4v",
+          "uuid": "TCFG_IOVDD_LEVEL_INI_CFG"
+         },
+         "__slot__": {
+          "prepend": "",
+          "append": ""
+         },
+         "placeholder": "请输入INI配置IOVDD档位",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": true,
+         "prefix-icon": "",
+         "suffix-icon": "",
+         "maxlength": null,
+         "show-word-limit": false,
+         "readonly": false,
+         "disabled": false,
+         "id": "id_1751859242430_0",
+         "__vModel__": "field163"
+        }
+       ],
+       "eventField": []
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1654071811324_4"
+     }
+    ],
+    "eventField": []
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "60px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1654068165621_17"
+  },
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "电池电量检测",
+    "showComponentName": true,
+    "dataType": [],
+    "template": "",
+    "span": 24,
+    "formId": 107,
+    "renderKey": "1071652442788268",
+    "children": [
+     {
+      "__config__": {
+       "label": "采集通道",
+       "showLabel": true,
+       "labelWidth": null,
+       "tag": "el-select",
+       "tagIcon": "select",
+       "layout": "colFormItem",
+       "span": 6,
+       "required": false,
+       "defaultValue": "ADC_CH_PMU_VBAT_4",
+       "regList": [],
+       "changeTag": true,
+       "searchSource": false,
+       "status": 0,
+       "dataType": [
+        "macro"
+       ],
+       "formId": 161,
+       "renderKey": "1611751596596267",
+       "saveWay": "macro",
+       "eventField": [],
+       "originValue": "ADC_CH_PMU_VBAT_4",
+       "uuid": "TCFG_VBAT_CH",
+       "paddingLeft": "10px",
+       "emptyValue": ""
+      },
+      "__slot__": {
+       "options": [
+        {
+         "label": "PB0",
+         "value": "ADC_CH_PMU_PADC1",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "PB1",
+         "value": "ADC_CH_PMU_PADC0",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "PB2",
+         "value": "ADC_CH_PMU_PADC2",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "PA5",
+         "value": "ADC_CH_IO_PA5",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "PA8",
+         "value": "ADC_CH_IO_PA8",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "PA9",
+         "value": "ADC_CH_IO_PA9",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "PA11",
+         "value": "ADC_CH_IO_PA11",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "PA12",
+         "value": "ADC_CH_IO_PA12",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "PB8",
+         "value": "ADC_CH_IO_PB8",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "PB10",
+         "value": "ADC_CH_IO_PB10",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "PB12",
+         "value": "ADC_CH_IO_PB12",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "PB14",
+         "value": "ADC_CH_IO_PB14",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "PC1",
+         "value": "ADC_CH_IO_PC1",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "PC3",
+         "value": "ADC_CH_IO_PC3",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "PC4",
+         "value": "ADC_CH_IO_PC4",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "PC5",
+         "value": "ADC_CH_IO_PC5",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "PP2",
+         "value": "ADC_CH_IO_PP2",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "DP",
+         "value": "ADC_CH_IO_DP",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "DM",
+         "value": "ADC_CH_IO_DM",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "VBAT1/4",
+         "value": "ADC_CH_PMU_VBAT_4",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "PB6",
+         "value": "ADC_CH_PMU_PADC2",
+         "hide": false,
+         "disabled": false
+        }
+       ]
+      },
+      "placeholder": "请选择采集通道",
+      "style": {
+       "width": "100%"
+      },
+      "clearable": false,
+      "disabled": false,
+      "filterable": false,
+      "multiple": false,
+      "id": "id_1751596596267_2",
+      "__vModel__": "field161"
+     },
+     {
+      "__config__": {
+       "label": "低电电压(mV)",
+       "showLabel": true,
+       "labelWidth": 130,
+       "tag": "el-input-number",
+       "tagIcon": "number",
+       "layout": "colFormItem",
+       "span": 8,
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "searchSource": false,
+       "dataType": [
+        "32",
+        "-1"
+       ],
+       "formId": 113,
+       "renderKey": "1131652442788268",
+       "saveWay": "macro",
+       "defaultValue": 3700,
+       "uuid": "TCFG_POWER_WARN_VOLTAGE",
+       "formItemWidth": "",
+       "paddingLeft": "10px",
+       "originValue": 3700,
+       "eventField": []
+      },
+      "placeholder": "请选择低电电压",
+      "min": 1000,
+      "max": 32000,
+      "step": 10,
+      "step-strictly": false,
+      "controls-position": "",
+      "disabled": false,
+      "id": "id_1652442788268_8",
+      "__vModel__": "field113"
+     },
+     {
+      "__config__": {
+       "label": "关机电压(mV)",
+       "showLabel": true,
+       "labelWidth": 130,
+       "tag": "el-input-number",
+       "tagIcon": "number",
+       "layout": "colFormItem",
+       "span": 8,
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "searchSource": false,
+       "dataType": [
+        "32",
+        "-1"
+       ],
+       "formId": 132,
+       "renderKey": "1321652520757196",
+       "saveWay": "macro",
+       "defaultValue": 3600,
+       "uuid": "TCFG_POWER_OFF_VOLTAGE",
+       "formItemWidth": "",
+       "paddingLeft": "10px",
+       "originValue": 3600,
+       "eventField": []
+      },
+      "placeholder": "请选择关机电压",
+      "min": 1000,
+      "max": 32000,
+      "step": 10,
+      "step-strictly": false,
+      "controls-position": "",
+      "disabled": false,
+      "id": "id_1652520757196_1",
+      "__vModel__": "field132"
+     },
+     {
+      "__config__": {
+       "label": "使用外部输入方式校准",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 0,
+       "span": 14,
+       "showLabel": true,
+       "labelWidth": 160,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "status": 0,
+       "dataType": [
+        "8",
+        "-1"
+       ],
+       "formId": 160,
+       "renderKey": "1601751596384498",
+       "eventField": [],
+       "formItemWidth": "",
+       "tip": "需要烧写器提供校准电压，仅支持1T2烧写器",
+       "paddingLeft": "10px",
+       "saveWay": "macro",
+       "uuid": "TCFG_BAT_EX_ADJUST_ENABLE",
+       "tipAlways": true
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1751596384498_1",
+      "__vModel__": "field160"
+     },
+     {
+      "__config__": {
+       "label": "分压系数",
+       "showLabel": true,
+       "changeTag": true,
+       "labelWidth": 130,
+       "tag": "el-input-number",
+       "tagIcon": "number",
+       "defaultValue": 4,
+       "span": 6,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "status": 0,
+       "dataType": [
+        "32",
+        "-1"
+       ],
+       "formId": 162,
+       "renderKey": "1621751596694931",
+       "originValue": 4,
+       "eventField": [],
+       "paddingLeft": "10px",
+       "saveWay": "macro",
+       "uuid": "TCFG_BAT_EXT_DIV"
+      },
+      "placeholder": "分压系数",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "step-strictly": false,
+      "controls-position": "",
+      "disabled": false,
+      "id": "id_1751596694931_3",
+      "__vModel__": "field162"
+     }
+    ],
+    "saveWay": "",
+    "uuid": "",
+    "eventField": [],
+    "enableUuid": "TCFG_SYS_LVD_EN",
+    "disable": false
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "160px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1652442788268_2"
+  },
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "充电配置",
+    "showComponentName": true,
+    "dataType": [],
+    "template": "",
+    "span": 24,
+    "formId": 102,
+    "renderKey": "1021646287760262",
+    "children": [
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_102",
+       "showComponentName": false,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "template": "",
+       "span": 24,
+       "formId": 102,
+       "renderKey": "1021652952528963",
+       "children": [
+        {
+         "__config__": {
+          "label": "涓流电流",
+          "showLabel": true,
+          "labelWidth": 120,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 6,
+          "required": false,
+          "defaultValue": "CHARGE_mA_20",
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "status": 0,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 203,
+          "renderKey": "2031743064871716",
+          "eventField": [],
+          "saveWay": "macro",
+          "uuid": "TCFG_CHARGE_TRICKLE_MA",
+          "originValue": "CHARGE_mA_20",
+          "formItemWidth": "250px"
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "4mA",
+            "value": "CHARGE_mA_4",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "6mA",
+            "value": "CHARGE_mA_6",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "8mA",
+            "value": "CHARGE_mA_8",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "10mA",
+            "value": "CHARGE_mA_10",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "12mA",
+            "value": "CHARGE_mA_12",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "14mA",
+            "value": "CHARGE_mA_14",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "16mA",
+            "value": "CHARGE_mA_16",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "18mA",
+            "value": "CHARGE_mA_18",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "20mA",
+            "value": "CHARGE_mA_20",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "22mA",
+            "value": "CHARGE_mA_22",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "24mA",
+            "value": "CHARGE_mA_24",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "26mA",
+            "value": "CHARGE_mA_26",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "28mA",
+            "value": "CHARGE_mA_28",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "30mA",
+            "value": "CHARGE_mA_30",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "34mA",
+            "value": "CHARGE_mA_34",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "38mA",
+            "value": "CHARGE_mA_38",
+            "hide": false,
+            "disabled": false
+           }
+          ]
+         },
+         "placeholder": "请选择涓流电流",
+         "style": {
+          "width": "80%"
+         },
+         "clearable": false,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1766557782991_2",
+         "__vModel__": "field203"
+        },
+        {
+         "__config__": {
+          "label": "恒流电流",
+          "showLabel": true,
+          "labelWidth": 120,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 6,
+          "required": false,
+          "defaultValue": "CHARGE_mA_200",
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "status": 0,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 199,
+          "renderKey": "1991743065708200",
+          "eventField": [],
+          "saveWay": "macro",
+          "uuid": "TCFG_CHARGE_MA",
+          "originValue": "CHARGE_mA_200",
+          "formItemWidth": "250px"
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "40mA",
+            "value": "CHARGE_mA_40",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "60mA",
+            "value": "CHARGE_mA_60",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "80mA",
+            "value": "CHARGE_mA_80",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "100mA",
+            "value": "CHARGE_mA_100",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "120mA",
+            "value": "CHARGE_mA_120",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "140mA",
+            "value": "CHARGE_mA_140",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "160mA",
+            "value": "CHARGE_mA_160",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "180mA",
+            "value": "CHARGE_mA_180",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "200mA",
+            "value": "CHARGE_mA_200",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "220mA",
+            "value": "CHARGE_mA_220",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "240mA",
+            "value": "CHARGE_mA_240",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "260mA",
+            "value": "CHARGE_mA_260",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "280mA",
+            "value": "CHARGE_mA_280",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "300mA",
+            "value": "CHARGE_mA_300",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "340mA",
+            "value": "CHARGE_mA_340",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "380mA",
+            "value": "CHARGE_mA_380",
+            "hide": false,
+            "disabled": false
+           }
+          ]
+         },
+         "placeholder": "请选择恒流电流",
+         "style": {
+          "width": "80%"
+         },
+         "clearable": false,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1766557785405_3",
+         "__vModel__": "field199"
+        },
+        {
+         "__config__": {
+          "label": "截止电流（mA）",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": "120",
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "defaultValue": 20,
+          "span": 5,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "status": 0,
+          "dataType": [
+           "32",
+           "-1"
+          ],
+          "formId": 114,
+          "renderKey": "1141782869817488",
+          "originValue": 20,
+          "eventField": [],
+          "formItemWidth": "300px",
+          "saveWay": "macro",
+          "uuid": "TCFG_CHARGE_FULL_MA"
+         },
+         "placeholder": "截止电流（mA）",
+         "min": 0,
+         "max": 380,
+         "step": 1,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1782869817488_0",
+         "__vModel__": "field114"
+        },
+        {
+         "__config__": {
+          "label": "截止电压",
+          "showLabel": true,
+          "labelWidth": 120,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 6,
+          "required": false,
+          "defaultValue": "CHARGE_FULL_V_4200",
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "status": 0,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 115,
+          "renderKey": "1151782869829644",
+          "eventField": [],
+          "saveWay": "macro",
+          "uuid": "TCFG_CHARGE_FULL_V",
+          "originValue": "CHARGE_FULL_V_4200",
+          "formItemWidth": "300px"
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "低压电池4.04V",
+            "value": "CHARGE_FULL_V_4040",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "低压电池4.06V",
+            "value": "CHARGE_FULL_V_4060",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "低压电池4.08V",
+            "value": "CHARGE_FULL_V_4080",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "低压电池4.10V",
+            "value": "CHARGE_FULL_V_4100",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "低压电池4.12V",
+            "value": "CHARGE_FULL_V_4120",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "低压电池4.14V",
+            "value": "CHARGE_FULL_V_4140",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "低压电池4.16V",
+            "value": "CHARGE_FULL_V_4160",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "低压电池4.18V",
+            "value": "CHARGE_FULL_V_4180",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "低压电池4.20V",
+            "value": "CHARGE_FULL_V_4200",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "低压电池4.22V",
+            "value": "CHARGE_FULL_V_4220",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "低压电池4.24V",
+            "value": "CHARGE_FULL_V_4240",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "低压电池4.26V",
+            "value": "CHARGE_FULL_V_4260",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "低压电池4.28V",
+            "value": "CHARGE_FULL_V_4280",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "低压电池4.30V",
+            "value": "CHARGE_FULL_V_4300",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "低压电池4.32V",
+            "value": "CHARGE_FULL_V_4320",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "低压电池4.34V",
+            "value": "CHARGE_FULL_V_4340",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "高压电池4.36V",
+            "value": "CHARGE_FULL_V_4360",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "高压电池4.38V",
+            "value": "CHARGE_FULL_V_4380",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "高压电池4.40V",
+            "value": "CHARGE_FULL_V_4400",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "高压电池4.42V",
+            "value": "CHARGE_FULL_V_4420",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "高压电池4.44V",
+            "value": "CHARGE_FULL_V_4440",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "高压电池4.46V",
+            "value": "CHARGE_FULL_V_4460",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "高压电池4.48V",
+            "value": "CHARGE_FULL_V_4480",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "高压电池4.50V",
+            "value": "CHARGE_FULL_V_4500",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "高压电池4.52V",
+            "value": "CHARGE_FULL_V_4520",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "高压电池4.54V",
+            "value": "CHARGE_FULL_V_4540",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "高压电池4.56V",
+            "value": "CHARGE_FULL_V_4560",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "高压电池4.58V",
+            "value": "CHARGE_FULL_V_4580",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "高压电池4.60V",
+            "value": "CHARGE_FULL_V_4600",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "高压电池4.62V",
+            "value": "CHARGE_FULL_V_4620",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "高压电池4.64V",
+            "value": "CHARGE_FULL_V_4640",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "高压电池4.66V",
+            "value": "CHARGE_FULL_V_4660",
+            "hide": false,
+            "disabled": false
+           }
+          ]
+         },
+         "placeholder": "请选择截止电压",
+         "style": {
+          "width": "90%"
+         },
+         "clearable": false,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1782869829644_1",
+         "__vModel__": "field115"
+        }
+       ],
+       "eventField": []
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1652952528963_0"
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_103",
+       "showComponentName": false,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "template": "",
+       "span": 24,
+       "formId": 103,
+       "renderKey": "1031652952553745",
+       "children": [
+        {
+         "__config__": {
+          "label": "开机充电",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 6,
+          "showLabel": true,
+          "labelWidth": 120,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 115,
+          "renderKey": "1151652429521410",
+          "uuid": "TCFG_CHARGE_POWERON_ENABLE",
+          "saveWay": "macro",
+          "formItemWidth": "250px",
+          "eventField": []
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1652429521410_10",
+         "__vModel__": "field115"
+        },
+        {
+         "__config__": {
+          "label": "拔出开机",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 1,
+          "span": 6,
+          "showLabel": true,
+          "labelWidth": 120,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 116,
+          "renderKey": "1161652429608051",
+          "uuid": "TCFG_CHARGE_OFF_POWERON_EN",
+          "tipAlways": false,
+          "saveWay": "macro",
+          "formItemWidth": "250px"
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1652429608051_11",
+         "__vModel__": "field116"
+        },
+        {
+         "__config__": {
+          "label": "复充使能",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 6,
+          "showLabel": true,
+          "labelWidth": 150,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "status": 0,
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 199,
+          "renderKey": "1991743471420630",
+          "eventField": [],
+          "uuid": "TCFG_RECHARGE_ENABLE ",
+          "saveWay": "macro",
+          "formItemWidth": "300px"
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1743471420630_0",
+         "__vModel__": "field199"
+        },
+        {
+         "__config__": {
+          "label": "复充电压(mV）",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 120,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "defaultValue": 4000,
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "status": 0,
+          "dataType": [
+           "32",
+           "1"
+          ],
+          "formId": 200,
+          "renderKey": "2001743471433258",
+          "originValue": 4000,
+          "eventField": [],
+          "saveWay": "macro",
+          "uuid": "TCFG_RECHARGE_VOLTAGE",
+          "formItemWidth": "300px"
+         },
+         "placeholder": "复充电压(mV）",
+         "step": 1,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1743471433258_1",
+         "__vModel__": "field200",
+         "min": 0,
+         "max": 20000
+        }
+       ],
+       "eventField": []
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1652952553745_1"
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_104",
+       "showComponentName": false,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "template": "",
+       "span": 24,
+       "formId": 104,
+       "renderKey": "1041652952585197",
+       "children": [
+        {
+         "__config__": {
+          "label": "下拉电阻开关",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 1,
+          "span": 6,
+          "showLabel": true,
+          "labelWidth": 120,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 116,
+          "renderKey": "1161652443281105",
+          "uuid": "TCFG_LDOIN_PULLDOWN_EN",
+          "tipAlways": false,
+          "saveWay": "macro",
+          "tip": "",
+          "formItemWidth": "250px",
+          "eventField": []
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1652443281105_11",
+         "__vModel__": "field116"
+        },
+        {
+         "__config__": {
+          "label": "下拉电阻档位",
+          "showLabel": true,
+          "labelWidth": 120,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 6,
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 118,
+          "renderKey": "1181652443451045",
+          "saveWay": "macro",
+          "defaultValue": 3,
+          "uuid": "TCFG_LDOIN_PULLDOWN_LEV",
+          "tip": "",
+          "formItemWidth": "250px"
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "50K",
+            "value": 0
+           },
+           {
+            "label": "100K",
+            "value": 1
+           },
+           {
+            "label": "150K",
+            "value": 2
+           },
+           {
+            "label": "200K",
+            "value": 3
+           }
+          ]
+         },
+         "placeholder": "请选择下拉电阻档位",
+         "style": {
+          "width": "80%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "__vModel__": "field118",
+         "id": "id_1652443451045_13"
+        },
+        {
+         "__config__": {
+          "label": "下拉电阻保持开关",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 5,
+          "showLabel": true,
+          "labelWidth": 150,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 117,
+          "renderKey": "1171652443281833",
+          "uuid": "TCFG_LDOIN_PULLDOWN_KEEP",
+          "tipAlways": false,
+          "saveWay": "macro",
+          "tip": "在仓关机是否保持下拉电阻，下拉电阻使能开启才有效",
+          "formItemWidth": "300px"
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1652443281833_12",
+         "__vModel__": "field117"
+        },
+        {
+         "__config__": {
+          "label": "NVDC架构使能",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 1,
+          "span": 6,
+          "showLabel": true,
+          "labelWidth": 150,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 194,
+          "renderKey": "1941741677967472",
+          "uuid": "TCFG_CHARGE_NVDC_EN",
+          "tipAlways": false,
+          "saveWay": "macro",
+          "formItemWidth": "300px",
+          "eventField": [],
+          "originValue": 1,
+          "tip": "音箱类方案可以开启"
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1741677967472_12",
+         "__vModel__": "field194"
+        }
+       ],
+       "eventField": []
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1652952585197_2"
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_107",
+       "showComponentName": false,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "template": "",
+       "span": 24,
+       "formId": 107,
+       "renderKey": "1071652952735686",
+       "children": [
+        {
+         "__config__": {
+          "label": "入舱滤波时间(ms)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 160,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "defaultValue": 100,
+          "span": 7,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "16"
+          ],
+          "formId": 124,
+          "renderKey": "1241652444817648",
+          "saveWay": "macro",
+          "uuid": "TCFG_LDOIN_ON_FILTER_TIME",
+          "tip": "VPWR电压大于VBAT电压",
+          "formItemWidth": "360px"
+         },
+         "placeholder": "入舱滤波时间(ms)",
+         "min": 10,
+         "max": 65535,
+         "step": 2,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1652444817648_0",
+         "__vModel__": "field124"
+        },
+        {
+         "__config__": {
+          "label": "出舱滤波时间(ms)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 160,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "defaultValue": 200,
+          "span": 7,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "16"
+          ],
+          "formId": 126,
+          "renderKey": "1261652445140553",
+          "saveWay": "macro",
+          "uuid": "TCFG_LDOIN_OFF_FILTER_TIME",
+          "formItemWidth": "360px",
+          "tip": "VPWR电压小于出舱电压(约0.65V)"
+         },
+         "placeholder": "出舱滤波时间出舱滤波时间(ms)",
+         "min": 0,
+         "max": 65535,
+         "step": 2,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1652445140553_2",
+         "__vModel__": "field126"
+        },
+        {
+         "__config__": {
+          "label": "维持电压滤波时间(ms)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 160,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "defaultValue": 440,
+          "span": 7,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "16"
+          ],
+          "formId": 127,
+          "renderKey": "1271652445141161",
+          "saveWay": "macro",
+          "uuid": "TCFG_LDOIN_KEEP_FILTER_TIME",
+          "tip": "VPWR电压处于入舱电压与VBAT电压之间",
+          "formItemWidth": "350px"
+         },
+         "placeholder": "维持电压滤波时间(ms)",
+         "min": 10,
+         "max": 65535,
+         "step": 2,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1652445141161_3",
+         "__vModel__": "field127"
+        }
+       ]
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1652952735686_5"
+     }
+    ],
+    "saveWay": "",
+    "uuid": "",
+    "enableUuid": "TCFG_CHARGE_ENABLE",
+    "disable": true,
+    "eventField": []
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "60px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1647484466450_48"
+  },
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "电池曲线配置",
+    "showComponentName": true,
+    "dataType": [],
+    "template": "{\"__config__\":{\"layout\":\"rowFormItem\",\"tag\":\"group\",\"tagIcon\":\"row\",\"layoutTree\":true,\"componentName\":\"row_346\",\"showComponentName\":false,\"dataType\":[],\"document\":\"https://element.eleme.cn/#/zh-CN/component/layout#row-attributes\",\"template\":\"\",\"span\":12,\"formId\":346,\"renderKey\":\"3461719228217097\",\"children\":[{\"__config__\":{\"label\":\"放电电压(mV)\",\"showLabel\":true,\"changeTag\":true,\"labelWidth\":100,\"tag\":\"el-input-number\",\"tagIcon\":\"number\",\"span\":6,\"layout\":\"colFormItem\",\"required\":false,\"regList\":[],\"dataType\":[\"-1\",\"16\"],\"document\":\"https://element.eleme.cn/#/zh-CN/component/input-number\",\"formId\":347,\"renderKey\":\"3471719228217097\",\"defaultValue\":3300,\"formItemWidth\":\"240px\",\"eventField\":[],\"saveWay\":\"code\",\"structProp\":\"discharge_voltage\"},\"placeholder\":\"放电电压(mV)\",\"min\":1000,\"max\":32000,\"step\":10,\"step-strictly\":false,\"controls-position\":\"\",\"disabled\":false,\"id\":\"id_1719228217097_1\",\"__vModel__\":\"field347\"},{\"__config__\":{\"label\":\"充电电压(mV)\",\"showLabel\":true,\"changeTag\":true,\"labelWidth\":100,\"tag\":\"el-input-number\",\"tagIcon\":\"number\",\"span\":6,\"layout\":\"colFormItem\",\"required\":false,\"regList\":[],\"dataType\":[\"-1\",\"16\"],\"document\":\"https://element.eleme.cn/#/zh-CN/component/input-number\",\"formId\":226,\"renderKey\":\"2261754450339850\",\"defaultValue\":3300,\"formItemWidth\":\"240px\",\"eventField\":[],\"saveWay\":\"code\",\"structProp\":\"chargeing_voltage\"},\"placeholder\":\"充电电压(mV)\",\"min\":1000,\"max\":32000,\"step\":10,\"step-strictly\":false,\"controls-position\":\"\",\"disabled\":false,\"id\":\"id_1754450339849_0\",\"__vModel__\":\"field226\"},{\"__config__\":{\"label\":\"电量\",\"showLabel\":true,\"changeTag\":true,\"labelWidth\":100,\"tag\":\"el-input-number\",\"tagIcon\":\"number\",\"defaultValue\":0,\"span\":6,\"layout\":\"colFormItem\",\"required\":false,\"regList\":[],\"dataType\":[\"8\",\"-1\"],\"document\":\"https://element.eleme.cn/#/zh-CN/component/input-number\",\"formId\":348,\"renderKey\":\"3481719228217097\",\"formItemWidth\":\"240px\",\"paddingLeft\":\"\",\"saveWay\":\"code\",\"structProp\":\"percent\"},\"placeholder\":\"电量\",\"min\":0,\"max\":100,\"step\":1,\"step-strictly\":false,\"controls-position\":\"\",\"disabled\":false,\"id\":\"id_1719228217097_2\",\"__vModel__\":\"field348\"}],\"paddingLeft\":\"\",\"saveWay\":\"code\",\"eventField\":[],\"structDef\":\"\"},\"type\":\"default\",\"justify\":\"start\",\"align\":\"top\",\"style\":{\"height\":\"60px\",\"paddingLeft\":\"0px\"},\"id\":\"id_1719228217097_0\",\"fromTemplate\":true}",
+    "span": 24,
+    "formId": 112,
+    "renderKey": "1121652164485588",
+    "children": [
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_346",
+       "showComponentName": false,
+       "dataType": [],
+       "template": "",
+       "span": 12,
+       "formId": 346,
+       "renderKey": "3461719228217097",
+       "children": [
+        {
+         "__config__": {
+          "label": "放电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 347,
+          "renderKey": "3471719228217097",
+          "defaultValue": 3300,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "discharge_voltage"
+         },
+         "placeholder": "放电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228217097_1",
+         "__vModel__": "field347"
+        },
+        {
+         "__config__": {
+          "label": "充电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 226,
+          "renderKey": "2261754450339850",
+          "defaultValue": 3300,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "chargeing_voltage"
+         },
+         "placeholder": "充电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1754450339849_0",
+         "__vModel__": "field226"
+        },
+        {
+         "__config__": {
+          "label": "电量",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "defaultValue": 0,
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 348,
+          "renderKey": "3481719228217097",
+          "formItemWidth": "240px",
+          "paddingLeft": "",
+          "saveWay": "code",
+          "structProp": "percent"
+         },
+         "placeholder": "电量",
+         "min": 0,
+         "max": 100,
+         "step": 1,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228217097_2",
+         "__vModel__": "field348"
+        }
+       ],
+       "paddingLeft": "",
+       "saveWay": "code",
+       "eventField": [],
+       "structDef": "const struct battery_curve g_battery_curve_table"
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1719228217097_0",
+      "fromTemplate": true
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_307",
+       "showComponentName": false,
+       "dataType": [],
+       "template": "",
+       "span": 12,
+       "formId": 307,
+       "renderKey": "3071652251710063",
+       "children": [
+        {
+         "__config__": {
+          "label": "放电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 308,
+          "renderKey": "3081652251710063",
+          "defaultValue": 3450,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "discharge_voltage"
+         },
+         "placeholder": "放电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_1",
+         "__vModel__": "field308"
+        },
+        {
+         "__config__": {
+          "label": "充电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 228,
+          "renderKey": "2281754450349312",
+          "defaultValue": 3450,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "chargeing_voltage"
+         },
+         "placeholder": "充电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1754450349312_2",
+         "__vModel__": "field228"
+        },
+        {
+         "__config__": {
+          "label": "电量",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "defaultValue": 5,
+          "span": 8,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 309,
+          "renderKey": "3091652251710063",
+          "formItemWidth": "240px",
+          "paddingLeft": "",
+          "saveWay": "code",
+          "structProp": "percent"
+         },
+         "placeholder": "电量",
+         "min": 0,
+         "max": 100,
+         "step": 1,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_2",
+         "__vModel__": "field309"
+        }
+       ],
+       "paddingLeft": "",
+       "saveWay": "code",
+       "eventField": [],
+       "structDef": "const struct battery_curve g_battery_curve_table"
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1719228238221_0",
+      "fromTemplate": true
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_307",
+       "showComponentName": false,
+       "dataType": [],
+       "template": "",
+       "span": 12,
+       "formId": 307,
+       "renderKey": "3071652251710063",
+       "children": [
+        {
+         "__config__": {
+          "label": "放电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 308,
+          "renderKey": "3081652251710063",
+          "defaultValue": 3680,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "discharge_voltage"
+         },
+         "placeholder": "放电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_4",
+         "__vModel__": "field308"
+        },
+        {
+         "__config__": {
+          "label": "充电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 230,
+          "renderKey": "2301754450354288",
+          "defaultValue": 3680,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "chargeing_voltage"
+         },
+         "placeholder": "充电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1754450354288_4",
+         "__vModel__": "field230"
+        },
+        {
+         "__config__": {
+          "label": "电量",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "defaultValue": 10,
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 309,
+          "renderKey": "3091652251710063",
+          "formItemWidth": "240px",
+          "paddingLeft": "",
+          "saveWay": "code",
+          "structProp": "percent"
+         },
+         "placeholder": "电量",
+         "min": 0,
+         "max": 100,
+         "step": 1,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_5",
+         "__vModel__": "field309"
+        }
+       ],
+       "paddingLeft": "",
+       "saveWay": "code",
+       "eventField": [],
+       "structDef": "const struct battery_curve g_battery_curve_table"
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1719228238221_3",
+      "fromTemplate": true
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_307",
+       "showComponentName": false,
+       "dataType": [],
+       "template": "",
+       "span": 12,
+       "formId": 307,
+       "renderKey": "3071652251710063",
+       "children": [
+        {
+         "__config__": {
+          "label": "放电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 308,
+          "renderKey": "3081652251710063",
+          "defaultValue": 3740,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "discharge_voltage"
+         },
+         "placeholder": "放电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_7",
+         "__vModel__": "field308"
+        },
+        {
+         "__config__": {
+          "label": "充电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 236,
+          "renderKey": "2361754450378400",
+          "defaultValue": 3740,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "chargeing_voltage"
+         },
+         "placeholder": "充电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1754450378400_10",
+         "__vModel__": "field236"
+        },
+        {
+         "__config__": {
+          "label": "电量",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "defaultValue": 20,
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 309,
+          "renderKey": "3091652251710063",
+          "formItemWidth": "240px",
+          "paddingLeft": "",
+          "saveWay": "code",
+          "structProp": "percent"
+         },
+         "placeholder": "电量",
+         "min": 0,
+         "max": 100,
+         "step": 1,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_8",
+         "__vModel__": "field309"
+        }
+       ],
+       "paddingLeft": "",
+       "saveWay": "code",
+       "eventField": [],
+       "structDef": "const struct battery_curve g_battery_curve_table"
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1719228238221_6",
+      "fromTemplate": true
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_307",
+       "showComponentName": false,
+       "dataType": [],
+       "template": "",
+       "span": 12,
+       "formId": 307,
+       "renderKey": "3071652251710063",
+       "children": [
+        {
+         "__config__": {
+          "label": "放电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 308,
+          "renderKey": "3081652251710063",
+          "defaultValue": 3770,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "discharge_voltage"
+         },
+         "placeholder": "放电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_10",
+         "__vModel__": "field308"
+        },
+        {
+         "__config__": {
+          "label": "充电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 238,
+          "renderKey": "2381754450387793",
+          "defaultValue": 3770,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "chargeing_voltage"
+         },
+         "placeholder": "充电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1754450387793_12",
+         "__vModel__": "field238"
+        },
+        {
+         "__config__": {
+          "label": "电量",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "defaultValue": 30,
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 309,
+          "renderKey": "3091652251710063",
+          "formItemWidth": "240px",
+          "paddingLeft": "",
+          "saveWay": "code",
+          "structProp": "percent"
+         },
+         "placeholder": "电量",
+         "min": 0,
+         "max": 100,
+         "step": 1,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_11",
+         "__vModel__": "field309"
+        }
+       ],
+       "paddingLeft": "",
+       "saveWay": "code",
+       "eventField": [],
+       "structDef": "const struct battery_curve g_battery_curve_table"
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1719228238221_9",
+      "fromTemplate": true
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_307",
+       "showComponentName": false,
+       "dataType": [],
+       "template": "",
+       "span": 12,
+       "formId": 307,
+       "renderKey": "3071652251710063",
+       "children": [
+        {
+         "__config__": {
+          "label": "放电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 308,
+          "renderKey": "3081652251710063",
+          "defaultValue": 3790,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "discharge_voltage"
+         },
+         "placeholder": "放电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_13",
+         "__vModel__": "field308"
+        },
+        {
+         "__config__": {
+          "label": "充电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 256,
+          "renderKey": "2561754450416344",
+          "defaultValue": 3790,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "chargeing_voltage"
+         },
+         "placeholder": "充电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1754450416344_30",
+         "__vModel__": "field256"
+        },
+        {
+         "__config__": {
+          "label": "电量",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "defaultValue": 40,
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 309,
+          "renderKey": "3091652251710063",
+          "formItemWidth": "240px",
+          "paddingLeft": "",
+          "saveWay": "code",
+          "structProp": "percent"
+         },
+         "placeholder": "电量",
+         "min": 0,
+         "max": 100,
+         "step": 1,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_14",
+         "__vModel__": "field309"
+        }
+       ],
+       "paddingLeft": "",
+       "saveWay": "code",
+       "eventField": [],
+       "structDef": "const struct battery_curve g_battery_curve_table"
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1719228238221_12",
+      "fromTemplate": true
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_307",
+       "showComponentName": false,
+       "dataType": [],
+       "template": "",
+       "span": 12,
+       "formId": 307,
+       "renderKey": "3071652251710063",
+       "children": [
+        {
+         "__config__": {
+          "label": "放电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 308,
+          "renderKey": "3081652251710063",
+          "defaultValue": 3820,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "discharge_voltage"
+         },
+         "placeholder": "放电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_16",
+         "__vModel__": "field308"
+        },
+        {
+         "__config__": {
+          "label": "充电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 258,
+          "renderKey": "2581754450429151",
+          "defaultValue": 3820,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "chargeing_voltage"
+         },
+         "placeholder": "充电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1754450429151_32",
+         "__vModel__": "field258"
+        },
+        {
+         "__config__": {
+          "label": "电量",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "defaultValue": 50,
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 309,
+          "renderKey": "3091652251710063",
+          "formItemWidth": "240px",
+          "paddingLeft": "",
+          "saveWay": "code",
+          "structProp": "percent"
+         },
+         "placeholder": "电量",
+         "min": 0,
+         "max": 100,
+         "step": 1,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_17",
+         "__vModel__": "field309"
+        }
+       ],
+       "paddingLeft": "",
+       "saveWay": "code",
+       "eventField": [],
+       "structDef": "const struct battery_curve g_battery_curve_table"
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1719228238221_15",
+      "fromTemplate": true
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_307",
+       "showComponentName": false,
+       "dataType": [],
+       "template": "",
+       "span": 12,
+       "formId": 307,
+       "renderKey": "3071652251710063",
+       "children": [
+        {
+         "__config__": {
+          "label": "放电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 308,
+          "renderKey": "3081652251710063",
+          "defaultValue": 3870,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "discharge_voltage"
+         },
+         "placeholder": "放电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_19",
+         "__vModel__": "field308"
+        },
+        {
+         "__config__": {
+          "label": "充电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 260,
+          "renderKey": "2601754450441991",
+          "defaultValue": 3870,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "chargeing_voltage"
+         },
+         "placeholder": "充电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1754450441991_34",
+         "__vModel__": "field260"
+        },
+        {
+         "__config__": {
+          "label": "电量",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "defaultValue": 60,
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 309,
+          "renderKey": "3091652251710063",
+          "formItemWidth": "240px",
+          "paddingLeft": "",
+          "saveWay": "code",
+          "structProp": "percent"
+         },
+         "placeholder": "电量",
+         "min": 0,
+         "max": 100,
+         "step": 1,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_20",
+         "__vModel__": "field309"
+        }
+       ],
+       "paddingLeft": "",
+       "saveWay": "code",
+       "eventField": [],
+       "structDef": "const struct battery_curve g_battery_curve_table"
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1719228238221_18",
+      "fromTemplate": true
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_307",
+       "showComponentName": false,
+       "dataType": [],
+       "template": "",
+       "span": 12,
+       "formId": 307,
+       "renderKey": "3071652251710063",
+       "children": [
+        {
+         "__config__": {
+          "label": "放电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 308,
+          "renderKey": "3081652251710063",
+          "defaultValue": 3920,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "discharge_voltage"
+         },
+         "placeholder": "放电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_22",
+         "__vModel__": "field308"
+        },
+        {
+         "__config__": {
+          "label": "充电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 262,
+          "renderKey": "2621754450446160",
+          "defaultValue": 3920,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "chargeing_voltage"
+         },
+         "placeholder": "充电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1754450446160_36",
+         "__vModel__": "field262"
+        },
+        {
+         "__config__": {
+          "label": "电量",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "defaultValue": 70,
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 309,
+          "renderKey": "3091652251710063",
+          "formItemWidth": "240px",
+          "paddingLeft": "",
+          "saveWay": "code",
+          "structProp": "percent"
+         },
+         "placeholder": "电量",
+         "min": 0,
+         "max": 100,
+         "step": 1,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_23",
+         "__vModel__": "field309"
+        }
+       ],
+       "paddingLeft": "",
+       "saveWay": "code",
+       "eventField": [],
+       "structDef": "const struct battery_curve g_battery_curve_table"
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1719228238221_21",
+      "fromTemplate": true
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_307",
+       "showComponentName": false,
+       "dataType": [],
+       "template": "",
+       "span": 12,
+       "formId": 307,
+       "renderKey": "3071652251710063",
+       "children": [
+        {
+         "__config__": {
+          "label": "放电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 308,
+          "renderKey": "3081652251710063",
+          "defaultValue": 3980,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "discharge_voltage"
+         },
+         "placeholder": "放电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_25",
+         "__vModel__": "field308"
+        },
+        {
+         "__config__": {
+          "label": "充电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 264,
+          "renderKey": "2641754450451399",
+          "defaultValue": 3980,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "chargeing_voltage"
+         },
+         "placeholder": "充电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1754450451399_38",
+         "__vModel__": "field264"
+        },
+        {
+         "__config__": {
+          "label": "电量",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "defaultValue": 80,
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 309,
+          "renderKey": "3091652251710063",
+          "formItemWidth": "240px",
+          "paddingLeft": "",
+          "saveWay": "code",
+          "structProp": "percent"
+         },
+         "placeholder": "电量",
+         "min": 0,
+         "max": 100,
+         "step": 1,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_26",
+         "__vModel__": "field309"
+        }
+       ],
+       "paddingLeft": "",
+       "saveWay": "code",
+       "eventField": [],
+       "structDef": "const struct battery_curve g_battery_curve_table"
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1719228238221_24",
+      "fromTemplate": true
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_307",
+       "showComponentName": false,
+       "dataType": [],
+       "template": "",
+       "span": 12,
+       "formId": 307,
+       "renderKey": "3071652251710063",
+       "children": [
+        {
+         "__config__": {
+          "label": "放电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 308,
+          "renderKey": "3081652251710063",
+          "defaultValue": 4060,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "discharge_voltage"
+         },
+         "placeholder": "放电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_28",
+         "__vModel__": "field308"
+        },
+        {
+         "__config__": {
+          "label": "充电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 266,
+          "renderKey": "2661754450461992",
+          "defaultValue": 4060,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "chargeing_voltage"
+         },
+         "placeholder": "充电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1754450461992_40",
+         "__vModel__": "field266"
+        },
+        {
+         "__config__": {
+          "label": "电量",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "defaultValue": 90,
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 309,
+          "renderKey": "3091652251710063",
+          "formItemWidth": "240px",
+          "paddingLeft": "",
+          "saveWay": "code",
+          "structProp": "percent"
+         },
+         "placeholder": "电量",
+         "min": 0,
+         "max": 100,
+         "step": 1,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228238221_29",
+         "__vModel__": "field309"
+        }
+       ],
+       "paddingLeft": "",
+       "saveWay": "code",
+       "eventField": [],
+       "structDef": "const struct battery_curve g_battery_curve_table"
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1719228238221_27",
+      "fromTemplate": true
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_307",
+       "showComponentName": false,
+       "dataType": [],
+       "template": "",
+       "span": 12,
+       "formId": 307,
+       "renderKey": "3071652251710063",
+       "children": [
+        {
+         "__config__": {
+          "label": "放电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 308,
+          "renderKey": "3081652251710063",
+          "defaultValue": 4120,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "discharge_voltage"
+         },
+         "placeholder": "放电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228392146_1",
+         "__vModel__": "field308"
+        },
+        {
+         "__config__": {
+          "label": "充电电压(mV)",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "-1",
+           "16"
+          ],
+          "formId": 268,
+          "renderKey": "2681754450467039",
+          "defaultValue": 4120,
+          "formItemWidth": "240px",
+          "eventField": [],
+          "saveWay": "code",
+          "structProp": "chargeing_voltage"
+         },
+         "placeholder": "充电电压(mV)",
+         "min": 1000,
+         "max": 32000,
+         "step": 10,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1754450467039_42",
+         "__vModel__": "field268"
+        },
+        {
+         "__config__": {
+          "label": "电量",
+          "showLabel": true,
+          "changeTag": true,
+          "labelWidth": 100,
+          "tag": "el-input-number",
+          "tagIcon": "number",
+          "defaultValue": 100,
+          "span": 6,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 309,
+          "renderKey": "3091652251710063",
+          "formItemWidth": "240px",
+          "paddingLeft": "",
+          "saveWay": "code",
+          "structProp": "percent"
+         },
+         "placeholder": "电量",
+         "min": 0,
+         "max": 100,
+         "step": 1,
+         "step-strictly": false,
+         "controls-position": "",
+         "disabled": false,
+         "id": "id_1719228392146_2",
+         "__vModel__": "field309"
+        }
+       ],
+       "paddingLeft": "",
+       "saveWay": "code",
+       "eventField": [],
+       "structDef": "const struct battery_curve g_battery_curve_table"
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1719228392146_0",
+      "fromTemplate": true
+     }
+    ],
+    "saveWay": "code",
+    "uuid": "",
+    "disable": false,
+    "enableUuid": "TCFG_BATTERY_CURVE_ENABLE",
+    "eventField": [],
+    "structDef": "const struct battery_curve g_battery_curve_table"
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "100px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1652164485588_6"
+  }
+ ],
+ "size": "small",
+ "labelPosition": "right",
+ "labelWidth": 140,
+ "gutter": 15,
+ "disabled": false,
+ "span": 14,
+ "maxFormId": 342,
+ "version": {
+  "code": 1,
+  "tool": "4.4.0"
+ }
+}

@@ -1,0 +1,3706 @@
+{
+ "fields": [
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "APP模式配置",
+    "enableUuid": "",
+    "showComponentName": true,
+    "dataType": [
+     "8",
+     "1"
+    ],
+    "template": "",
+    "span": 24,
+    "formId": 101,
+    "renderKey": "1011675221888158",
+    "children": [
+     {
+      "__config__": {
+       "label": "蓝牙模式",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 1,
+       "span": 4,
+       "showLabel": true,
+       "labelWidth": null,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "formId": 103,
+       "renderKey": "1031675233948298",
+       "saveWay": "macro",
+       "uuid": "TCFG_APP_BT_EN",
+       "paddingLeft": "",
+       "originValue": 1,
+       "eventField": []
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1675233948298_1",
+      "__vModel__": "field103"
+     },
+     {
+      "__config__": {
+       "label": "音乐模式",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 1,
+       "span": 4,
+       "showLabel": true,
+       "labelWidth": null,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "formId": 104,
+       "renderKey": "1041675234141804",
+       "saveWay": "macro",
+       "uuid": "TCFG_APP_MUSIC_EN",
+       "tipAlways": false,
+       "originValue": 1,
+       "eventField": []
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1675234141804_2",
+      "__vModel__": "field104"
+     },
+     {
+      "__config__": {
+       "label": "LINEIN模式",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 1,
+       "span": 4,
+       "showLabel": true,
+       "labelWidth": null,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "formId": 105,
+       "renderKey": "1051675235062540",
+       "saveWay": "macro",
+       "uuid": "TCFG_APP_LINEIN_EN",
+       "tipAlways": false,
+       "originValue": 1,
+       "eventField": []
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1675235062540_3",
+      "__vModel__": "field105"
+     },
+     {
+      "__config__": {
+       "label": "FM模式",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 1,
+       "span": 4,
+       "showLabel": true,
+       "labelWidth": null,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "formId": 107,
+       "renderKey": "1071675235185764",
+       "saveWay": "macro",
+       "uuid": "TCFG_APP_FM_EN",
+       "originValue": 1,
+       "eventField": []
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1675235185764_5",
+      "__vModel__": "field107"
+     },
+     {
+      "__config__": {
+       "label": "PC模式",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 0,
+       "span": 4,
+       "showLabel": true,
+       "labelWidth": null,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "formId": 162,
+       "renderKey": "1621688214753243",
+       "originValue": 0,
+       "saveWay": "macro",
+       "uuid": "TCFG_APP_PC_EN",
+       "eventField": []
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1694249791169_0",
+      "__vModel__": "field162"
+     },
+     {
+      "__config__": {
+       "label": "IIS模式",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 0,
+       "span": 4,
+       "showLabel": true,
+       "labelWidth": null,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "formId": 161,
+       "renderKey": "1611735626330824",
+       "originValue": 0,
+       "saveWay": "macro",
+       "uuid": "TCFG_APP_IIS_EN",
+       "eventField": []
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1735626330824_0",
+      "__vModel__": "field161"
+     },
+     {
+      "__config__": {
+       "label": "录音模式",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 0,
+       "span": 4,
+       "showLabel": true,
+       "labelWidth": null,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "formId": 162,
+       "renderKey": "1621739758710447",
+       "originValue": 0,
+       "saveWay": "macro",
+       "uuid": "TCFG_APP_RECORD_EN",
+       "eventField": []
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1739758710447_0",
+      "__vModel__": "field162"
+     },
+     {
+      "__config__": {
+       "label": "RTC模式",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 0,
+       "span": 4,
+       "showLabel": true,
+       "labelWidth": null,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "formId": 214,
+       "renderKey": "2141774420605289",
+       "originValue": 0,
+       "saveWay": "macro",
+       "uuid": "TCFG_APP_RTC_EN",
+       "eventField": []
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1774420605289_0",
+      "__vModel__": "field214"
+     }
+    ],
+    "eventField": []
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "150px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1675221888158_0"
+  },
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "设备在线数量限制",
+    "enableUuid": "",
+    "showComponentName": true,
+    "dataType": [
+     "8",
+     "1"
+    ],
+    "status": 0,
+    "template": "",
+    "hideAddTemplate": false,
+    "span": 24,
+    "formId": 312,
+    "renderKey": "3121711944119731",
+    "children": [
+     {
+      "__config__": {
+       "label": "使能开关",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 0,
+       "span": 24,
+       "showLabel": true,
+       "labelWidth": null,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "status": 0,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "formId": 313,
+       "renderKey": "3131711944143829",
+       "saveWay": "macro",
+       "uuid": "TCFG_DEV_MANAGER_ALONE_DEVICE_LIMIT",
+       "tip": "DM和SD_DAT脚复用时必须使能该宏，不复用时，可开可不开",
+       "eventField": [],
+       "tipAlways": true
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1711944143829_7",
+      "__vModel__": "field313"
+     }
+    ],
+    "eventField": []
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "80px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1711944119731_6"
+  },
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "IO复用配置",
+    "enableUuid": "",
+    "showComponentName": true,
+    "dataType": [
+     "8",
+     "1"
+    ],
+    "status": 0,
+    "template": "",
+    "hideAddTemplate": false,
+    "span": 24,
+    "formId": 312,
+    "renderKey": "3121711939226988",
+    "children": [
+     {
+      "__config__": {
+       "label": "多行文本",
+       "labelWidth": null,
+       "showLabel": true,
+       "tag": "el-input",
+       "tagIcon": "textarea",
+       "defaultValue": "1、每个复用到的IO，都需要添加一项复用IO（最多8项）；\n2、DM与SD_DATA复用，除了要添加要添加一项复用IO-DM外还需要使能设备在线数量限制；\n3、添加DM复用后，使能后PC模式不能挂载SD卡；\n4、一项复用IO内可添加多个IO（最多4个），用于IO独立但功能控制需要互斥的应用；",
+       "required": false,
+       "layout": "colFormItem",
+       "span": 24,
+       "regList": [],
+       "changeTag": true,
+       "dataType": [
+        "string"
+       ],
+       "file": "",
+       "status": 0,
+       "filetype": 1,
+       "formId": 178,
+       "renderKey": "1781730897414764",
+       "originValue": "1、每个复用到的IO，都需要添加一项复用IO（最多8项）；\n2、DM与SD_DATA复用，除了要添加要添加一项复用IO-DM外还需要使能设备在线数量限制；\n3、添加DM复用后，使能后PC模式不能挂载SD卡；\n4、一项复用IO内可添加多个IO（最多4个），用于IO独立但功能控制需要互斥的应用；",
+       "eventField": []
+      },
+      "type": "textarea",
+      "placeholder": "请输入多行文本",
+      "autosize": {
+       "minRows": 4,
+       "maxRows": 4
+      },
+      "style": {
+       "width": "100%"
+      },
+      "maxlength": null,
+      "show-word-limit": false,
+      "readonly": true,
+      "disabled": false,
+      "id": "id_1730897414764_5",
+      "__vModel__": "field178"
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "IO复用配置",
+       "enableUuid": "",
+       "showComponentName": true,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "status": 0,
+       "template": "{\"__config__\":{\"layout\":\"rowFormItem\",\"tag\":\"group\",\"tagIcon\":\"row\",\"layoutTree\":true,\"componentName\":\"row_336\",\"enableUuid\":\"\",\"showComponentName\":false,\"dataType\":[\"8\",\"1\"],\"status\":0,\"template\":\"{\\\"__config__\\\":{\\\"label\\\":\\\"IO\\\",\\\"showLabel\\\":true,\\\"labelWidth\\\":40,\\\"tag\\\":\\\"el-select\\\",\\\"tagIcon\\\":\\\"select\\\",\\\"layout\\\":\\\"colFormItem\\\",\\\"span\\\":4,\\\"required\\\":true,\\\"regList\\\":[],\\\"changeTag\\\":true,\\\"searchSource\\\":false,\\\"dataType\\\":[\\\"16\\\",\\\"string\\\"],\\\"document\\\":\\\"https://element.eleme.cn/#/zh-CN/component/select\\\",\\\"formId\\\":337,\\\"renderKey\\\":\\\"3371731417610220\\\",\\\"saveWay\\\":\\\"bin\\\",\\\"eventField\\\":[\\\"device\\\",\\\"gpio\\\"],\\\"tip\\\":\\\"可设置组内多IO，使其互斥使用\\\",\\\"defaultValue\\\":\\\"\\\"},\\\"__slot__\\\":{\\\"options\\\":[{\\\"label\\\":\\\"IO_PORTA_00\\\",\\\"value\\\":\\\"id_1647485267192_66\\\"},{\\\"label\\\":\\\"IO_PORTA_01\\\",\\\"value\\\":\\\"id_1647485267192_67\\\"},{\\\"label\\\":\\\"IO_PORTA_02\\\",\\\"value\\\":\\\"id_1647485267192_68\\\"},{\\\"label\\\":\\\"IO_PORTA_03\\\",\\\"value\\\":\\\"id_1647485267192_69\\\"},{\\\"label\\\":\\\"IO_PORTA_04\\\",\\\"value\\\":\\\"id_1647485267192_70\\\"},{\\\"label\\\":\\\"IO_PORTA_05\\\",\\\"value\\\":\\\"id_1647485267192_71\\\"},{\\\"label\\\":\\\"IO_PORTA_06\\\",\\\"value\\\":\\\"id_1647485267192_72\\\"},{\\\"label\\\":\\\"IO_PORTA_07\\\",\\\"value\\\":\\\"id_1647485267192_73\\\"},{\\\"label\\\":\\\"IO_PORTA_08\\\",\\\"value\\\":\\\"id_1653449701350_0\\\"},{\\\"label\\\":\\\"IO_PORTA_09\\\",\\\"value\\\":\\\"id_1659942254419_11\\\"},{\\\"label\\\":\\\"IO_PORTA_10\\\",\\\"value\\\":\\\"id_1659942300489_12\\\"},{\\\"label\\\":\\\"IO_PORTA_11\\\",\\\"value\\\":\\\"id_1659942301465_13\\\"},{\\\"label\\\":\\\"IO_PORTA_12\\\",\\\"value\\\":\\\"id_1659942302985_15\\\"},{\\\"label\\\":\\\"IO_PORTA_13\\\",\\\"value\\\":\\\"id_1659942303977_16\\\"},{\\\"label\\\":\\\"IO_PORTA_14\\\",\\\"value\\\":\\\"id_1659942305385_17\\\"},{\\\"label\\\":\\\"IO_PORTA_15\\\",\\\"value\\\":\\\"id_1659942302234_14\\\"},{\\\"label\\\":\\\"IO_PORTB_00\\\",\\\"value\\\":\\\"id_1647485267192_74\\\"},{\\\"label\\\":\\\"IO_PORTB_01\\\",\\\"value\\\":\\\"id_1647485267192_75\\\"},{\\\"label\\\":\\\"IO_PORTB_02\\\",\\\"value\\\":\\\"id_1647485267192_76\\\"},{\\\"label\\\":\\\"IO_PORTB_03\\\",\\\"value\\\":\\\"id_1647485267192_77\\\"},{\\\"label\\\":\\\"IO_PORTB_04\\\",\\\"value\\\":\\\"id_1647485267192_78\\\"},{\\\"label\\\":\\\"IO_PORTB_05\\\",\\\"value\\\":\\\"id_1647485267192_79\\\"},{\\\"label\\\":\\\"IO_PORTB_06\\\",\\\"value\\\":\\\"id_1647485267192_80\\\"},{\\\"label\\\":\\\"IO_PORTB_07\\\",\\\"value\\\":\\\"id_1647485267192_81\\\"},{\\\"label\\\":\\\"IO_PORTB_08\\\",\\\"value\\\":\\\"id_1659942520267_25\\\"},{\\\"label\\\":\\\"IO_PORTB_09\\\",\\\"value\\\":\\\"id_1659942416666_18\\\"},{\\\"label\\\":\\\"IO_PORTB_10\\\",\\\"value\\\":\\\"id_1659942417369_19\\\"},{\\\"label\\\":\\\"IO_PORTB_11\\\",\\\"value\\\":\\\"id_1659942418129_20\\\"},{\\\"label\\\":\\\"IO_PORTB_12\\\",\\\"value\\\":\\\"id_1659942418537_21\\\"},{\\\"label\\\":\\\"IO_PORTB_13\\\",\\\"value\\\":\\\"id_1659942418961_22\\\"},{\\\"label\\\":\\\"IO_PORTB_14\\\",\\\"value\\\":\\\"id_1659942419409_23\\\"},{\\\"label\\\":\\\"IO_PORTB_15\\\",\\\"value\\\":\\\"id_1659942420017_24\\\"},{\\\"label\\\":\\\"IO_PORTC_00\\\",\\\"value\\\":\\\"id_1647485267192_82\\\"},{\\\"label\\\":\\\"IO_PORTC_01\\\",\\\"value\\\":\\\"id_1647485267192_83\\\"},{\\\"label\\\":\\\"IO_PORTC_02\\\",\\\"value\\\":\\\"id_1647485267192_84\\\"},{\\\"label\\\":\\\"IO_PORTC_03\\\",\\\"value\\\":\\\"id_1647485267192_85\\\"},{\\\"label\\\":\\\"IO_PORTC_04\\\",\\\"value\\\":\\\"id_1647485267192_86\\\"},{\\\"label\\\":\\\"IO_PORTC_05\\\",\\\"value\\\":\\\"id_1647485267192_87\\\"},{\\\"label\\\":\\\"IO_PORTC_06\\\",\\\"value\\\":\\\"id_1647485267192_88\\\"},{\\\"label\\\":\\\"IO_PORTC_07\\\",\\\"value\\\":\\\"id_1647485267192_89\\\"},{\\\"label\\\":\\\"IO_PORTC_08\\\",\\\"value\\\":\\\"id_1659942689298_34\\\"},{\\\"label\\\":\\\"IO_PORTC_09\\\",\\\"value\\\":\\\"id_1659942548530_27\\\"},{\\\"label\\\":\\\"IO_PORTC_10\\\",\\\"value\\\":\\\"id_1659942549845_32\\\"},{\\\"label\\\":\\\"IO_PORTC_11\\\",\\\"value\\\":\\\"id_1659942548938_29\\\"},{\\\"label\\\":\\\"IO_PORTC_12\\\",\\\"value\\\":\\\"id_1659942549182_30\\\"},{\\\"label\\\":\\\"IO_PORTG_00\\\",\\\"value\\\":\\\"id_1651200719084_10\\\"},{\\\"label\\\":\\\"IO_PORTG_01\\\",\\\"value\\\":\\\"id_1651200755336_11\\\"},{\\\"label\\\":\\\"IO_PORTG_02\\\",\\\"value\\\":\\\"id_1651200759198_12\\\"},{\\\"label\\\":\\\"IO_PORTG_03\\\",\\\"value\\\":\\\"id_1651200760502_13\\\"},{\\\"label\\\":\\\"IO_PORTG_04\\\",\\\"value\\\":\\\"id_1651200761897_14\\\"},{\\\"label\\\":\\\"IO_PORTG_05\\\",\\\"value\\\":\\\"id_1651200763262_15\\\"},{\\\"label\\\":\\\"IO_PORTG_06\\\",\\\"value\\\":\\\"id_1651200764534_16\\\"},{\\\"label\\\":\\\"IO_PORTG_07\\\",\\\"value\\\":\\\"id_1651200765594_17\\\"},{\\\"label\\\":\\\"IO_PORTG_08\\\",\\\"value\\\":\\\"id_1676343428226_0\\\"},{\\\"label\\\":\\\"IO_PORT_DM\\\",\\\"value\\\":\\\"id_1651200854573_20\\\"},{\\\"label\\\":\\\"IO_PORT_DP\\\",\\\"value\\\":\\\"id_1651200840445_19\\\"},{\\\"label\\\":\\\"IO_PORT_LDOIN\\\",\\\"value\\\":\\\"id_1654138247476_3\\\"},{\\\"label\\\":\\\"IO_PORT_VCOM\\\",\\\"value\\\":\\\"id_1730898297312_0\\\"},{\\\"label\\\":\\\"IO_PORT_SDC\\\",\\\"value\\\":\\\"id_1730898313790_1\\\"}]},\\\"placeholder\\\":\\\"请选择IO\\\",\\\"style\\\":{\\\"width\\\":\\\"100%\\\"},\\\"clearable\\\":true,\\\"disabled\\\":false,\\\"filterable\\\":false,\\\"multiple\\\":false,\\\"__vModel__\\\":\\\"field337\\\",\\\"searchSource\\\":true,\\\"id\\\":\\\"id_1731417610220_1\\\"}\",\"hideAddTemplate\":false,\"span\":24,\"formId\":336,\"renderKey\":\"3361731417610220\",\"children\":[{\"__config__\":{\"label\":\"IO\",\"showLabel\":true,\"labelWidth\":40,\"tag\":\"el-select\",\"tagIcon\":\"select\",\"layout\":\"colFormItem\",\"span\":4,\"required\":true,\"regList\":[],\"changeTag\":true,\"searchSource\":false,\"dataType\":[\"16\",\"string\"],\"document\":\"https://element.eleme.cn/#/zh-CN/component/select\",\"formId\":337,\"renderKey\":\"3371731417610220\",\"saveWay\":\"bin\",\"eventField\":[\"device\",\"gpio\"],\"tip\":\"可设置组内多IO，使其互斥使用\",\"defaultValue\":\"\"},\"__slot__\":{\"options\":[{\"label\":\"IO_PORTA_00\",\"value\":\"id_1647485267192_66\"},{\"label\":\"IO_PORTA_01\",\"value\":\"id_1647485267192_67\"},{\"label\":\"IO_PORTA_02\",\"value\":\"id_1647485267192_68\"},{\"label\":\"IO_PORTA_03\",\"value\":\"id_1647485267192_69\"},{\"label\":\"IO_PORTA_04\",\"value\":\"id_1647485267192_70\"},{\"label\":\"IO_PORTA_05\",\"value\":\"id_1647485267192_71\"},{\"label\":\"IO_PORTA_06\",\"value\":\"id_1647485267192_72\"},{\"label\":\"IO_PORTA_07\",\"value\":\"id_1647485267192_73\"},{\"label\":\"IO_PORTA_08\",\"value\":\"id_1653449701350_0\"},{\"label\":\"IO_PORTA_09\",\"value\":\"id_1659942254419_11\"},{\"label\":\"IO_PORTA_10\",\"value\":\"id_1659942300489_12\"},{\"label\":\"IO_PORTA_11\",\"value\":\"id_1659942301465_13\"},{\"label\":\"IO_PORTA_12\",\"value\":\"id_1659942302985_15\"},{\"label\":\"IO_PORTA_13\",\"value\":\"id_1659942303977_16\"},{\"label\":\"IO_PORTA_14\",\"value\":\"id_1659942305385_17\"},{\"label\":\"IO_PORTA_15\",\"value\":\"id_1659942302234_14\"},{\"label\":\"IO_PORTB_00\",\"value\":\"id_1647485267192_74\"},{\"label\":\"IO_PORTB_01\",\"value\":\"id_1647485267192_75\"},{\"label\":\"IO_PORTB_02\",\"value\":\"id_1647485267192_76\"},{\"label\":\"IO_PORTB_03\",\"value\":\"id_1647485267192_77\"},{\"label\":\"IO_PORTB_04\",\"value\":\"id_1647485267192_78\"},{\"label\":\"IO_PORTB_05\",\"value\":\"id_1647485267192_79\"},{\"label\":\"IO_PORTB_06\",\"value\":\"id_1647485267192_80\"},{\"label\":\"IO_PORTB_07\",\"value\":\"id_1647485267192_81\"},{\"label\":\"IO_PORTB_08\",\"value\":\"id_1659942520267_25\"},{\"label\":\"IO_PORTB_09\",\"value\":\"id_1659942416666_18\"},{\"label\":\"IO_PORTB_10\",\"value\":\"id_1659942417369_19\"},{\"label\":\"IO_PORTB_11\",\"value\":\"id_1659942418129_20\"},{\"label\":\"IO_PORTB_12\",\"value\":\"id_1659942418537_21\"},{\"label\":\"IO_PORTB_13\",\"value\":\"id_1659942418961_22\"},{\"label\":\"IO_PORTB_14\",\"value\":\"id_1659942419409_23\"},{\"label\":\"IO_PORTB_15\",\"value\":\"id_1659942420017_24\"},{\"label\":\"IO_PORTC_00\",\"value\":\"id_1647485267192_82\"},{\"label\":\"IO_PORTC_01\",\"value\":\"id_1647485267192_83\"},{\"label\":\"IO_PORTC_02\",\"value\":\"id_1647485267192_84\"},{\"label\":\"IO_PORTC_03\",\"value\":\"id_1647485267192_85\"},{\"label\":\"IO_PORTC_04\",\"value\":\"id_1647485267192_86\"},{\"label\":\"IO_PORTC_05\",\"value\":\"id_1647485267192_87\"},{\"label\":\"IO_PORTC_06\",\"value\":\"id_1647485267192_88\"},{\"label\":\"IO_PORTC_07\",\"value\":\"id_1647485267192_89\"},{\"label\":\"IO_PORTC_08\",\"value\":\"id_1659942689298_34\"},{\"label\":\"IO_PORTC_09\",\"value\":\"id_1659942548530_27\"},{\"label\":\"IO_PORTC_10\",\"value\":\"id_1659942549845_32\"},{\"label\":\"IO_PORTC_11\",\"value\":\"id_1659942548938_29\"},{\"label\":\"IO_PORTC_12\",\"value\":\"id_1659942549182_30\"},{\"label\":\"IO_PORTG_00\",\"value\":\"id_1651200719084_10\"},{\"label\":\"IO_PORTG_01\",\"value\":\"id_1651200755336_11\"},{\"label\":\"IO_PORTG_02\",\"value\":\"id_1651200759198_12\"},{\"label\":\"IO_PORTG_03\",\"value\":\"id_1651200760502_13\"},{\"label\":\"IO_PORTG_04\",\"value\":\"id_1651200761897_14\"},{\"label\":\"IO_PORTG_05\",\"value\":\"id_1651200763262_15\"},{\"label\":\"IO_PORTG_06\",\"value\":\"id_1651200764534_16\"},{\"label\":\"IO_PORTG_07\",\"value\":\"id_1651200765594_17\"},{\"label\":\"IO_PORTG_08\",\"value\":\"id_1676343428226_0\"},{\"label\":\"IO_PORT_DM\",\"value\":\"id_1651200854573_20\"},{\"label\":\"IO_PORT_DP\",\"value\":\"id_1651200840445_19\"},{\"label\":\"IO_PORT_LDOIN\",\"value\":\"id_1654138247476_3\"},{\"label\":\"IO_PORT_VCOM\",\"value\":\"id_1730898297312_0\"},{\"label\":\"IO_PORT_SDC\",\"value\":\"id_1730898313790_1\"}]},\"placeholder\":\"请选择IO\",\"style\":{\"width\":\"100%\"},\"clearable\":true,\"disabled\":false,\"filterable\":false,\"multiple\":false,\"__vModel__\":\"field337\",\"searchSource\":true,\"id\":\"id_1731417610220_1\"}],\"templateCount\":3,\"eventField\":[],\"tip\":\"可设置组内多IO，使其互斥使用\",\"tipAlways\":true,\"showLabelIndex\":false,\"saveWay\":\"bin\",\"uuid\":\"540\"},\"type\":\"default\",\"justify\":\"start\",\"align\":\"top\",\"style\":{\"height\":\"30px\",\"paddingLeft\":\"0px\"},\"id\":\"id_1731417610220_0\",\"show-text\":false,\"fromTemplate\":true}",
+       "hideAddTemplate": false,
+       "span": 24,
+       "formId": 179,
+       "renderKey": "1791730897449198",
+       "children": [],
+       "eventField": [],
+       "uuid": "540",
+       "saveWay": "bin",
+       "templateCount": 8
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "100px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1750667748755_4"
+     }
+    ],
+    "eventField": []
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "300px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1711939226988_0"
+  },
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "混响配置",
+    "enableUuid": "",
+    "showComponentName": true,
+    "dataType": [
+     "8",
+     "1"
+    ],
+    "status": 0,
+    "template": "",
+    "span": 24,
+    "formId": 163,
+    "renderKey": "1631684402101817",
+    "children": [
+     {
+      "__config__": {
+       "label": "混响使能",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 0,
+       "span": 8,
+       "showLabel": true,
+       "labelWidth": null,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "status": 0,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "formId": 163,
+       "renderKey": "1631684402134471",
+       "eventField": [],
+       "saveWay": "macro",
+       "uuid": "TCFG_MIC_EFFECT_ENABLE",
+       "originValue": 0
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1684402134471_3",
+      "__vModel__": ""
+     }
+    ],
+    "eventField": []
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "100px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1684402101817_2"
+  },
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "录音功能配置",
+    "enableUuid": "",
+    "showComponentName": true,
+    "dataType": [
+     "8",
+     "1"
+    ],
+    "status": 0,
+    "template": "",
+    "hideAddTemplate": false,
+    "span": 24,
+    "formId": 223,
+    "renderKey": "2231743648924700",
+    "children": [
+     {
+      "__config__": {
+       "label": "混合录音使能",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 0,
+       "span": 24,
+       "showLabel": true,
+       "labelWidth": 130,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "status": 0,
+       "dataType": [
+        "1",
+        "macro",
+        "8"
+       ],
+       "formId": 224,
+       "renderKey": "2241743648960738",
+       "eventField": [],
+       "saveWay": "macro",
+       "uuid": "TCFG_MIX_RECORD_ENABLE"
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1743648960738_2",
+      "__vModel__": "field224"
+     },
+     {
+      "__config__": {
+       "label": "外置norflash录音",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 0,
+       "span": 5,
+       "showLabel": true,
+       "labelWidth": 130,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "status": 0,
+       "dataType": [
+        "1",
+        "8"
+       ],
+       "formId": 225,
+       "renderKey": "2251744032108909",
+       "eventField": [],
+       "saveWay": "macro",
+       "uuid": "TCFG_NOR_REC"
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1775544537638_0",
+      "__vModel__": "field225"
+     },
+     {
+      "__config__": {
+       "label": "外置flash录音起始地址",
+       "labelWidth": 160,
+       "showLabel": true,
+       "changeTag": true,
+       "tag": "el-input",
+       "tagIcon": "input",
+       "defaultValue": "2*1024*1024",
+       "required": false,
+       "layout": "colFormItem",
+       "span": 9,
+       "regList": [],
+       "status": 0,
+       "dataType": [
+        "32",
+        "1",
+        "macro"
+       ],
+       "formId": 218,
+       "renderKey": "2181775544670120",
+       "eventField": [],
+       "saveWay": "macro",
+       "dataAlignLen": "0",
+       "uuid": "TCFG_NOR_REC_START_ADDR",
+       "exportMacro": false,
+       "paddingLeft": "",
+       "originValue": "2*1024*1024",
+       "tip": "起始地址+长度不要超过flash本身容量",
+       "tipAlways": true
+      },
+      "__slot__": {
+       "prepend": "",
+       "append": ""
+      },
+      "placeholder": "请输入外置flash录音起始地址",
+      "style": {
+       "width": "100%"
+      },
+      "clearable": true,
+      "prefix-icon": "",
+      "suffix-icon": "",
+      "maxlength": null,
+      "show-word-limit": false,
+      "readonly": false,
+      "disabled": false,
+      "id": "id_1775544670120_3",
+      "__vModel__": "field218"
+     },
+     {
+      "__config__": {
+       "label": "外置flash录音区域大小",
+       "labelWidth": 160,
+       "showLabel": true,
+       "changeTag": true,
+       "tag": "el-input",
+       "tagIcon": "input",
+       "defaultValue": "2*1024*1024",
+       "required": false,
+       "layout": "colFormItem",
+       "span": 9,
+       "regList": [],
+       "status": 0,
+       "dataType": [
+        "32",
+        "1",
+        "macro"
+       ],
+       "formId": 219,
+       "renderKey": "2191775544925468",
+       "eventField": [],
+       "saveWay": "macro",
+       "dataAlignLen": "0",
+       "uuid": "TCFG_NOR_REC_SIZE",
+       "exportMacro": false,
+       "paddingLeft": "",
+       "originValue": "2*1024*1024",
+       "tip": "起始地址+长度不要超过flash本身容量",
+       "tipAlways": true
+      },
+      "__slot__": {
+       "prepend": "",
+       "append": ""
+      },
+      "placeholder": "请输入长度外置flash录音区域大小",
+      "style": {
+       "width": "100%"
+      },
+      "clearable": true,
+      "prefix-icon": "",
+      "suffix-icon": "",
+      "maxlength": null,
+      "show-word-limit": false,
+      "readonly": false,
+      "disabled": false,
+      "id": "id_1775544925468_4",
+      "__vModel__": "field219"
+     },
+     {
+      "__config__": {
+       "label": "内置flash录音",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 0,
+       "span": 5,
+       "showLabel": true,
+       "labelWidth": 130,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "status": 0,
+       "dataType": [
+        "1",
+        "8"
+       ],
+       "formId": 220,
+       "renderKey": "2201775544987736",
+       "eventField": [],
+       "saveWay": "macro",
+       "uuid": "FLASH_INSIDE_REC_ENABLE"
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1775544987736_5",
+      "__vModel__": "field220"
+     },
+     {
+      "__config__": {
+       "label": "内置flash录音区域大小",
+       "labelWidth": 160,
+       "showLabel": true,
+       "changeTag": true,
+       "tag": "el-input",
+       "tagIcon": "input",
+       "defaultValue": "512*1024",
+       "required": false,
+       "layout": "colFormItem",
+       "span": 9,
+       "regList": [],
+       "status": 0,
+       "dataType": [
+        "macro",
+        "1",
+        "32"
+       ],
+       "formId": 221,
+       "renderKey": "2211775545026085",
+       "eventField": [],
+       "saveWay": "macro",
+       "uuid": "TCFG_INSIDE_FLASH_REC_LEN",
+       "originValue": "512*1024",
+       "tip": "根据选用的芯片的flash配置",
+       "tipAlways": true
+      },
+      "__slot__": {
+       "prepend": "",
+       "append": ""
+      },
+      "placeholder": "请输入内置flash录音区域大小",
+      "style": {
+       "width": "100%"
+      },
+      "clearable": true,
+      "prefix-icon": "",
+      "suffix-icon": "",
+      "maxlength": null,
+      "show-word-limit": false,
+      "readonly": false,
+      "disabled": false,
+      "id": "id_1775545026085_6",
+      "__vModel__": "field221"
+     },
+     {
+      "__config__": {
+       "label": "录音循环回放",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 0,
+       "span": 8,
+       "showLabel": true,
+       "labelWidth": null,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "status": 0,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "formId": 238,
+       "renderKey": "2381776060929356",
+       "eventField": [],
+       "saveWay": "macro",
+       "uuid": "TCFG_RECORD_AUDIO_REPLAY_EN",
+       "originValue": 0,
+       "tipAlways": false,
+       "tipHigh": false,
+       "tip": "混合录音情况下不会回放音频"
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1776060929356_0",
+      "__vModel__": "field238"
+     }
+    ],
+    "eventField": [],
+    "tip": "注意起始地址+长度不要超过外置flash本身的容量！"
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "300px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1743648940373_1"
+  },
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "功放控制",
+    "enableUuid": "TCFG_PA_CONTROL_EN",
+    "showComponentName": true,
+    "dataType": [
+     "8",
+     "1"
+    ],
+    "status": 0,
+    "template": "",
+    "span": 24,
+    "formId": 123,
+    "renderKey": "1231781746628301",
+    "children": [
+     {
+      "__config__": {
+       "label": "mute脚",
+       "showLabel": true,
+       "labelWidth": "60",
+       "tag": "el-select",
+       "tagIcon": "select",
+       "layout": "colFormItem",
+       "span": 5,
+       "required": false,
+       "defaultValue": "id_1767613709340_5",
+       "regList": [],
+       "changeTag": true,
+       "searchSource": false,
+       "status": 0,
+       "dataType": [
+        "macro"
+       ],
+       "formId": 125,
+       "renderKey": "1251781746661853",
+       "eventField": [],
+       "saveWay": "macro",
+       "uuid": "TCFG_PA_MUTE_IO",
+       "tip": "",
+       "originValue": "id_1767613709340_5",
+       "tipAlways": false
+      },
+      "__slot__": {
+       "options": [
+        {
+         "label": "IO_PORTA_00",
+         "value": "id_1647485267192_66"
+        },
+        {
+         "label": "IO_PORTA_01",
+         "value": "id_1647485267192_67"
+        },
+        {
+         "label": "IO_PORTA_02",
+         "value": "id_1647485267192_68"
+        },
+        {
+         "label": "IO_PORTA_03",
+         "value": "id_1647485267192_69"
+        },
+        {
+         "label": "IO_PORTA_04",
+         "value": "id_1647485267192_70"
+        },
+        {
+         "label": "IO_PORTA_05",
+         "value": "id_1647485267192_71"
+        },
+        {
+         "label": "IO_PORTA_06",
+         "value": "id_1647485267192_72"
+        },
+        {
+         "label": "IO_PORTA_07",
+         "value": "id_1647485267192_73"
+        },
+        {
+         "label": "IO_PORTA_08",
+         "value": "id_1653449701350_0"
+        },
+        {
+         "label": "IO_PORTA_09",
+         "value": "id_1659942254419_11"
+        },
+        {
+         "label": "IO_PORTA_10",
+         "value": "id_1659942300489_12"
+        },
+        {
+         "label": "IO_PORTA_11",
+         "value": "id_1659942301465_13"
+        },
+        {
+         "label": "IO_PORTB_00",
+         "value": "id_1647485267192_74"
+        },
+        {
+         "label": "IO_PORTB_01",
+         "value": "id_1647485267192_75"
+        },
+        {
+         "label": "IO_PORTB_02",
+         "value": "id_1647485267192_76"
+        },
+        {
+         "label": "IO_PORTB_03",
+         "value": "id_1647485267192_77"
+        },
+        {
+         "label": "IO_PORTB_04",
+         "value": "id_1647485267192_78"
+        },
+        {
+         "label": "IO_PORTB_05",
+         "value": "id_1647485267192_79"
+        },
+        {
+         "label": "IO_PORTB_06",
+         "value": "id_1647485267192_80"
+        },
+        {
+         "label": "IO_PORTC_00",
+         "value": "id_1647485267192_82"
+        },
+        {
+         "label": "IO_PORTF_00",
+         "value": "id_1651200719084_10"
+        },
+        {
+         "label": "IO_PORTF_01",
+         "value": "id_1651200755336_11"
+        },
+        {
+         "label": "IO_PORTF_02",
+         "value": "id_1651200759198_12"
+        },
+        {
+         "label": "IO_PORTF_03",
+         "value": "id_1651200760502_13"
+        },
+        {
+         "label": "IO_PORT_DM",
+         "value": "id_1651200854573_20"
+        },
+        {
+         "label": "IO_PORT_DP",
+         "value": "id_1651200840445_19"
+        },
+        {
+         "label": "IO_PORT_LDOIN",
+         "value": "id_1654138247476_3"
+        },
+        {
+         "label": "IO_PORTP_01",
+         "value": "id_1730898297312_0"
+        },
+        {
+         "label": "IO_PORTP_02",
+         "value": "id_1730898313790_1"
+        },
+        {
+         "label": "IO_PORTP_03",
+         "value": "id_1767613651028_1"
+        },
+        {
+         "label": "IO_PORTP_04",
+         "value": "id_1767613704220_3"
+        },
+        {
+         "label": "IO_PORT_VCOM",
+         "value": "id_1772433238024_1"
+        },
+        {
+         "label": "IO_PORT_SDC",
+         "value": "id_1772434166135_4"
+        },
+        {
+         "label": "NO_CONFIG_PORT",
+         "value": "id_1767613709340_5"
+        },
+        {
+         "label": "KEY_POWER",
+         "value": "id_1653465071753_0"
+        },
+        {
+         "label": "KEY_POWER_CLICK",
+         "value": "id_1653457761653_1"
+        },
+        {
+         "label": "KEY_POWER_LONG",
+         "value": "id_1653457844515_2"
+        },
+        {
+         "label": "KEY_POWER_HOLD",
+         "value": "id_1653457853093_3"
+        },
+        {
+         "label": "KEY_POWER_UP",
+         "value": "id_1653457861018_4"
+        },
+        {
+         "label": "KEY_POWER_DOUBLE_CLICK",
+         "value": "id_1653457866679_5"
+        },
+        {
+         "label": "KEY_POWER_TRIPLE_CLICK",
+         "value": "id_1653457876993_6"
+        },
+        {
+         "label": "KEY_POWER_FOURTH_CLICK",
+         "value": "id_1653457891058_7"
+        },
+        {
+         "label": "KEY_POWER_FIRTH_CLICK",
+         "value": "id_1653457901511_8"
+        },
+        {
+         "label": "KEY_POWER_HOLD_3S",
+         "value": "id_1653457912171_9"
+        },
+        {
+         "label": "KEY_POWER_HOLD_5S",
+         "value": "id_1653457924861_10"
+        },
+        {
+         "label": "KEY_NEXT",
+         "value": "id_1653465116259_1"
+        },
+        {
+         "label": "KEY_NEXT_CLICK",
+         "value": "id_1653457994743_12"
+        },
+        {
+         "label": "KEY_NEXT_LONG",
+         "value": "id_1653457994743_13"
+        },
+        {
+         "label": "KEY_NEXT_HOLD",
+         "value": "id_1653457994743_14"
+        },
+        {
+         "label": "KEY_NEXT_UP",
+         "value": "id_1653457994743_15"
+        },
+        {
+         "label": "KEY_NEXT_DOUBLE_CLICK",
+         "value": "id_1653457994743_16"
+        },
+        {
+         "label": "KEY_NEXT_TRIPLE_CLICK",
+         "value": "id_1653457994743_17"
+        },
+        {
+         "label": "KEY_NEXT_FOURTH_CLICK",
+         "value": "id_1653457994743_18"
+        },
+        {
+         "label": "KEY_NEXT_FIRTH_CLICK",
+         "value": "id_1653457994743_19"
+        },
+        {
+         "label": "KEY_NEXT_HOLD_3S",
+         "value": "id_1653457994743_20"
+        },
+        {
+         "label": "KEY_NEXT_HOLD_5S",
+         "value": "id_1653457994743_21"
+        },
+        {
+         "label": "KEY_PREV",
+         "value": "id_1653465127430_2"
+        },
+        {
+         "label": "KEY_PREV_CLICK",
+         "value": "id_1653458060658_23"
+        },
+        {
+         "label": "KEY_PREV_LONG",
+         "value": "id_1653458060658_24"
+        },
+        {
+         "label": "KEY_PREV_HOLD",
+         "value": "id_1653458060658_25"
+        },
+        {
+         "label": "KEY_PREV_UP",
+         "value": "id_1653458060658_26"
+        },
+        {
+         "label": "KEY_PREV_DOUBLE_CLICK",
+         "value": "id_1653458060658_27"
+        },
+        {
+         "label": "KEY_PREV_TRIPLE_CLICK",
+         "value": "id_1653458060658_28"
+        },
+        {
+         "label": "KEY_PREV_FOURTH_CLICK",
+         "value": "id_1653458060658_29"
+        },
+        {
+         "label": "KEY_PREV_FIRTH_CLICK",
+         "value": "id_1653458060658_30"
+        },
+        {
+         "label": "KEY_PREV_HOLD_3S",
+         "value": "id_1653458060658_31"
+        },
+        {
+         "label": "KEY_PREV_HOLD_5S",
+         "value": "id_1653458060658_32"
+        },
+        {
+         "label": "KEY_SLIDER",
+         "value": "id_1666691116793_1"
+        },
+        {
+         "label": "KEY_SLIDER_UP",
+         "value": "id_1666691116793_2"
+        },
+        {
+         "label": "KEY_SLIDER_DOWN",
+         "value": "id_1666691116793_3"
+        },
+        {
+         "label": "KEY_IO_NUM0",
+         "value": "id_1675425366400_2"
+        },
+        {
+         "label": "KEY_IO_NUM1",
+         "value": "id_1675476692370_1"
+        },
+        {
+         "label": "KEY_IO_NUM2",
+         "value": "id_1675476765644_4"
+        },
+        {
+         "label": "KEY_IO_NUM3",
+         "value": "id_1675476771479_6"
+        },
+        {
+         "label": "KEY_IO_NUM4",
+         "value": "id_1675476772250_8"
+        },
+        {
+         "label": "KEY_IO_NUM5",
+         "value": "id_1675476773079_10"
+        },
+        {
+         "label": "KEY_IO_NUM6",
+         "value": "id_1675476773798_12"
+        },
+        {
+         "label": "KEY_IO_NUM7",
+         "value": "id_1675476774526_14"
+        },
+        {
+         "label": "KEY_IO_NUM8",
+         "value": "id_1675476775294_16"
+        },
+        {
+         "label": "KEY_IO_NUM9",
+         "value": "id_1675476776063_18"
+        },
+        {
+         "label": "KEY_IO_NUM10",
+         "value": "id_1675506993814_20"
+        },
+        {
+         "label": "KEY_IO_NUM11",
+         "value": "id_1675507046489_22"
+        },
+        {
+         "label": "KEY_IO_NUM12",
+         "value": "id_1675507049574_24"
+        },
+        {
+         "label": "KEY_IO_NUM13",
+         "value": "id_1675507050286_26"
+        },
+        {
+         "label": "KEY_IO_NUM14",
+         "value": "id_1675507050830_28"
+        },
+        {
+         "label": "KEY_AD_NUM0",
+         "value": "id_1675507051390_30"
+        },
+        {
+         "label": "KEY_AD_NUM1",
+         "value": "id_1675507051910_32"
+        },
+        {
+         "label": "KEY_AD_NUM2",
+         "value": "id_1675507052463_34"
+        },
+        {
+         "label": "KEY_AD_NUM3",
+         "value": "id_1675507052991_36"
+        },
+        {
+         "label": "KEY_AD_NUM4",
+         "value": "id_1675507053703_38"
+        },
+        {
+         "label": "KEY_AD_NUM5",
+         "value": "id_1675858366684_1"
+        },
+        {
+         "label": "KEY_AD_NUM6",
+         "value": "id_1675858369587_3"
+        },
+        {
+         "label": "KEY_AD_NUM7",
+         "value": "id_1675858370563_5"
+        },
+        {
+         "label": "KEY_AD_NUM8",
+         "value": "id_1675858371315_7"
+        },
+        {
+         "label": "KEY_AD_NUM9",
+         "value": "id_1675858371979_9"
+        },
+        {
+         "label": "KEY_AD_NUM10",
+         "value": "id_1675858372582_11"
+        },
+        {
+         "label": "KEY_AD_NUM11",
+         "value": "id_1675858373116_13"
+        },
+        {
+         "label": "KEY_AD_NUM12",
+         "value": "id_1675858373643_15"
+        },
+        {
+         "label": "KEY_AD_NUM13",
+         "value": "id_1675858374443_17"
+        },
+        {
+         "label": "KEY_AD_NUM14",
+         "value": "id_1675858375627_19"
+        },
+        {
+         "label": "KEY_AD_NUM15",
+         "value": "id_1675858376955_21"
+        },
+        {
+         "label": "KEY_AD_NUM16",
+         "value": "id_1675858377659_23"
+        },
+        {
+         "label": "KEY_AD_NUM17",
+         "value": "id_1675858378339_25"
+        },
+        {
+         "label": "KEY_AD_NUM18",
+         "value": "id_1675858379010_27"
+        },
+        {
+         "label": "KEY_AD_NUM19",
+         "value": "id_1675858379667_29"
+        },
+        {
+         "label": "KEY_IR_NUM0",
+         "value": "id_1675858443354_31"
+        },
+        {
+         "label": "KEY_IR_NUM1",
+         "value": "id_1675858496996_33"
+        },
+        {
+         "label": "KEY_IR_NUM2",
+         "value": "id_1675858500137_35"
+        },
+        {
+         "label": "KEY_IR_NUM3",
+         "value": "id_1675858500937_37"
+        },
+        {
+         "label": "KEY_IR_NUM4",
+         "value": "id_1675858501617_39"
+        },
+        {
+         "label": "KEY_IR_NUM5",
+         "value": "id_1675858502181_41"
+        },
+        {
+         "label": "KEY_IR_NUM6",
+         "value": "id_1675858502721_43"
+        },
+        {
+         "label": "KEY_IR_NUM7",
+         "value": "id_1675858503217_45"
+        },
+        {
+         "label": "KEY_IR_NUM8",
+         "value": "id_1675858503761_47"
+        },
+        {
+         "label": "KEY_IR_NUM9",
+         "value": "id_1675858504290_49"
+        },
+        {
+         "label": "KEY_IR_NUM10",
+         "value": "id_1675858504842_51"
+        },
+        {
+         "label": "KEY_IR_NUM11",
+         "value": "id_1675858505361_53"
+        },
+        {
+         "label": "KEY_IR_NUM12",
+         "value": "id_1675858505860_55"
+        },
+        {
+         "label": "KEY_IR_NUM13",
+         "value": "id_1675858506393_57"
+        },
+        {
+         "label": "KEY_IR_NUM14",
+         "value": "id_1675858506953_59"
+        },
+        {
+         "label": "KEY_IR_NUM15",
+         "value": "id_1675858507498_61"
+        },
+        {
+         "label": "KEY_IR_NUM16",
+         "value": "id_1675858508756_63"
+        },
+        {
+         "label": "KEY_IR_NUM17",
+         "value": "id_1675858509441_65"
+        },
+        {
+         "label": "KEY_IR_NUM18",
+         "value": "id_1675858510041_67"
+        },
+        {
+         "label": "KEY_IR_NUM19",
+         "value": "id_1675858510770_69"
+        },
+        {
+         "label": "KEY_IR_NUM20",
+         "value": "id_1675858568842_71"
+        },
+        {
+         "label": "KEY_IR_NUM21",
+         "value": "id_1675858584296_73"
+        },
+        {
+         "label": "KEY_IR_NUM22",
+         "value": "id_1675858585369_75"
+        },
+        {
+         "label": "KEY_IR_NUM23",
+         "value": "id_1675858586194_77"
+        },
+        {
+         "label": "KEY_IR_NUM24",
+         "value": "id_1675858586937_79"
+        },
+        {
+         "label": "KEY_IR_NUM25",
+         "value": "id_1675858587618_81"
+        },
+        {
+         "label": "KEY_IR_NUM26",
+         "value": "id_1675858588265_83"
+        },
+        {
+         "label": "KEY_IR_NUM27",
+         "value": "id_1675858589057_85"
+        },
+        {
+         "label": "KEY_IR_NUM28",
+         "value": "id_1675858589857_87"
+        },
+        {
+         "label": "KEY_IR_NUM29",
+         "value": "id_1675858590552_89"
+        },
+        {
+         "label": "KEY_IR_NUM30",
+         "value": "id_1675858591235_91"
+        },
+        {
+         "label": "KEY_IR_NUM31",
+         "value": "id_1675858591889_93"
+        },
+        {
+         "label": "KEY_IR_NUM32",
+         "value": "id_1675858592472_95"
+        },
+        {
+         "label": "KEY_IR_NUM33",
+         "value": "id_1675858593129_97"
+        },
+        {
+         "label": "KEY_IR_NUM34",
+         "value": "id_1675858593721_99"
+        }
+       ]
+      },
+      "placeholder": "请选择mute脚",
+      "style": {
+       "width": "100%"
+      },
+      "clearable": false,
+      "disabled": false,
+      "filterable": false,
+      "multiple": false,
+      "id": "id_1781746661853_2",
+      "__vModel__": "field125",
+      "searchSource": true
+     },
+     {
+      "__config__": {
+       "label": "AB/D类控制类型",
+       "showLabel": true,
+       "labelWidth": "120",
+       "tag": "el-select",
+       "tagIcon": "select",
+       "layout": "colFormItem",
+       "span": 6,
+       "required": false,
+       "defaultValue": 1,
+       "regList": [],
+       "changeTag": true,
+       "status": 0,
+       "dataType": [
+        "32",
+        "-1"
+       ],
+       "formId": 126,
+       "renderKey": "1261781749789041",
+       "originValue": 1,
+       "saveWay": "macro",
+       "uuid": "TCFG_D2AB_CONTROL_TYPE"
+      },
+      "__slot__": {
+       "options": [
+        {
+         "label": "IO控制",
+         "value": 0,
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "PWM控制",
+         "value": 1,
+         "hide": false,
+         "disabled": false
+        }
+       ]
+      },
+      "placeholder": "AB/D类控制类型",
+      "style": {
+       "width": "100%"
+      },
+      "searchSource": false,
+      "clearable": false,
+      "disabled": false,
+      "filterable": false,
+      "multiple": false,
+      "id": "id_1781749789041_3",
+      "__vModel__": "field126"
+     },
+     {
+      "__config__": {
+       "label": "AB/D类控制",
+       "showLabel": true,
+       "labelWidth": "100",
+       "tag": "el-select",
+       "tagIcon": "select",
+       "layout": "colFormItem",
+       "span": 6,
+       "required": false,
+       "defaultValue": "id_1767613709340_5",
+       "regList": [],
+       "changeTag": true,
+       "searchSource": false,
+       "status": 0,
+       "dataType": [
+        "macro"
+       ],
+       "formId": 127,
+       "renderKey": "1271781749940481",
+       "eventField": [],
+       "saveWay": "macro",
+       "uuid": "TCFG_PA_D2AB_CONTROL_PORT",
+       "tip": "",
+       "originValue": "id_1767613709340_5",
+       "tipAlways": false
+      },
+      "__slot__": {
+       "options": [
+        {
+         "label": "IO_PORTA_00",
+         "value": "id_1647485267192_66"
+        },
+        {
+         "label": "IO_PORTA_01",
+         "value": "id_1647485267192_67"
+        },
+        {
+         "label": "IO_PORTA_02",
+         "value": "id_1647485267192_68"
+        },
+        {
+         "label": "IO_PORTA_03",
+         "value": "id_1647485267192_69"
+        },
+        {
+         "label": "IO_PORTA_04",
+         "value": "id_1647485267192_70"
+        },
+        {
+         "label": "IO_PORTA_05",
+         "value": "id_1647485267192_71"
+        },
+        {
+         "label": "IO_PORTA_06",
+         "value": "id_1647485267192_72"
+        },
+        {
+         "label": "IO_PORTA_07",
+         "value": "id_1647485267192_73"
+        },
+        {
+         "label": "IO_PORTA_08",
+         "value": "id_1653449701350_0"
+        },
+        {
+         "label": "IO_PORTA_09",
+         "value": "id_1659942254419_11"
+        },
+        {
+         "label": "IO_PORTA_10",
+         "value": "id_1659942300489_12"
+        },
+        {
+         "label": "IO_PORTA_11",
+         "value": "id_1659942301465_13"
+        },
+        {
+         "label": "IO_PORTB_00",
+         "value": "id_1647485267192_74"
+        },
+        {
+         "label": "IO_PORTB_01",
+         "value": "id_1647485267192_75"
+        },
+        {
+         "label": "IO_PORTB_02",
+         "value": "id_1647485267192_76"
+        },
+        {
+         "label": "IO_PORTB_03",
+         "value": "id_1647485267192_77"
+        },
+        {
+         "label": "IO_PORTB_04",
+         "value": "id_1647485267192_78"
+        },
+        {
+         "label": "IO_PORTB_05",
+         "value": "id_1647485267192_79"
+        },
+        {
+         "label": "IO_PORTB_06",
+         "value": "id_1647485267192_80"
+        },
+        {
+         "label": "IO_PORTC_00",
+         "value": "id_1647485267192_82"
+        },
+        {
+         "label": "IO_PORTF_00",
+         "value": "id_1651200719084_10"
+        },
+        {
+         "label": "IO_PORTF_01",
+         "value": "id_1651200755336_11"
+        },
+        {
+         "label": "IO_PORTF_02",
+         "value": "id_1651200759198_12"
+        },
+        {
+         "label": "IO_PORTF_03",
+         "value": "id_1651200760502_13"
+        },
+        {
+         "label": "IO_PORT_DM",
+         "value": "id_1651200854573_20"
+        },
+        {
+         "label": "IO_PORT_DP",
+         "value": "id_1651200840445_19"
+        },
+        {
+         "label": "IO_PORT_LDOIN",
+         "value": "id_1654138247476_3"
+        },
+        {
+         "label": "IO_PORTP_01",
+         "value": "id_1730898297312_0"
+        },
+        {
+         "label": "IO_PORTP_02",
+         "value": "id_1730898313790_1"
+        },
+        {
+         "label": "IO_PORTP_03",
+         "value": "id_1767613651028_1"
+        },
+        {
+         "label": "IO_PORTP_04",
+         "value": "id_1767613704220_3"
+        },
+        {
+         "label": "IO_PORT_VCOM",
+         "value": "id_1772433238024_1"
+        },
+        {
+         "label": "IO_PORT_SDC",
+         "value": "id_1772434166135_4"
+        },
+        {
+         "label": "NO_CONFIG_PORT",
+         "value": "id_1767613709340_5"
+        },
+        {
+         "label": "KEY_POWER",
+         "value": "id_1653465071753_0"
+        },
+        {
+         "label": "KEY_POWER_CLICK",
+         "value": "id_1653457761653_1"
+        },
+        {
+         "label": "KEY_POWER_LONG",
+         "value": "id_1653457844515_2"
+        },
+        {
+         "label": "KEY_POWER_HOLD",
+         "value": "id_1653457853093_3"
+        },
+        {
+         "label": "KEY_POWER_UP",
+         "value": "id_1653457861018_4"
+        },
+        {
+         "label": "KEY_POWER_DOUBLE_CLICK",
+         "value": "id_1653457866679_5"
+        },
+        {
+         "label": "KEY_POWER_TRIPLE_CLICK",
+         "value": "id_1653457876993_6"
+        },
+        {
+         "label": "KEY_POWER_FOURTH_CLICK",
+         "value": "id_1653457891058_7"
+        },
+        {
+         "label": "KEY_POWER_FIRTH_CLICK",
+         "value": "id_1653457901511_8"
+        },
+        {
+         "label": "KEY_POWER_HOLD_3S",
+         "value": "id_1653457912171_9"
+        },
+        {
+         "label": "KEY_POWER_HOLD_5S",
+         "value": "id_1653457924861_10"
+        },
+        {
+         "label": "KEY_NEXT",
+         "value": "id_1653465116259_1"
+        },
+        {
+         "label": "KEY_NEXT_CLICK",
+         "value": "id_1653457994743_12"
+        },
+        {
+         "label": "KEY_NEXT_LONG",
+         "value": "id_1653457994743_13"
+        },
+        {
+         "label": "KEY_NEXT_HOLD",
+         "value": "id_1653457994743_14"
+        },
+        {
+         "label": "KEY_NEXT_UP",
+         "value": "id_1653457994743_15"
+        },
+        {
+         "label": "KEY_NEXT_DOUBLE_CLICK",
+         "value": "id_1653457994743_16"
+        },
+        {
+         "label": "KEY_NEXT_TRIPLE_CLICK",
+         "value": "id_1653457994743_17"
+        },
+        {
+         "label": "KEY_NEXT_FOURTH_CLICK",
+         "value": "id_1653457994743_18"
+        },
+        {
+         "label": "KEY_NEXT_FIRTH_CLICK",
+         "value": "id_1653457994743_19"
+        },
+        {
+         "label": "KEY_NEXT_HOLD_3S",
+         "value": "id_1653457994743_20"
+        },
+        {
+         "label": "KEY_NEXT_HOLD_5S",
+         "value": "id_1653457994743_21"
+        },
+        {
+         "label": "KEY_PREV",
+         "value": "id_1653465127430_2"
+        },
+        {
+         "label": "KEY_PREV_CLICK",
+         "value": "id_1653458060658_23"
+        },
+        {
+         "label": "KEY_PREV_LONG",
+         "value": "id_1653458060658_24"
+        },
+        {
+         "label": "KEY_PREV_HOLD",
+         "value": "id_1653458060658_25"
+        },
+        {
+         "label": "KEY_PREV_UP",
+         "value": "id_1653458060658_26"
+        },
+        {
+         "label": "KEY_PREV_DOUBLE_CLICK",
+         "value": "id_1653458060658_27"
+        },
+        {
+         "label": "KEY_PREV_TRIPLE_CLICK",
+         "value": "id_1653458060658_28"
+        },
+        {
+         "label": "KEY_PREV_FOURTH_CLICK",
+         "value": "id_1653458060658_29"
+        },
+        {
+         "label": "KEY_PREV_FIRTH_CLICK",
+         "value": "id_1653458060658_30"
+        },
+        {
+         "label": "KEY_PREV_HOLD_3S",
+         "value": "id_1653458060658_31"
+        },
+        {
+         "label": "KEY_PREV_HOLD_5S",
+         "value": "id_1653458060658_32"
+        },
+        {
+         "label": "KEY_SLIDER",
+         "value": "id_1666691116793_1"
+        },
+        {
+         "label": "KEY_SLIDER_UP",
+         "value": "id_1666691116793_2"
+        },
+        {
+         "label": "KEY_SLIDER_DOWN",
+         "value": "id_1666691116793_3"
+        },
+        {
+         "label": "KEY_IO_NUM0",
+         "value": "id_1675425366400_2"
+        },
+        {
+         "label": "KEY_IO_NUM1",
+         "value": "id_1675476692370_1"
+        },
+        {
+         "label": "KEY_IO_NUM2",
+         "value": "id_1675476765644_4"
+        },
+        {
+         "label": "KEY_IO_NUM3",
+         "value": "id_1675476771479_6"
+        },
+        {
+         "label": "KEY_IO_NUM4",
+         "value": "id_1675476772250_8"
+        },
+        {
+         "label": "KEY_IO_NUM5",
+         "value": "id_1675476773079_10"
+        },
+        {
+         "label": "KEY_IO_NUM6",
+         "value": "id_1675476773798_12"
+        },
+        {
+         "label": "KEY_IO_NUM7",
+         "value": "id_1675476774526_14"
+        },
+        {
+         "label": "KEY_IO_NUM8",
+         "value": "id_1675476775294_16"
+        },
+        {
+         "label": "KEY_IO_NUM9",
+         "value": "id_1675476776063_18"
+        },
+        {
+         "label": "KEY_IO_NUM10",
+         "value": "id_1675506993814_20"
+        },
+        {
+         "label": "KEY_IO_NUM11",
+         "value": "id_1675507046489_22"
+        },
+        {
+         "label": "KEY_IO_NUM12",
+         "value": "id_1675507049574_24"
+        },
+        {
+         "label": "KEY_IO_NUM13",
+         "value": "id_1675507050286_26"
+        },
+        {
+         "label": "KEY_IO_NUM14",
+         "value": "id_1675507050830_28"
+        },
+        {
+         "label": "KEY_AD_NUM0",
+         "value": "id_1675507051390_30"
+        },
+        {
+         "label": "KEY_AD_NUM1",
+         "value": "id_1675507051910_32"
+        },
+        {
+         "label": "KEY_AD_NUM2",
+         "value": "id_1675507052463_34"
+        },
+        {
+         "label": "KEY_AD_NUM3",
+         "value": "id_1675507052991_36"
+        },
+        {
+         "label": "KEY_AD_NUM4",
+         "value": "id_1675507053703_38"
+        },
+        {
+         "label": "KEY_AD_NUM5",
+         "value": "id_1675858366684_1"
+        },
+        {
+         "label": "KEY_AD_NUM6",
+         "value": "id_1675858369587_3"
+        },
+        {
+         "label": "KEY_AD_NUM7",
+         "value": "id_1675858370563_5"
+        },
+        {
+         "label": "KEY_AD_NUM8",
+         "value": "id_1675858371315_7"
+        },
+        {
+         "label": "KEY_AD_NUM9",
+         "value": "id_1675858371979_9"
+        },
+        {
+         "label": "KEY_AD_NUM10",
+         "value": "id_1675858372582_11"
+        },
+        {
+         "label": "KEY_AD_NUM11",
+         "value": "id_1675858373116_13"
+        },
+        {
+         "label": "KEY_AD_NUM12",
+         "value": "id_1675858373643_15"
+        },
+        {
+         "label": "KEY_AD_NUM13",
+         "value": "id_1675858374443_17"
+        },
+        {
+         "label": "KEY_AD_NUM14",
+         "value": "id_1675858375627_19"
+        },
+        {
+         "label": "KEY_AD_NUM15",
+         "value": "id_1675858376955_21"
+        },
+        {
+         "label": "KEY_AD_NUM16",
+         "value": "id_1675858377659_23"
+        },
+        {
+         "label": "KEY_AD_NUM17",
+         "value": "id_1675858378339_25"
+        },
+        {
+         "label": "KEY_AD_NUM18",
+         "value": "id_1675858379010_27"
+        },
+        {
+         "label": "KEY_AD_NUM19",
+         "value": "id_1675858379667_29"
+        },
+        {
+         "label": "KEY_IR_NUM0",
+         "value": "id_1675858443354_31"
+        },
+        {
+         "label": "KEY_IR_NUM1",
+         "value": "id_1675858496996_33"
+        },
+        {
+         "label": "KEY_IR_NUM2",
+         "value": "id_1675858500137_35"
+        },
+        {
+         "label": "KEY_IR_NUM3",
+         "value": "id_1675858500937_37"
+        },
+        {
+         "label": "KEY_IR_NUM4",
+         "value": "id_1675858501617_39"
+        },
+        {
+         "label": "KEY_IR_NUM5",
+         "value": "id_1675858502181_41"
+        },
+        {
+         "label": "KEY_IR_NUM6",
+         "value": "id_1675858502721_43"
+        },
+        {
+         "label": "KEY_IR_NUM7",
+         "value": "id_1675858503217_45"
+        },
+        {
+         "label": "KEY_IR_NUM8",
+         "value": "id_1675858503761_47"
+        },
+        {
+         "label": "KEY_IR_NUM9",
+         "value": "id_1675858504290_49"
+        },
+        {
+         "label": "KEY_IR_NUM10",
+         "value": "id_1675858504842_51"
+        },
+        {
+         "label": "KEY_IR_NUM11",
+         "value": "id_1675858505361_53"
+        },
+        {
+         "label": "KEY_IR_NUM12",
+         "value": "id_1675858505860_55"
+        },
+        {
+         "label": "KEY_IR_NUM13",
+         "value": "id_1675858506393_57"
+        },
+        {
+         "label": "KEY_IR_NUM14",
+         "value": "id_1675858506953_59"
+        },
+        {
+         "label": "KEY_IR_NUM15",
+         "value": "id_1675858507498_61"
+        },
+        {
+         "label": "KEY_IR_NUM16",
+         "value": "id_1675858508756_63"
+        },
+        {
+         "label": "KEY_IR_NUM17",
+         "value": "id_1675858509441_65"
+        },
+        {
+         "label": "KEY_IR_NUM18",
+         "value": "id_1675858510041_67"
+        },
+        {
+         "label": "KEY_IR_NUM19",
+         "value": "id_1675858510770_69"
+        },
+        {
+         "label": "KEY_IR_NUM20",
+         "value": "id_1675858568842_71"
+        },
+        {
+         "label": "KEY_IR_NUM21",
+         "value": "id_1675858584296_73"
+        },
+        {
+         "label": "KEY_IR_NUM22",
+         "value": "id_1675858585369_75"
+        },
+        {
+         "label": "KEY_IR_NUM23",
+         "value": "id_1675858586194_77"
+        },
+        {
+         "label": "KEY_IR_NUM24",
+         "value": "id_1675858586937_79"
+        },
+        {
+         "label": "KEY_IR_NUM25",
+         "value": "id_1675858587618_81"
+        },
+        {
+         "label": "KEY_IR_NUM26",
+         "value": "id_1675858588265_83"
+        },
+        {
+         "label": "KEY_IR_NUM27",
+         "value": "id_1675858589057_85"
+        },
+        {
+         "label": "KEY_IR_NUM28",
+         "value": "id_1675858589857_87"
+        },
+        {
+         "label": "KEY_IR_NUM29",
+         "value": "id_1675858590552_89"
+        },
+        {
+         "label": "KEY_IR_NUM30",
+         "value": "id_1675858591235_91"
+        },
+        {
+         "label": "KEY_IR_NUM31",
+         "value": "id_1675858591889_93"
+        },
+        {
+         "label": "KEY_IR_NUM32",
+         "value": "id_1675858592472_95"
+        },
+        {
+         "label": "KEY_IR_NUM33",
+         "value": "id_1675858593129_97"
+        },
+        {
+         "label": "KEY_IR_NUM34",
+         "value": "id_1675858593721_99"
+        }
+       ]
+      },
+      "placeholder": "AB/D类控制",
+      "style": {
+       "width": "100%"
+      },
+      "clearable": false,
+      "disabled": false,
+      "filterable": false,
+      "multiple": false,
+      "id": "id_1781749940481_4",
+      "__vModel__": "field127",
+      "searchSource": true
+     },
+     {
+      "__config__": {
+       "label": "PWM控制延时",
+       "showLabel": true,
+       "changeTag": true,
+       "labelWidth": "120",
+       "tag": "el-input-number",
+       "tagIcon": "number",
+       "defaultValue": 110,
+       "span": 6,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "status": 0,
+       "dataType": [
+        "32",
+        "-1"
+       ],
+       "formId": 128,
+       "renderKey": "1281781750044929",
+       "originValue": 110,
+       "eventField": [],
+       "saveWay": "macro",
+       "uuid": "TCFG_PWM_TO_AB_DELAY_TIME"
+      },
+      "placeholder": "PWM控制延时",
+      "min": 10,
+      "max": 1000,
+      "step": 1,
+      "step-strictly": false,
+      "controls-position": "",
+      "disabled": false,
+      "id": "id_1781750044929_5",
+      "__vModel__": "field128"
+     },
+     {
+      "__config__": {
+       "label": "注意事项",
+       "labelWidth": null,
+       "showLabel": true,
+       "changeTag": true,
+       "tag": "el-input",
+       "tagIcon": "input",
+       "defaultValue": "SDK功放控制驱动为LTK5313，支持IO/PWM控制切换AB/D类，如果默认驱动不满足需求，可以自行修改PA_controller_demo.c",
+       "required": false,
+       "layout": "colFormItem",
+       "span": 24,
+       "regList": [],
+       "status": 0,
+       "dataType": [
+        "string"
+       ],
+       "formId": 129,
+       "renderKey": "1291781750144780",
+       "eventField": [],
+       "originValue": "SDK功放控制驱动为LTK5313，支持IO/PWM控制切换AB/D类，如果默认驱动不满足需求，可以自行修改PA_controller_demo.c"
+      },
+      "__slot__": {
+       "prepend": "",
+       "append": ""
+      },
+      "placeholder": "请输入注意事项",
+      "style": {
+       "width": "100%"
+      },
+      "clearable": true,
+      "prefix-icon": "",
+      "suffix-icon": "",
+      "maxlength": null,
+      "show-word-limit": false,
+      "readonly": true,
+      "disabled": false,
+      "id": "id_1781750144780_6",
+      "__vModel__": "field129"
+     }
+    ],
+    "eventField": [],
+    "diabledGroupSw": false,
+    "showResetBtn": false,
+    "binGlobal": false,
+    "disable": true
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "100px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1781746628301_0"
+  },
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "FM发射器功能",
+    "enableUuid": "TCFG_APP_FM_EMITTER_EN",
+    "showComponentName": true,
+    "dataType": [
+     "8",
+     "1"
+    ],
+    "status": 0,
+    "template": "",
+    "hideAddTemplate": false,
+    "span": 24,
+    "formId": 358,
+    "renderKey": "3581780623360420",
+    "children": [
+     {
+      "__config__": {
+       "label": "注意",
+       "labelWidth": null,
+       "showLabel": true,
+       "changeTag": true,
+       "tag": "el-input",
+       "tagIcon": "input",
+       "defaultValue": "（1）只有PA1与PA5合绑的封装才可以使用此功能（默认占用PA1与PA5），且需要带晶振; （2）如果开启SD卡功能且使用SDPG供电，需要注意根据封装修改SDPG合绑脚设置",
+       "required": false,
+       "layout": "colFormItem",
+       "span": 24,
+       "regList": [],
+       "status": 0,
+       "dataType": [
+        "string"
+       ],
+       "formId": 364,
+       "renderKey": "3641785382514649",
+       "eventField": [],
+       "originValue": "（1）只有PA1与PA5合绑的封装才可以使用此功能（默认占用PA1与PA5），且需要带晶振; （2）如果开启SD卡功能且使用SDPG供电，需要注意根据封装修改SDPG合绑脚设置"
+      },
+      "__slot__": {
+       "prepend": "",
+       "append": ""
+      },
+      "placeholder": "请输入注意",
+      "style": {
+       "width": "100%"
+      },
+      "clearable": true,
+      "prefix-icon": "",
+      "suffix-icon": "",
+      "maxlength": null,
+      "show-word-limit": false,
+      "readonly": true,
+      "disabled": false,
+      "id": "id_1785382514649_0",
+      "__vModel__": "field364"
+     },
+     {
+      "__config__": {
+       "label": "发射声道数",
+       "showLabel": true,
+       "labelWidth": null,
+       "tag": "el-select",
+       "tagIcon": "select",
+       "layout": "colFormItem",
+       "span": 6,
+       "required": false,
+       "defaultValue": 1,
+       "regList": [],
+       "changeTag": true,
+       "searchSource": false,
+       "status": 0,
+       "dataType": [
+        "32",
+        "-1"
+       ],
+       "formId": 369,
+       "renderKey": "3691780627077882",
+       "eventField": [],
+       "saveWay": "macro",
+       "uuid": "TCFG_FM_EMITTER_AUDIO_CHANNEL",
+       "originValue": 2
+      },
+      "__slot__": {
+       "options": [
+        {
+         "label": "单声道",
+         "value": 1,
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "立体声",
+         "value": 2,
+         "hide": false,
+         "disabled": false
+        }
+       ]
+      },
+      "placeholder": "请选择发射声道数",
+      "style": {
+       "width": "100%"
+      },
+      "clearable": false,
+      "disabled": false,
+      "filterable": false,
+      "multiple": false,
+      "id": "id_1780627077882_11",
+      "__vModel__": "field369"
+     },
+     {
+      "__config__": {
+       "label": "发射IO选择",
+       "showLabel": true,
+       "labelWidth": null,
+       "tag": "el-select",
+       "tagIcon": "select",
+       "layout": "colFormItem",
+       "span": 6,
+       "required": false,
+       "defaultValue": "IO_PORTB_04",
+       "regList": [],
+       "changeTag": true,
+       "searchSource": false,
+       "status": 1,
+       "dataType": [
+        "macro"
+       ],
+       "formId": 358,
+       "renderKey": "3581781234075979",
+       "eventField": [
+        "device",
+        "gpio"
+       ],
+       "saveWay": "macro",
+       "uuid": "TCFG_FM_EMITTER_IO",
+       "originValue": "IO_PORTB_04",
+       "tip": "",
+       "tipAlways": false,
+       "emptyValue": "IO_PORTB_04"
+      },
+      "__slot__": {
+       "options": []
+      },
+      "placeholder": "请选择发射IO选择",
+      "style": {
+       "width": "100%"
+      },
+      "clearable": false,
+      "disabled": true,
+      "filterable": false,
+      "multiple": false,
+      "id": "id_1781234075979_0",
+      "__vModel__": "field358",
+      "searchSource": true
+     },
+     {
+      "__config__": {
+       "label": "发射IO功率挡位选择",
+       "showLabel": true,
+       "labelWidth": null,
+       "tag": "el-select",
+       "tagIcon": "select",
+       "layout": "colFormItem",
+       "span": 6,
+       "required": false,
+       "defaultValue": 3,
+       "regList": [],
+       "changeTag": true,
+       "searchSource": false,
+       "status": 0,
+       "dataType": [
+        "1",
+        "8"
+       ],
+       "formId": 359,
+       "renderKey": "3591781512399525",
+       "eventField": [],
+       "saveWay": "macro",
+       "uuid": "TCFG_FM_EMITTER_POWER_LEVEL",
+       "originValue": 3,
+       "tip": "",
+       "tipAlways": false
+      },
+      "__slot__": {
+       "options": [
+        {
+         "label": "2.4mA",
+         "value": 0,
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "8.0mA",
+         "value": 1,
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "24mA",
+         "value": 2,
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "64mA",
+         "value": 3,
+         "hide": false,
+         "disabled": false
+        }
+       ]
+      },
+      "placeholder": "请选择发射IO功率挡位选择",
+      "style": {
+       "width": "100%"
+      },
+      "clearable": false,
+      "disabled": false,
+      "filterable": false,
+      "multiple": false,
+      "id": "id_1781512399525_0",
+      "__vModel__": "field359",
+      "searchSource": false
+     },
+     {
+      "__config__": {
+       "label": "调制频偏系数",
+       "showLabel": true,
+       "changeTag": true,
+       "labelWidth": null,
+       "tag": "el-input-number",
+       "tagIcon": "number",
+       "defaultValue": 114,
+       "span": 6,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "status": 0,
+       "dataType": [
+        "32",
+        "-1"
+       ],
+       "formId": 360,
+       "renderKey": "3601782292919378",
+       "originValue": 114,
+       "eventField": [],
+       "tipAlways": false,
+       "tip": "影响FM TX调制后信号的最大频偏和FM RX端解调时的音量大小",
+       "saveWay": "macro",
+       "uuid": "TCFG_FM_EMITTER_TX_MUL"
+      },
+      "placeholder": "调制频偏系数",
+      "min": 114,
+      "max": 700,
+      "step": 1,
+      "step-strictly": false,
+      "controls-position": "",
+      "disabled": false,
+      "id": "id_1782292919378_0",
+      "__vModel__": "field360"
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "FM发射方式选择（选择其中一种）",
+       "enableUuid": "",
+       "showComponentName": true,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "status": 0,
+       "template": "",
+       "hideAddTemplate": false,
+       "span": 24,
+       "formId": 364,
+       "renderKey": "3641780624348094",
+       "children": [
+        {
+         "__config__": {
+          "label": "内置FM发射",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 1,
+          "span": 6,
+          "showLabel": true,
+          "labelWidth": null,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "status": 0,
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 361,
+          "renderKey": "3611780624073958",
+          "eventField": [],
+          "saveWay": "macro",
+          "uuid": "TCFG_FM_EMITTER_INSIDE_ENABLE",
+          "originValue": 1
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1780624073958_3",
+         "__vModel__": "field361"
+        },
+        {
+         "__config__": {
+          "label": "外置ac3433",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 6,
+          "showLabel": true,
+          "labelWidth": null,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "status": 0,
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 365,
+          "renderKey": "3651780624397628",
+          "eventField": [],
+          "uuid": "TCFG_FM_EMITTER_AC3433_ENABLE",
+          "saveWay": "macro"
+         },
+         "style": {},
+         "disabled": true,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1780624397628_7",
+         "__vModel__": "field365"
+        },
+        {
+         "__config__": {
+          "label": "外置qn8007",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 6,
+          "showLabel": true,
+          "labelWidth": null,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "status": 0,
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 366,
+          "renderKey": "3661780624400039",
+          "uuid": "TCFG_FM_EMITTER_QN8007_ENABLE",
+          "saveWay": "macro"
+         },
+         "style": {},
+         "disabled": true,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1780624400039_8",
+         "__vModel__": "field366"
+        },
+        {
+         "__config__": {
+          "label": "外置qn8027",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 6,
+          "showLabel": true,
+          "labelWidth": null,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "status": 0,
+          "dataType": [
+           "8",
+           "-1"
+          ],
+          "formId": 367,
+          "renderKey": "3671780624416584",
+          "saveWay": "macro",
+          "uuid": "TCFG_FM_EMITTER_QN8027_ENABLE"
+         },
+         "style": {},
+         "disabled": true,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1780624416584_9",
+         "__vModel__": "field367"
+        }
+       ],
+       "eventField": []
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "50px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1780624348094_6"
+     }
+    ],
+    "eventField": [],
+    "disable": true,
+    "saveWay": "",
+    "diabledGroupSw": false
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "200px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1780623360420_0"
+  },
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "外置flash资源配置",
+    "enableUuid": "",
+    "showComponentName": true,
+    "dataType": [
+     "8",
+     "1"
+    ],
+    "status": 0,
+    "template": "",
+    "hideAddTemplate": false,
+    "span": 24,
+    "formId": 229,
+    "renderKey": "2291775894477724",
+    "children": [
+     {
+      "__config__": {
+       "label": "NOR_RES",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 0,
+       "span": 5,
+       "showLabel": true,
+       "labelWidth": 160,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "status": 0,
+       "dataType": [
+        "8",
+        "-1"
+       ],
+       "formId": 230,
+       "renderKey": "2301775894477724",
+       "eventField": [],
+       "uuid": "TCFG_NOR_FS",
+       "saveWay": "macro"
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1775894477724_1",
+      "__vModel__": "field230"
+     },
+     {
+      "__config__": {
+       "label": "资源起始",
+       "labelWidth": null,
+       "showLabel": true,
+       "changeTag": true,
+       "tag": "el-input",
+       "tagIcon": "input",
+       "defaultValue": "0",
+       "required": false,
+       "layout": "colFormItem",
+       "span": 8,
+       "regList": [],
+       "status": 0,
+       "dataType": [
+        "32",
+        "1",
+        "macro"
+       ],
+       "formId": 231,
+       "renderKey": "2311775894477724",
+       "uuid": "TCFG_NOR_RES_START_ADDR",
+       "saveWay": "macro",
+       "originValue": "0",
+       "eventField": [],
+       "tipAlways": true,
+       "tip": "注意不要和录音区域重叠和FAT区域重叠"
+      },
+      "__slot__": {
+       "prepend": "",
+       "append": ""
+      },
+      "placeholder": "请输入资源起始",
+      "style": {
+       "width": "100%"
+      },
+      "clearable": true,
+      "prefix-icon": "",
+      "suffix-icon": "",
+      "maxlength": null,
+      "show-word-limit": false,
+      "readonly": false,
+      "disabled": false,
+      "id": "id_1775894477724_2",
+      "__vModel__": "field231"
+     },
+     {
+      "__config__": {
+       "label": "资源大小",
+       "labelWidth": null,
+       "showLabel": true,
+       "changeTag": true,
+       "tag": "el-input",
+       "tagIcon": "input",
+       "defaultValue": "2*1024*1024",
+       "required": false,
+       "layout": "colFormItem",
+       "span": 8,
+       "regList": [],
+       "status": 0,
+       "dataType": [
+        "32",
+        "1",
+        "macro"
+       ],
+       "formId": 232,
+       "renderKey": "2321775894477724",
+       "eventField": [],
+       "uuid": "TCFG_NOR_RES_SIZE",
+       "saveWay": "macro",
+       "originValue": "2*1024*1024",
+       "tip": "注意不要和录音区域重叠和FAT区域重叠",
+       "tipAlways": true
+      },
+      "__slot__": {
+       "prepend": "",
+       "append": ""
+      },
+      "placeholder": "请输入资源大小",
+      "style": {
+       "width": "100%"
+      },
+      "clearable": true,
+      "prefix-icon": "",
+      "suffix-icon": "",
+      "maxlength": null,
+      "show-word-limit": false,
+      "readonly": false,
+      "disabled": false,
+      "id": "id_1775894477724_3",
+      "__vModel__": "field232"
+     },
+     {
+      "__config__": {
+       "label": "挂载fatfs文件系统使能",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 0,
+       "span": 5,
+       "showLabel": true,
+       "labelWidth": 160,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "status": 0,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "formId": 246,
+       "renderKey": "2461776408191377",
+       "eventField": [],
+       "saveWay": "macro",
+       "uuid": "TCFG_NOR_FAT",
+       "originValue": 1,
+       "formItemWidth": ""
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1776408191377_6",
+      "__vModel__": "field246"
+     },
+     {
+      "__config__": {
+       "label": "FAT起始",
+       "labelWidth": null,
+       "showLabel": true,
+       "changeTag": true,
+       "tag": "el-input",
+       "tagIcon": "input",
+       "defaultValue": "4*1024*1024",
+       "required": false,
+       "layout": "colFormItem",
+       "span": 8,
+       "regList": [],
+       "status": 0,
+       "dataType": [
+        "32",
+        "1",
+        "macro"
+       ],
+       "formId": 246,
+       "renderKey": "2461776408290710",
+       "uuid": "TCFG_NOR_FAT_START_ADDR",
+       "saveWay": "macro",
+       "originValue": "4*1024*1024",
+       "eventField": [],
+       "tipAlways": true,
+       "tip": "注意不要和录音区域重叠和NOR_RES区域重叠"
+      },
+      "__slot__": {
+       "prepend": "",
+       "append": ""
+      },
+      "placeholder": "请输入FAT起始",
+      "style": {
+       "width": "100%"
+      },
+      "clearable": true,
+      "prefix-icon": "",
+      "suffix-icon": "",
+      "maxlength": null,
+      "show-word-limit": false,
+      "readonly": false,
+      "disabled": false,
+      "id": "id_1776408290710_7",
+      "__vModel__": "field246"
+     },
+     {
+      "__config__": {
+       "label": "FAT大小",
+       "labelWidth": null,
+       "showLabel": true,
+       "changeTag": true,
+       "tag": "el-input",
+       "tagIcon": "input",
+       "defaultValue": "2*1024*1024",
+       "required": false,
+       "layout": "colFormItem",
+       "span": 8,
+       "regList": [],
+       "status": 0,
+       "dataType": [
+        "32",
+        "1",
+        "macro"
+       ],
+       "formId": 247,
+       "renderKey": "2471776408310670",
+       "eventField": [],
+       "uuid": "TCFG_NOR_FAT_SIZE",
+       "saveWay": "macro",
+       "originValue": "2*1024*1024",
+       "tip": "注意不要和录音区域重叠和NOR_RES区域重叠",
+       "tipAlways": true
+      },
+      "__slot__": {
+       "prepend": "",
+       "append": ""
+      },
+      "placeholder": "请输入FAT大小",
+      "style": {
+       "width": "100%"
+      },
+      "clearable": true,
+      "prefix-icon": "",
+      "suffix-icon": "",
+      "maxlength": null,
+      "show-word-limit": false,
+      "readonly": false,
+      "disabled": false,
+      "id": "id_1776408310670_8",
+      "__vModel__": "field247"
+     }
+    ],
+    "saveWay": "",
+    "uuid": "",
+    "eventField": [],
+    "doc": ":\\docs\\html\\SDK\\SDK\\soundbox\\mode\\norflash\\norflash.html"
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "200px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1775894477724_0"
+  },
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "音乐播放配置",
+    "enableUuid": "",
+    "showComponentName": true,
+    "dataType": [
+     "8",
+     "1"
+    ],
+    "status": 0,
+    "template": "",
+    "span": 24,
+    "formId": 159,
+    "renderKey": "1591681882799935",
+    "children": [
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_145",
+       "enableUuid": "",
+       "showComponentName": false,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "template": "",
+       "span": 24,
+       "formId": 145,
+       "renderKey": "1451676942987159",
+       "children": [
+        {
+         "__config__": {
+          "label": "ID3_V2",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 5,
+          "showLabel": true,
+          "labelWidth": 100,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "8",
+           "1"
+          ],
+          "formId": 142,
+          "renderKey": "1421676942853458",
+          "saveWay": "macro",
+          "uuid": "TCFG_DEC_ID3_V2_ENABLE",
+          "eventField": []
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1676942853458_14",
+         "__vModel__": "field142"
+        },
+        {
+         "__config__": {
+          "label": "ID3_V1",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 5,
+          "showLabel": true,
+          "labelWidth": 100,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "8",
+           "1"
+          ],
+          "formId": 141,
+          "renderKey": "1411676942805861",
+          "saveWay": "macro",
+          "uuid": "TCFG_DEC_ID3_V1_ENABLE",
+          "eventField": []
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1676942805861_13",
+         "__vModel__": "field141"
+        }
+       ],
+       "eventField": []
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "70px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1676942987159_17"
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_161",
+       "enableUuid": "",
+       "showComponentName": false,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "template": "",
+       "span": 24,
+       "formId": 161,
+       "renderKey": "1611681883422602",
+       "children": [
+        {
+         "__config__": {
+          "label": "无缝循环播放",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 5,
+          "showLabel": true,
+          "labelWidth": 100,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "8",
+           "1"
+          ],
+          "formId": 164,
+          "renderKey": "1641681883422602",
+          "saveWay": "macro",
+          "uuid": "FILE_DEC_REPEAT_EN",
+          "formItemWidth": "60"
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1681883422602_4",
+         "__vModel__": "field164"
+        },
+        {
+         "__config__": {
+          "label": "指定时间播放",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 5,
+          "showLabel": true,
+          "labelWidth": 100,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "8",
+           "1"
+          ],
+          "formId": 165,
+          "renderKey": "1651681883422602",
+          "saveWay": "macro",
+          "uuid": "FILE_DEC_DEST_PLAY",
+          "eventField": []
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1681883422602_5",
+         "__vModel__": "field165"
+        },
+        {
+         "__config__": {
+          "label": "AB点复读",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 5,
+          "showLabel": true,
+          "labelWidth": 100,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "8",
+           "1"
+          ],
+          "formId": 166,
+          "renderKey": "1661681883422602",
+          "saveWay": "macro",
+          "uuid": "FILE_DEC_AB_REPEAT_EN",
+          "originValue": 0,
+          "eventField": []
+         },
+         "style": {},
+         "disabled": true,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1681883422602_6",
+         "__vModel__": "field166"
+        }
+       ],
+       "eventField": []
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "70px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1681883422602_1"
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_143",
+       "enableUuid": "",
+       "showComponentName": false,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "template": "",
+       "span": 24,
+       "formId": 143,
+       "renderKey": "1431676942881879",
+       "children": [
+        {
+         "__config__": {
+          "label": "加密文件播",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 5,
+          "showLabel": true,
+          "labelWidth": 100,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "8",
+           "1"
+          ],
+          "formId": 150,
+          "renderKey": "1501676943274003",
+          "uuid": "TCFG_DEC_DECRYPT_ENABLE",
+          "saveWay": "macro",
+          "eventField": [],
+          "formItemWidth": "100"
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1676943274003_22",
+         "__vModel__": "field150"
+        },
+        {
+         "__config__": {
+          "label": "加密KEY",
+          "labelWidth": 80,
+          "showLabel": true,
+          "changeTag": true,
+          "tag": "el-input",
+          "tagIcon": "input",
+          "defaultValue": "0x12345678",
+          "required": false,
+          "layout": "colFormItem",
+          "span": 5,
+          "regList": [],
+          "dataType": [
+           "macro"
+          ],
+          "formId": 151,
+          "renderKey": "1511676943356315",
+          "saveWay": "macro",
+          "uuid": "TCFG_DEC_DECRYPT_KEY",
+          "eventField": [],
+          "originValue": "0x12345678",
+          "emptyValue": "0x12345678"
+         },
+         "__slot__": {
+          "prepend": "",
+          "append": ""
+         },
+         "placeholder": "请输入加密KEY",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": true,
+         "prefix-icon": "",
+         "suffix-icon": "",
+         "maxlength": null,
+         "show-word-limit": false,
+         "readonly": false,
+         "disabled": false,
+         "id": "id_1676943356315_23",
+         "__vModel__": "field151"
+        }
+       ],
+       "eventField": []
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "70px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1676942881879_15"
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_128",
+       "enableUuid": "",
+       "showComponentName": false,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "template": "",
+       "span": 24,
+       "formId": 128,
+       "renderKey": "1281677116589518",
+       "children": [
+        {
+         "__config__": {
+          "label": "循环播放模式是否循环所有设备",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 1,
+          "span": 10,
+          "showLabel": true,
+          "labelWidth": 220,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "8",
+           "1"
+          ],
+          "formId": 130,
+          "renderKey": "1301677116642501",
+          "saveWay": "macro",
+          "uuid": "MUSIC_PLAYER_CYCLE_ALL_DEV_EN",
+          "originValue": 1,
+          "eventField": []
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1677116642501_2",
+         "__vModel__": "field130"
+        },
+        {
+         "__config__": {
+          "label": "切换文件夹播放时从第一首歌开始",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 10,
+          "showLabel": true,
+          "labelWidth": 240,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "8",
+           "1"
+          ],
+          "formId": 131,
+          "renderKey": "1311677116701314",
+          "saveWay": "macro",
+          "uuid": "MUSIC_PLAYER_PLAY_FOLDER_PREV_FIRST_FILE_EN"
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1677116701314_3",
+         "__vModel__": "field131"
+        }
+       ],
+       "eventField": []
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "100px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1677116589518_0",
+      "show-text": false
+     }
+    ],
+    "eventField": []
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "200px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1681882799935_1"
+  },
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "设备读出错重试",
+    "enableUuid": "",
+    "showComponentName": true,
+    "dataType": [
+     "8",
+     "1"
+    ],
+    "status": 0,
+    "template": "",
+    "hideAddTemplate": false,
+    "span": 24,
+    "formId": 321,
+    "renderKey": "3211772854180043",
+    "children": [
+     {
+      "__config__": {
+       "label": "使能开关",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 0,
+       "span": 24,
+       "showLabel": true,
+       "labelWidth": null,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "status": 0,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "formId": 322,
+       "renderKey": "3221772854180043",
+       "saveWay": "macro",
+       "uuid": "TCFG_MUSIC_DEVICE_READ_ERR_RETRY",
+       "tip": "",
+       "eventField": [],
+       "tipAlways": false
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1772854290523_4",
+      "__vModel__": "field322"
+     }
+    ],
+    "eventField": []
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "80px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1772854180043_0"
+  },
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "上电挂载设备忽略时间配置",
+    "enableUuid": "",
+    "showComponentName": true,
+    "dataType": [
+     "8",
+     "1"
+    ],
+    "template": "",
+    "span": 24,
+    "formId": 604,
+    "renderKey": "6041676269572266",
+    "children": [
+     {
+      "__config__": {
+       "label": "设备忽略时间（单位：ms）",
+       "tag": "el-input-number",
+       "tagIcon": "number",
+       "defaultValue": 4000,
+       "span": 24,
+       "showLabel": true,
+       "labelWidth": 200,
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "dataType": [
+        "float"
+       ],
+       "formId": 605,
+       "renderKey": "6051676269572266",
+       "saveWay": "macro",
+       "uuid": "TWFG_APP_POWERON_IGNORE_DEV",
+       "emptyValue": "0",
+       "originValue": 0,
+       "eventField": []
+      },
+      "placeholder": "计数器设备忽略时间（单位：ms）",
+      "min": 0,
+      "step": 1,
+      "step-strictly": false,
+      "controls-position": "right",
+      "disabled": false,
+      "id": "id_1676269572266_5",
+      "__vModel__": "field605"
+     }
+    ],
+    "eventField": []
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "70px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1676269572266_4"
+  },
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "固定时钟频率",
+    "enableUuid": "",
+    "showComponentName": true,
+    "dataType": [
+     "8",
+     "1"
+    ],
+    "template": "",
+    "span": 24,
+    "formId": 148,
+    "renderKey": "1481711962040107",
+    "children": [
+     {
+      "__config__": {
+       "label": "固定时钟频率",
+       "showLabel": true,
+       "labelWidth": "",
+       "tag": "el-select",
+       "tagIcon": "select",
+       "layout": "colFormItem",
+       "span": 7,
+       "required": false,
+       "defaultValue": 256000000,
+       "regList": [],
+       "changeTag": true,
+       "searchSource": false,
+       "status": 0,
+       "dataType": [
+        "32",
+        "1"
+       ],
+       "formId": 150,
+       "renderKey": "1501711962198185",
+       "saveWay": "macro",
+       "uuid": "TCFG_FIX_CLOCK_FREQ",
+       "originValue": 0,
+       "eventField": [],
+       "tip": "如果需要使用IIS模块，时钟240M时，IIS采样率必须设置48K，如果时钟设置192M，IIS采样率必须设置为44.1K",
+       "formItemWidth": "",
+       "paddingLeft": "100"
+      },
+      "__slot__": {
+       "options": [
+        {
+         "label": "48MHz",
+         "value": 48000000,
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "64MHz",
+         "value": 64000000,
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "96MHz",
+         "value": 96000000,
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "128MHz",
+         "value": 128000000,
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "192MHz",
+         "value": 192000000,
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "256MHz",
+         "value": 256000000,
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "307.2MHz",
+         "value": 307200000,
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "自适应",
+         "value": 0,
+         "hide": false,
+         "disabled": false
+        }
+       ]
+      },
+      "placeholder": "请选择固定时钟频率",
+      "style": {
+       "width": "80%"
+      },
+      "clearable": true,
+      "disabled": false,
+      "filterable": false,
+      "multiple": false,
+      "id": "id_1711962198185_2",
+      "__vModel__": "field150"
+     }
+    ],
+    "eventField": []
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "70px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1711962040107_0"
+  }
+ ],
+ "size": "small",
+ "labelPosition": "left",
+ "labelWidth": 100,
+ "gutter": 30,
+ "disabled": false,
+ "span": 24,
+ "unFocusedComponentBorder": false,
+ "maxFormId": 306,
+ "version": {
+  "code": 1,
+  "tool": "4.4.0"
+ }
+}

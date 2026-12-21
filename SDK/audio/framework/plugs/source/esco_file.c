@@ -1,0 +1,430 @@
+#ifdef SUPPORT_MS_EXTENSIONS
+#pragma bss_seg(".esco_file.data.bss")
+#pragma data_seg(".esco_file.data")
+#pragma const_seg(".esco_file.text.const")
+#pragma code_seg(".esco_file.text")
+#endif
+#include "classic/hci_lmp.h"
+#include "source_node.h"
+#include "sync/audio_syncts.h"
+#include "media/bt_audio_timestamp.h"
+#include "reference_time.h"
+#include "system/timer.h"
+#include "app_config.h"
+#include "effects/effects_adj.h"
+
+#define ESCO_DISCONNECTED_FILL_PACKET_NUMBER    5 //esco 链路断开时，补包的数量
+
+#define ESCO_REFERENCE_EDR_TIME         0
+#define ESCO_REFERENCE_LOCAL_TIME       1
+extern void bt_edr_conn_system_clock_init(void *addr, u8 factor);
+extern u32 bt_edr_conn_master_to_local_time(void *addr, u32 usec);
+#define ESCO_PACK_FRAME_ENABLE	1	//ESCO固定 60byte/帧 输出使能
+#define ESCO_PACK_FRAME_SIZE	60	//ESCO 目标拼帧长度(byte)
+
+struct esco_file_hdl {
+    u8 status;
+    u8 stop;
+    u8 esco_len;
+    u8 first_timestamp;
+    u8 frame_time;
+    u8 reference;
+    u8 fill_packet_num; //记录断连时的补包数量
+    u8 reference_time;
+    u16 timer;
+    u32 clkn;
+    u32 coding_type;
+    struct stream_node *node;
+    void *ts_handle;
+    u8 bt_addr[6];
+
+#if ESCO_PACK_FRAME_ENABLE
+    u8 pack_frame_len;
+    u8 run_cnt;
+    int pack_frame_offset;
+    struct stream_frame *pack_frame;
+#endif
+};
+
+#define ESCO_RX_INVALID_FRAME  0
+#define ESCO_RX_VALID_FRAME    1
+static void esco_file_timestamp_setup(struct esco_file_hdl *hdl);
+static void esco_frame_pack_timestamp(struct esco_file_hdl *hdl, struct stream_frame *frame, u32 clkn)
+{
+    u32 frame_clkn = clkn;
+    if (!hdl->ts_handle) {
+        return;
+    }
+
+    if (hdl->first_timestamp) {
+        hdl->first_timestamp = 0;
+#if TCFG_NS_NODE_ENABLE
+        u32 esco_clock[2];
+        esco_clock[0] = frame_clkn;
+        esco_clock[1] = hdl->frame_time;
+        stream_node_ioctl(hdl->node, NODE_UUID_NOISE_SUPPRESSOR, NODE_IOC_SET_PRIV_FMT, (int)esco_clock);
+#endif
+    } else {
+        if (((frame_clkn - hdl->clkn) & 0x7fffff) != hdl->frame_time) {
+            printf("frame_clkn =%d ,clkn %d %d\n", frame_clkn, ((frame_clkn - hdl->clkn) & 0x7fffff), hdl->frame_time);
+            frame_clkn = hdl->clkn + hdl->frame_time;
+        }
+    }
+    frame->timestamp = esco_audio_timestamp_update(hdl->ts_handle, frame_clkn);
+    if (hdl->reference_time == ESCO_REFERENCE_LOCAL_TIME) {
+        u32 timestamp = bt_edr_conn_master_to_local_time(hdl->bt_addr, frame->timestamp);
+        frame->timestamp = timestamp * TIMESTAMP_US_DENOMINATOR;
+#if 0
+        if (strcmp(hdl->name, "esco_rx") == 0) {
+            /*printf("A : %u, %u, %u, %lu\n", frame_clkn, bt_audio_conn_clock_time(hdl->bt_addr), timestamp, audio_jiffies_usec());*/
+        } else if (strcmp(hdl->name, "esco_rx1") == 0) {
+            /*printf("B : %u, %u, %u, %lu\n", frame_clkn, bt_audio_conn_clock_time(hdl->bt_addr), timestamp, audio_jiffies_usec());*/
+        }
+#endif
+    }
+    frame->flags |= FRAME_FLAG_TIMESTAMP_ENABLE | FRAME_FLAG_UPDATE_TIMESTAMP;
+    hdl->clkn = clkn;
+}
+
+
+static void esco_start_abandon_data(struct esco_file_hdl *hdl)
+{
+    lmp_private_esco_suspend_resume_with_addr(1, hdl->bt_addr);
+}
+
+static void esco_stop_abandon_data(struct esco_file_hdl *hdl)
+{
+    lmp_private_esco_suspend_resume_with_addr(2, hdl->bt_addr);
+}
+
+static void esco_packet_rx_notify(void *_hdl)
+{
+    struct esco_file_hdl *hdl = (struct esco_file_hdl *)_hdl;
+    int timeout = ((hdl->frame_time + 1) * 625) / 1000 + 2;
+
+    jlstream_wakeup_thread(NULL, hdl->node, NULL);
+
+    if (hdl->timer) {
+        sys_hi_timer_modify(hdl->timer, timeout);
+    }
+}
+
+static void esco_rx_wakeup_timer(void *_hdl)
+{
+    struct esco_file_hdl *hdl = (struct esco_file_hdl *)_hdl;
+
+#if ESCO_PACK_FRAME_ENABLE
+    if ((hdl->pack_frame_len < ESCO_PACK_FRAME_SIZE) && hdl->pack_frame_len) {
+        hdl->run_cnt++;
+        //确保 每60byte 唤醒一次
+        if (hdl->run_cnt >= (ESCO_PACK_FRAME_SIZE / hdl->pack_frame_len)) {
+            hdl->run_cnt = 0;
+            esco_packet_rx_notify(hdl);
+        }
+    } else {
+        esco_packet_rx_notify(hdl);
+    }
+#else
+    esco_packet_rx_notify(hdl);
+#endif
+}
+
+static enum stream_node_state esco_get_frame(void *_hdl, struct stream_frame **_frame)
+{
+    int len = 0;
+    u32 frame_clkn = 0;
+    struct esco_file_hdl *hdl = (struct esco_file_hdl *)_hdl;
+    struct stream_frame *frame;
+    u8 esco_pack_frame_en =  ESCO_PACK_FRAME_ENABLE;
+
+    u8 *packet = lmp_private_get_esco_packet_with_addr(hdl->bt_addr, &len, &frame_clkn);
+    if (!packet) {
+        *_frame = NULL;
+        if (check_esco_conn_exist(hdl->bt_addr)) {
+            return NODE_STA_RUN | NODE_STA_SOURCE_NO_DATA;
+        } else { //esco链路已经关闭，补丢包数据进行淡出。
+            if (hdl->status == ESCO_RX_INVALID_FRAME) {
+                return NODE_STA_RUN | NODE_STA_SOURCE_NO_DATA;
+            }
+            if (hdl->fill_packet_num < ESCO_DISCONNECTED_FILL_PACKET_NUMBER) {
+                len = hdl->frame_time == 12 ? 60 : 30;
+                frame_clkn = hdl->clkn + hdl->frame_time;
+                if (hdl->timer) {
+                    int timeout = ((hdl->frame_time + 1) * 625) / 1000 - 1;
+                    sys_hi_timer_modify(hdl->timer, timeout);
+                }
+                hdl->fill_packet_num ++;
+            } else {
+                return NODE_STA_RUN | NODE_STA_DEC_END;
+            }
+        }
+    }
+    if (hdl->coding_type == AUDIO_CODING_CVSD && len < ESCO_PACK_FRAME_SIZE && esco_pack_frame_en) {
+        //用于1M包(测试盒)30byte/帧，拼60byte输出
+        hdl->pack_frame_len = len;
+        if (!hdl->pack_frame_offset) {
+            if (!hdl->pack_frame) {
+                hdl->pack_frame = jlstream_get_frame(hdl->node->oport, ESCO_PACK_FRAME_SIZE);
+                hdl->pack_frame->len = ESCO_PACK_FRAME_SIZE;
+                //仅打第一帧的时间戳
+                esco_frame_pack_timestamp(hdl, hdl->pack_frame, frame_clkn);
+            }
+            if (packet) {
+                memcpy(hdl->pack_frame->data, packet, len);
+                hdl->pack_frame_offset = len;
+                lmp_private_free_esco_packet(packet);
+
+            }
+            packet = lmp_private_get_esco_packet_with_addr(hdl->bt_addr, &len, &frame_clkn);
+            if (!packet) {
+                //获取不到第二帧数据，保留前一帧数据，返回 NODE_STA_SOURCE_NO_DATA
+                *_frame = NULL;
+                return NODE_STA_RUN | NODE_STA_SOURCE_NO_DATA;
+            }
+        }
+
+        //拼接第二帧
+        memcpy(hdl->pack_frame->data + hdl->pack_frame_offset, packet, len);
+        hdl->pack_frame_offset = 0;
+
+        lmp_private_free_esco_packet(packet);
+        *_frame = hdl->pack_frame;
+        hdl->pack_frame = NULL;
+    } else {
+        frame = jlstream_get_frame(hdl->node->oport, len);
+        frame->len = len;
+        if (hdl->frame_time == 0xff) {
+            /*对SCO链路获取不到T_sco的容错*/
+            hdl->frame_time = len >= 60 ? 12 : 6;
+        }
+        esco_frame_pack_timestamp(hdl, frame, frame_clkn);
+        if (packet) {
+            if (hdl->coding_type == AUDIO_CODING_LC3) {
+                u8 H2_header[2] = {0x01, 0x08};
+                /*Standard profile : An LC3-SWB frame shall have the synchronization header H2 before every frame.
+                  The 2-byte H2 headerenables the receiver to determine if one or more radio link packets are dropped.*/
+                if (packet[0] != H2_header[0] || ((packet[1] & 0xf) != H2_header[1])) {
+                    frame->data[0] = 0x2;
+                    frame->data[1] = 0x0;
+                    frame->len = 2;
+                } else {
+                    memcpy(frame->data, packet + 2, len - 2);
+                    frame->len = len - 2;
+                }
+            } else {
+                memcpy(frame->data, packet, len);
+            }
+            lmp_private_free_esco_packet(packet);
+        } else {
+            if (hdl->coding_type == AUDIO_CODING_LC3) {
+                frame->data[0] = 0x2;
+                frame->data[1] = 0x0;
+                frame->len = 2;
+            } else {
+                //填丢包标志，由plc 进行补包
+                memset(frame->data, 0xAA, len);
+                memset(frame->data, 0x55, 2);
+            }
+        }
+
+        *_frame = frame;
+    }
+    hdl->status = ESCO_RX_VALID_FRAME;
+
+    return NODE_STA_RUN;
+}
+
+static void *esco_init(void *priv, struct stream_node *node)
+{
+    struct esco_file_hdl *hdl = zalloc(sizeof(*hdl));
+    hdl->node = node;
+    node->type |= NODE_TYPE_IRQ;
+    jlstream_read_node_data_by_cfg_index(get_source_node_plug_uuid(priv),
+                                         hdl->node->subid, 0, (void *)&hdl->reference_time, NULL);
+
+    /*g_printf("esco rx name : %s\n", hdl->name);*/
+    return hdl;
+}
+
+static int esco_ioc_set_bt_addr(struct esco_file_hdl *hdl, u8 *bt_addr)
+{
+    memcpy(hdl->bt_addr, bt_addr, 6);
+    return 0;
+}
+
+static void esco_ioc_get_fmt(struct esco_file_hdl *hdl, struct stream_fmt *fmt)
+{
+    int type = lmp_private_get_esco_packet_type_witch_addr(hdl->bt_addr);
+    int media_type = type & 0xff;
+    if (media_type == 0) {
+        fmt->sample_rate = 8000;
+        fmt->coding_type = AUDIO_CODING_CVSD;
+    } else if (media_type == 1) {
+        fmt->sample_rate = 16000;
+        fmt->coding_type = AUDIO_CODING_MSBC;
+    } else if (media_type == 2) {
+        fmt->sample_rate = 32000;
+        fmt->coding_type = AUDIO_CODING_LC3;
+        fmt->bit_rate = 62000;
+        fmt->frame_dms = 75;
+    }
+    fmt->channel_mode = AUDIO_CH_MIX;
+    hdl->coding_type = fmt->coding_type;
+}
+
+static void esco_ioc_stop(struct esco_file_hdl *hdl)
+{
+    hdl->stop = 1;
+    lmp_esco_set_rx_notify(hdl->bt_addr, NULL, NULL);
+}
+
+void esco_ts_handle_create(struct esco_file_hdl *hdl)
+{
+    if (!hdl) {
+        return;
+    }
+
+#if TCFG_BT_HELMET_CASCADE_INTERCOM_ENABLE
+#define ESCO_DELAY_TIME     15 //无TWS
+#else
+#define ESCO_DELAY_TIME     25 //兼容TWS
+#endif
+#define ESCO_RECOGNTION_TIME 220
+
+    int delay_time = ESCO_DELAY_TIME;
+    /* if (get_sniff_out_status()) { */
+    /* clear_sniff_out_status(); */
+    /* if (ESCO_SIRI_WAKEUP()) { */
+    /* [>fix : Siri出sniff蓝牙数据到音频通路延迟过长，容易引入同步的问题<] */
+    /* delay_time = ESCO_RECOGNTION_TIME; */
+    /* } */
+    /* } */
+
+    if (!hdl->ts_handle) {
+        if (hdl->reference_time == ESCO_REFERENCE_LOCAL_TIME) {
+            bt_edr_conn_system_clock_init(hdl->bt_addr, 1);
+            hdl->ts_handle = esco_audio_timestamp_create(hdl->frame_time, delay_time, 1);
+        } else {
+            if (!hdl->reference) {
+                hdl->reference = audio_reference_clock_select(hdl->bt_addr, 0);//0 - a2dp主机，1 - tws, 2 - BLE
+            }
+            hdl->ts_handle = esco_audio_timestamp_create(hdl->frame_time, delay_time, TIME_US_FACTOR);
+        }
+
+        hdl->frame_time = (lmp_private_get_esco_packet_type_witch_addr(hdl->bt_addr) >> 8) & 0xff;
+
+#if ESCO_PACK_FRAME_ENABLE
+        hdl->frame_time = (hdl->frame_time == 6) ? 12 : hdl->frame_time;
+#endif
+
+    }
+    hdl->first_timestamp = 1;
+}
+
+void esco_ts_handle_release(struct esco_file_hdl *hdl)
+{
+    if (!hdl) {
+        return;
+    }
+    if (hdl->ts_handle) {
+        esco_audio_timestamp_close(hdl->ts_handle);
+        hdl->ts_handle = NULL;
+        if (hdl->reference) {
+            audio_reference_clock_exit(hdl->reference);
+            hdl->reference = 0;
+        }
+    }
+}
+
+static void esco_file_timestamp_setup(struct esco_file_hdl *hdl)
+{
+    int err = stream_node_ioctl(hdl->node, NODE_UUID_BT_AUDIO_SYNC, NODE_IOC_SYNCTS, 0);
+    if (err) {
+        return;
+    }
+    esco_ts_handle_create(hdl);
+}
+
+static void esco_file_timestamp_close(struct esco_file_hdl *hdl)
+{
+    esco_ts_handle_release(hdl);
+}
+
+
+static int esco_ioctl(void *_hdl, int cmd, int arg)
+{
+    struct esco_file_hdl *hdl = (struct esco_file_hdl *)_hdl;
+
+    switch (cmd) {
+    case NODE_IOC_SET_BTADDR:
+        esco_ioc_set_bt_addr(hdl, (u8 *)arg);
+        break;
+    case NODE_IOC_GET_FMT:
+        esco_ioc_get_fmt(hdl, (struct stream_fmt *)arg);
+        stream_node_ioctl(hdl->node, NODE_UUID_BT_AUDIO_SYNC, NODE_IOC_SET_SYNC_NETWORK, hdl->reference_time == ESCO_REFERENCE_LOCAL_TIME ? AUDIO_NETWORK_LOCAL : AUDIO_NETWORK_BT2_1);
+        break;
+    case NODE_IOC_SUSPEND:
+        lmp_esco_set_rx_notify(hdl->bt_addr, NULL, NULL);
+        esco_start_abandon_data(hdl);
+        esco_file_timestamp_close(hdl);
+        if (hdl->timer) {
+            sys_hi_timer_del(hdl->timer);
+            hdl->timer = 0;
+        }
+        hdl->status = ESCO_RX_INVALID_FRAME;
+        break;
+    case NODE_IOC_START:
+        hdl->status = ESCO_RX_INVALID_FRAME;
+        hdl->fill_packet_num = 0;
+        esco_stop_abandon_data(hdl);
+        lmp_esco_set_rx_notify(hdl->bt_addr, hdl, esco_packet_rx_notify);
+        esco_file_timestamp_setup(hdl);
+        if (!hdl->timer) {
+            hdl->timer = sys_hi_timer_add((void *)hdl, esco_rx_wakeup_timer, 100);
+        }
+        break;
+    case NODE_IOC_STOP:
+        esco_ioc_stop(hdl);
+        esco_file_timestamp_close(hdl);
+        if (hdl->timer) {
+            sys_hi_timer_del(hdl->timer);
+            hdl->timer = 0;
+        }
+        hdl->status = ESCO_RX_INVALID_FRAME;
+        break;
+    }
+
+    return 0;
+}
+
+static void esco_release(void *_hdl)
+{
+    struct esco_file_hdl *hdl = (struct esco_file_hdl *)_hdl;
+
+    free(hdl);
+}
+
+/*
+ * 1、没有定义仅显示电量，TCFG_BT_SUPPORT_HFP使能则有通话功能
+ * 2、定义仅显示电量，则TCFG_BT_HFP_ONLY_DISPLAY_BAT_ENABLE不使能且TCFG_BT_SUPPORT_HFP使能有通话功能
+ */
+#if ((!defined TCFG_BT_HFP_ONLY_DISPLAY_BAT_ENABLE) && TCFG_BT_SUPPORT_HFP) || \
+	((defined TCFG_BT_HFP_ONLY_DISPLAY_BAT_ENABLE) && (!TCFG_BT_HFP_ONLY_DISPLAY_BAT_ENABLE) && TCFG_BT_SUPPORT_HFP)
+
+REGISTER_SOURCE_NODE_PLUG(esco_file_plug) = {
+    .uuid       = NODE_UUID_ESCO_RX,
+    .init       = esco_init,
+    .get_frame  = esco_get_frame,
+    .ioctl      = esco_ioctl,
+    .release    = esco_release,
+};
+#endif
+
+
+
+
+
+
+
+
+

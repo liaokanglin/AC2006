@@ -1,0 +1,153 @@
+#ifdef SUPPORT_MS_EXTENSIONS
+#pragma bss_seg(".ui_spdif.data.bss")
+#pragma data_seg(".ui_spdif.data")
+#pragma const_seg(".ui_spdif.text.const")
+#pragma code_seg(".ui_spdif.text")
+#endif
+#include "ui/ui_api.h"
+#include "le_audio_common.h"
+#include "spdif_player.h"
+#if TCFG_APP_FM_EMITTER_EN
+#include "fm_emitter/fm_emitter_manage.h"
+#endif
+
+#if TCFG_APP_SPDIF_EN
+#if (TCFG_UI_ENABLE&&(CONFIG_UI_STYLE == STYLE_JL_LED7))
+void ui_spdif_temp_finsh(u8 menu)//子菜单被打断或者显示超时
+{
+    switch (menu) {
+    default:
+        break;
+    }
+}
+
+static void led7_show_spdif(void *hd)
+{
+    LCD_API *dis = (LCD_API *)hd;
+    dis->lock(1);
+    dis->clear();
+    dis->setXY(0, 0);
+    dis->show_string((u8 *)" SP");
+    /* dis->show_icon(LED7_USB); */
+    dis->lock(0);
+}
+
+
+static void led7_show_le(void *hd)
+{
+    LCD_API *dis = (LCD_API *)hd;
+    dis->lock(1);
+    dis->clear();
+    dis->setXY(0, 0);
+    dis->show_string((u8 *)" LE");
+    dis->lock(0);
+}
+
+static void led7_fm_show_freq(void *hd, u32 arg)
+{
+    u8 bcd_number[5] = {0};
+    LCD_API *dis = (LCD_API *)hd;
+    u16 freq = 0;
+    freq = arg;
+
+    dis->lock(1);
+    dis->clear();
+    dis->setXY(0, 0);
+    itoa4(freq, (u8 *)bcd_number);
+    if (freq > 999 && freq <= 1999) {
+        bcd_number[0] = '1';
+    } else {
+        bcd_number[0] = ' ';
+    }
+    dis->show_string(bcd_number);
+    dis->show_icon(LED7_DOT);
+    dis->lock(0);
+}
+
+static void *ui_open_spdif(void *hd)
+{
+    ui_set_auto_reflash(500);//设置主页500ms自动刷新
+    return NULL;
+}
+
+static void ui_close_spdif(void *hd, void *private)
+{
+    LCD_API *dis = (LCD_API *)hd;
+    if (!dis) {
+        return ;
+    }
+
+    if (private) {
+        free(private);
+    }
+}
+
+static void ui_spdif_main(void *hd, void *private) //主界面显示
+{
+    if (!hd) {
+        return;
+    }
+
+#if TCFG_APP_FM_EMITTER_EN
+    if (spdif_player_runing()) {
+        u16 fre = fm_emitter_manage_get_fre();
+        if (fre != 0) {
+            led7_fm_show_freq(hd, fre);
+        } else {
+            printf("ui get fmtx fre err !\n");
+        }
+    } else {
+        led7_show_spdif(hd);
+    }
+#else
+
+
+#if (TCFG_LE_AUDIO_APP_CONFIG & (LE_AUDIO_JL_BIS_TX_EN | LE_AUDIO_JL_BIS_RX_EN)) || \
+    (TCFG_LE_AUDIO_APP_CONFIG & (LE_AUDIO_AURACAST_SOURCE_EN | LE_AUDIO_JL_BIS_TX_EN)) || \
+    (TCFG_LE_AUDIO_APP_CONFIG & (LE_AUDIO_AURACAST_SINK_EN | LE_AUDIO_JL_BIS_RX_EN))
+    if (get_le_audio_curr_role() == 2) {
+        led7_show_le(hd);
+    } else {
+        led7_show_spdif(hd);
+    }
+#else
+    led7_show_spdif(hd);
+#endif
+
+#endif
+}
+
+
+static int ui_spdif_user(void *hd, void *private, int menu, int arg)//子界面显示 //返回true不继续传递 ，返回false由common统一处理
+{
+    int ret = true;
+    LCD_API *dis = (LCD_API *)hd;
+    if (!dis) {
+        return false;
+    }
+    switch (menu) {
+    case MENU_SPDIF:
+        led7_show_spdif(hd);
+        break;
+    default:
+        ret = false;
+        break;
+    }
+
+    return ret;
+
+}
+
+
+
+const struct ui_dis_api spdif_main = {
+    .ui      = UI_SPDIF_MENU_MAIN,
+    .open    = ui_open_spdif,
+    .ui_main = ui_spdif_main,
+    .ui_user = ui_spdif_user,
+    .close   = ui_close_spdif,
+};
+
+
+#endif
+#endif

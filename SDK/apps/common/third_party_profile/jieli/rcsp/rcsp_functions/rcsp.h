@@ -1,0 +1,19 @@
+#ifndef __RCSP_H__
+#define __RCSP_H__
+
+#include "typedef.h"
+#include "app_config.h"
+
+#include "rcsp_config.h"
+#include "rcsp_device_status.h"
+#include "rcsp_browser.h"
+#include "rcsp_cmd_user.h"
+#include "rcsp_task.h"
+
+void rcsp_init(void);
+void rcsp_exit(void);
+
+void rcsp_timer_contrl(u8 status);
+void rcsp_clear_all_buffer(void);
+
+#endif // __RCSP_H__

@@ -1,0 +1,1351 @@
+{
+ "fields": [
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "公共配置",
+    "enableUuid": "",
+    "showComponentName": true,
+    "dataType": [
+     "8",
+     "1"
+    ],
+    "status": 0,
+    "template": "",
+    "hideAddTemplate": false,
+    "span": 24,
+    "formId": 176,
+    "renderKey": "1761694502159558",
+    "children": [
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "",
+       "enableUuid": "",
+       "showComponentName": false,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "template": "",
+       "span": 24,
+       "formId": 134,
+       "renderKey": "1341668146263611",
+       "children": [
+        {
+         "__config__": {
+          "label": "注意事项",
+          "labelWidth": null,
+          "showLabel": true,
+          "tag": "el-input",
+          "tagIcon": "textarea",
+          "defaultValue": "1. 通过 “le_audio应用选择” 来选用标准或者私有的le_audio协议，AURACAST和UNICAST（UNICAST暂不支持）为标准协议，JL_BIS和JL_CIS为私有协议；\n2. UNICAST、AURACAST、JL_CIS、JL_BIS同时只能开启其中一组，不能混合开启；",
+          "required": false,
+          "layout": "colFormItem",
+          "span": 24,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "string"
+          ],
+          "file": "",
+          "status": 0,
+          "filetype": 1,
+          "formId": 102,
+          "renderKey": "1021739850903395",
+          "originValue": "1. 通过 “le_audio应用选择” 来选用标准或者私有的le_audio协议，AURACAST和UNICAST（UNICAST暂不支持）为标准协议，JL_BIS和JL_CIS为私有协议；\n2. UNICAST、AURACAST、JL_CIS、JL_BIS同时只能开启其中一组，不能混合开启；",
+          "eventField": []
+         },
+         "type": "textarea",
+         "placeholder": "请输入注意事项",
+         "autosize": {
+          "minRows": 2,
+          "maxRows": 3
+         },
+         "style": {
+          "width": "100%"
+         },
+         "maxlength": null,
+         "show-word-limit": false,
+         "readonly": true,
+         "disabled": false,
+         "id": "id_1739850903395_0",
+         "__vModel__": "field102"
+        },
+        {
+         "__config__": {
+          "label": "le_audio 应用选择",
+          "tag": "el-checkbox-group",
+          "tagIcon": "checkbox",
+          "defaultValue": [],
+          "span": 24,
+          "showLabel": true,
+          "labelWidth": 150,
+          "layout": "colFormItem",
+          "optionType": "default",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "border": false,
+          "status": 0,
+          "dataType": [
+           "macro"
+          ],
+          "formId": 138,
+          "renderKey": "1381729602873364",
+          "eventField": [],
+          "saveWay": "macro",
+          "uuid": "TCFG_LE_AUDIO_APP_CONFIG",
+          "formItemWidth": "",
+          "originValue": [],
+          "emptyValue": "0"
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "LE_AUDIO_AURACAST_SOURCE_EN",
+            "value": "LE_AUDIO_AURACAST_SOURCE_EN",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "LE_AUDIO_AURACAST_SINK_EN",
+            "value": "LE_AUDIO_AURACAST_SINK_EN",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "LE_AUDIO_JL_BIS_TX_EN",
+            "value": "LE_AUDIO_JL_BIS_TX_EN",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "LE_AUDIO_JL_BIS_RX_EN",
+            "value": "LE_AUDIO_JL_BIS_RX_EN",
+            "hide": false,
+            "disabled": false
+           }
+          ]
+         },
+         "style": {
+          "width": "60%"
+         },
+         "size": "medium",
+         "disabled": false,
+         "id": "id_1729602873364_1",
+         "__vModel__": "field138"
+        }
+       ],
+       "eventField": [],
+       "disable": true,
+       "saveWay": "macro"
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "100px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1677208674570_0",
+      "show-text": false
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_183",
+       "enableUuid": "",
+       "showComponentName": false,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "status": 0,
+       "template": "",
+       "hideAddTemplate": false,
+       "span": 24,
+       "formId": 183,
+       "renderKey": "1831757486195548",
+       "children": [
+        {
+         "__config__": {
+          "label": "本地同步播放",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 1,
+          "span": 6,
+          "showLabel": true,
+          "labelWidth": null,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "status": 0,
+          "dataType": [
+           "8",
+           "1"
+          ],
+          "formId": 184,
+          "renderKey": "1841757486220465",
+          "eventField": [],
+          "saveWay": "macro",
+          "uuid": "LEA_LOCAL_SYNC_PLAY_EN",
+          "originValue": 1
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1757486220465_5",
+         "__vModel__": "field184"
+        },
+        {
+         "__config__": {
+          "label": "接收端关EDR",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 5,
+          "showLabel": true,
+          "labelWidth": null,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "status": 0,
+          "dataType": [
+           "8",
+           "1"
+          ],
+          "formId": 179,
+          "renderKey": "1791757486279400",
+          "eventField": [],
+          "uuid": "LEA_BIG_RX_CLOSE_EDR_EN",
+          "saveWay": "macro"
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1757486279400_6",
+         "__vModel__": "field179"
+        },
+        {
+         "__config__": {
+          "label": "发送端切模式不重置广播",
+          "tag": "el-switch",
+          "tagIcon": "switch",
+          "defaultValue": 0,
+          "span": 6,
+          "showLabel": true,
+          "labelWidth": 180,
+          "layout": "colFormItem",
+          "required": false,
+          "regList": [],
+          "changeTag": true,
+          "status": 0,
+          "dataType": [
+           "8",
+           "1"
+          ],
+          "formId": 184,
+          "renderKey": "1841762343889643",
+          "eventField": [],
+          "uuid": "LEA_CHANGE_MODE_NO_RESET",
+          "saveWay": "macro",
+          "tip": "需要注意不同模式如果参数配置不一致不能够使用该功能"
+         },
+         "style": {},
+         "disabled": false,
+         "active-text": "",
+         "inactive-text": "",
+         "active-color": null,
+         "inactive-color": null,
+         "active-value": 1,
+         "inactive-value": 0,
+         "id": "id_1762343889643_0",
+         "__vModel__": "field184"
+        }
+       ]
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "60px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1757486195548_4"
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_102",
+       "enableUuid": "",
+       "showComponentName": false,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "status": 0,
+       "template": "",
+       "hideAddTemplate": false,
+       "span": 24,
+       "formId": 102,
+       "renderKey": "1021739865042351",
+       "children": [
+        {
+         "__config__": {
+          "label": "AURACAST或JL_BIS角色",
+          "showLabel": true,
+          "labelWidth": 180,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 8,
+          "required": false,
+          "defaultValue": 0,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "status": 0,
+          "dataType": [
+           "32",
+           "1"
+          ],
+          "formId": 104,
+          "renderKey": "1041692095599714",
+          "eventField": [],
+          "originValue": 0,
+          "saveWay": "macro",
+          "uuid": "LEA_BIG_FIX_ROLE",
+          "tipAlways": false,
+          "tip": "选择不固定时，系统会根据当前是否播放音乐来决定角色",
+          "emptyValue": "0"
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "不固定",
+            "value": 0,
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "发送端",
+            "value": 1,
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "接收端",
+            "value": 2,
+            "hide": false,
+            "disabled": false
+           }
+          ]
+         },
+         "placeholder": "请选择AURACAST或JL_BIS角色",
+         "style": {
+          "width": "60%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1692095599714_3",
+         "__vModel__": "field104"
+        },
+        {
+         "__config__": {
+          "label": "UNICAST或JL_CIS角色",
+          "showLabel": true,
+          "labelWidth": 180,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 8,
+          "required": false,
+          "defaultValue": 1,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "status": 0,
+          "dataType": [
+           "32",
+           "1"
+          ],
+          "formId": 192,
+          "renderKey": "1921694433374208",
+          "eventField": [],
+          "uuid": "LEA_CIG_FIX_ROLE",
+          "saveWay": "macro",
+          "originValue": 1,
+          "emptyValue": "1"
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "主机",
+            "value": 1,
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "从机",
+            "value": 2,
+            "hide": false,
+            "disabled": false
+           }
+          ]
+         },
+         "placeholder": "请选择UNICAST或JL_CIS角色",
+         "style": {
+          "width": "60%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1694433374208_16",
+         "__vModel__": "field192"
+        }
+       ],
+       "eventField": []
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "50px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1739865042351_3"
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_177",
+       "enableUuid": "",
+       "showComponentName": false,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "status": 0,
+       "template": "",
+       "hideAddTemplate": false,
+       "span": 24,
+       "formId": 177,
+       "renderKey": "1771694502209698",
+       "children": [
+        {
+         "__config__": {
+          "label": "配对名",
+          "labelWidth": null,
+          "showLabel": true,
+          "changeTag": true,
+          "tag": "el-input",
+          "tagIcon": "input",
+          "defaultValue": "le_audio_soundbar",
+          "required": false,
+          "layout": "colFormItem",
+          "span": 24,
+          "regList": [],
+          "status": 0,
+          "dataType": [
+           "string"
+          ],
+          "formId": 101,
+          "renderKey": "1011692091647709",
+          "eventField": [],
+          "originValue": "le_audio_soundbar",
+          "saveWay": "bin",
+          "dataAlignLen": "28",
+          "uuid": "634"
+         },
+         "__slot__": {
+          "prepend": "",
+          "append": ""
+         },
+         "placeholder": "请输入配对名",
+         "style": {
+          "width": "100%"
+         },
+         "clearable": true,
+         "prefix-icon": "",
+         "suffix-icon": "",
+         "maxlength": null,
+         "show-word-limit": false,
+         "readonly": false,
+         "disabled": false,
+         "id": "id_1692091647709_1",
+         "__vModel__": "field101"
+        }
+       ],
+       "saveWay": "",
+       "uuid": "",
+       "eventField": []
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "70px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1694502209698_1"
+     },
+     {
+      "__config__": {
+       "layout": "rowFormItem",
+       "tag": "group",
+       "tagIcon": "row",
+       "componentName": "row_142",
+       "enableUuid": "",
+       "showComponentName": false,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "status": 0,
+       "template": "",
+       "hideAddTemplate": false,
+       "span": 24,
+       "formId": 142,
+       "renderKey": "1421692692091703",
+       "children": [
+        {
+         "__config__": {
+          "label": "注意事项",
+          "labelWidth": null,
+          "showLabel": true,
+          "tag": "el-input",
+          "tagIcon": "textarea",
+          "defaultValue": "1. 当上面的 “le_audio应用选择” 选择了AURACAST或者UNICAST，以下配置不生效，请到AURACAST配置或UNICAST配置中配置参数；\n2. 下面的配置参数需要保证跟与其通讯的设备的参数保持一致，否则会出现编解码异常；",
+          "required": false,
+          "layout": "colFormItem",
+          "span": 24,
+          "regList": [],
+          "changeTag": true,
+          "dataType": [
+           "string"
+          ],
+          "file": "",
+          "status": 0,
+          "filetype": 1,
+          "formId": 103,
+          "renderKey": "1031739862023121",
+          "originValue": "1. 当上面的 “le_audio应用选择” 选择了AURACAST或者UNICAST，以下配置不生效，请到AURACAST配置或UNICAST配置中配置参数；\n2. 下面的配置参数需要保证跟与其通讯的设备的参数保持一致，否则会出现编解码异常；",
+          "eventField": []
+         },
+         "type": "textarea",
+         "placeholder": "请输入注意事项",
+         "autosize": {
+          "minRows": 2,
+          "maxRows": 3
+         },
+         "style": {
+          "width": "100%"
+         },
+         "maxlength": null,
+         "show-word-limit": false,
+         "readonly": true,
+         "disabled": false,
+         "id": "id_1739862023121_1",
+         "__vModel__": "field103"
+        },
+        {
+         "__config__": {
+          "label": "编解码格式",
+          "showLabel": true,
+          "labelWidth": null,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 6,
+          "required": false,
+          "defaultValue": "0x00000008",
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "status": 0,
+          "dataType": [
+           "32",
+           "1",
+           "o16"
+          ],
+          "formId": 137,
+          "renderKey": "1371692263983299",
+          "originValue": "0x00000008",
+          "eventField": [],
+          "saveWay": "macro",
+          "uuid": "LE_AUDIO_CODEC_TYPE",
+          "emptyValue": "0xA000000",
+          "tip": "只有选择了AURACAST或UNICAST才能用LC3格式"
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "JLA",
+            "value": "0x20000000",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "JLA_V2",
+            "value": "0xA000000",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "LC3",
+            "value": "0x400000",
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "JLA_LW",
+            "value": "0x00000008",
+            "hide": false,
+            "disabled": false
+           }
+          ]
+         },
+         "placeholder": "请选择编解码格式",
+         "style": {
+          "width": "60%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1692263983299_0",
+         "__vModel__": "field137"
+        },
+        {
+         "__config__": {
+          "label": "编解码声道数",
+          "showLabel": true,
+          "labelWidth": null,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 6,
+          "required": false,
+          "defaultValue": 1,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "status": 0,
+          "dataType": [
+           "8",
+           "1"
+          ],
+          "formId": 103,
+          "renderKey": "1031692096576011",
+          "originValue": 2,
+          "eventField": [],
+          "saveWay": "macro",
+          "uuid": "LE_AUDIO_CODEC_CHANNEL",
+          "emptyValue": "2"
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "单声道",
+            "value": 1,
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "双声道",
+            "value": 2,
+            "hide": false,
+            "disabled": false
+           }
+          ]
+         },
+         "placeholder": "请选择编解码声道数",
+         "style": {
+          "width": "60%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1692096576011_6",
+         "__vModel__": "field103"
+        },
+        {
+         "__config__": {
+          "label": "帧持续时间",
+          "showLabel": true,
+          "labelWidth": "",
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 6,
+          "required": false,
+          "defaultValue": 125,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "status": 0,
+          "dataType": [
+           "8",
+           "1"
+          ],
+          "formId": 102,
+          "renderKey": "1021692096244058",
+          "tip": "编解码帧长，JLA不支持12.5ms",
+          "originValue": 100,
+          "saveWay": "macro",
+          "uuid": "LE_AUDIO_CODEC_FRAME_LEN",
+          "emptyValue": "100",
+          "eventField": []
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "2.5ms",
+            "value": 25,
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "5ms",
+            "value": 50,
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "7.5ms",
+            "value": 75,
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "10ms",
+            "value": 100,
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "12.5ms",
+            "value": 125,
+            "hide": false,
+            "disabled": false
+           }
+          ]
+         },
+         "placeholder": "请选择帧持续时间帧持续时间帧持续时间帧持续时间帧持续时间帧持续时间帧持续时间帧持续时间帧持续时间帧持续时间",
+         "style": {
+          "width": "50%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1692096244058_4",
+         "__vModel__": "field102"
+        },
+        {
+         "__config__": {
+          "label": "采样率",
+          "showLabel": true,
+          "labelWidth": null,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 6,
+          "required": false,
+          "defaultValue": 32000,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "status": 0,
+          "dataType": [
+           "32",
+           "1"
+          ],
+          "formId": 174,
+          "renderKey": "1741693904149993",
+          "eventField": [],
+          "saveWay": "macro",
+          "uuid": "LE_AUDIO_CODEC_SAMPLERATE",
+          "originValue": 32000,
+          "emptyValue": "48000"
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "48000",
+            "value": 48000,
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "32000",
+            "value": 32000,
+            "hide": false,
+            "disabled": false
+           }
+          ]
+         },
+         "placeholder": "请选择采样率",
+         "style": {
+          "width": "60%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1693904149993_1",
+         "__vModel__": "field174"
+        },
+        {
+         "__config__": {
+          "label": "发送端解码输出",
+          "showLabel": true,
+          "labelWidth": 0,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 6,
+          "required": false,
+          "defaultValue": 37,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "status": 0,
+          "dataType": [
+           "32",
+           "1"
+          ],
+          "formId": 207,
+          "renderKey": "2071699498339312",
+          "eventField": [],
+          "saveWay": "macro",
+          "uuid": "LEA_TX_DEC_OUTPUT_CHANNEL",
+          "originValue": 37,
+          "paddingLeft": "",
+          "formItemWidth": ""
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "左声道",
+            "value": 17,
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "右声道",
+            "value": 18,
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "立体声",
+            "value": 37,
+            "hide": false,
+            "disabled": false
+           }
+          ]
+         },
+         "placeholder": "请选择输出声道",
+         "style": {
+          "width": "60%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1699498339312_5",
+         "__vModel__": "field207"
+        },
+        {
+         "__config__": {
+          "label": "接收端解码输出",
+          "showLabel": true,
+          "labelWidth": 0,
+          "tag": "el-select",
+          "tagIcon": "select",
+          "layout": "colFormItem",
+          "span": 6,
+          "required": false,
+          "defaultValue": 37,
+          "regList": [],
+          "changeTag": true,
+          "searchSource": false,
+          "status": 0,
+          "dataType": [
+           "32",
+           "1"
+          ],
+          "formId": 208,
+          "renderKey": "2081702974712074",
+          "eventField": [],
+          "saveWay": "macro",
+          "uuid": "LEA_RX_DEC_OUTPUT_CHANNEL",
+          "originValue": 37,
+          "paddingLeft": "",
+          "formItemWidth": ""
+         },
+         "__slot__": {
+          "options": [
+           {
+            "label": "左声道",
+            "value": 17,
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "右声道",
+            "value": 18,
+            "hide": false,
+            "disabled": false
+           },
+           {
+            "label": "立体声",
+            "value": 37,
+            "hide": false,
+            "disabled": false
+           }
+          ]
+         },
+         "placeholder": "请选择输出声道",
+         "style": {
+          "width": "60%"
+         },
+         "clearable": true,
+         "disabled": false,
+         "filterable": false,
+         "multiple": false,
+         "id": "id_1702974712074_0",
+         "__vModel__": "field208"
+        }
+       ],
+       "eventField": []
+      },
+      "type": "default",
+      "justify": "start",
+      "align": "top",
+      "style": {
+       "height": "270px",
+       "paddingLeft": "0px"
+      },
+      "id": "id_1692692091703_3"
+     }
+    ],
+    "eventField": []
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "600px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1694502159558_0"
+  },
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "三合一配置",
+    "enableUuid": "",
+    "showComponentName": true,
+    "dataType": [
+     "8",
+     "1"
+    ],
+    "status": 0,
+    "template": "",
+    "hideAddTemplate": false,
+    "span": 24,
+    "formId": 261,
+    "renderKey": "2611785156413177",
+    "children": [
+     {
+      "__config__": {
+       "label": "三合一使能",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 0,
+       "span": 6,
+       "showLabel": true,
+       "labelWidth": "",
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "status": 0,
+       "dataType": [
+        "8",
+        "1"
+       ],
+       "formId": 262,
+       "renderKey": "2621785156413177",
+       "saveWay": "macro",
+       "eventField": [],
+       "uuid": "TCFG_KBOX_1T3_MODE_EN",
+       "originValue": 0
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1785156413177_1",
+      "__vModel__": "field262"
+     },
+     {
+      "__config__": {
+       "label": "TX端芯片系列",
+       "showLabel": true,
+       "labelWidth": null,
+       "tag": "el-select",
+       "tagIcon": "select",
+       "layout": "colFormItem",
+       "span": 6,
+       "required": false,
+       "defaultValue": "AW32N_AS_3IN1_TX",
+       "regList": [],
+       "changeTag": true,
+       "status": 0,
+       "dataType": [
+        "macro"
+       ],
+       "formId": 101,
+       "renderKey": "1011793187892784",
+       "eventField": [],
+       "originValue": "AW32N_AS_3IN1_TX",
+       "saveWay": "macro",
+       "uuid": "TCFG_3IN1_TX_CPU_SEL"
+      },
+      "__slot__": {
+       "options": [
+        {
+         "label": "AW32N",
+         "value": "AW32N_AS_3IN1_TX",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "AC706N",
+         "value": "AC706N_AS_3IN1_TX",
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "AW37N",
+         "value": "AW37N_AS_3IN1_TX",
+         "hide": false,
+         "disabled": false
+        }
+       ]
+      },
+      "placeholder": "请选择TX端芯片系列",
+      "style": {
+       "width": ""
+      },
+      "searchSource": false,
+      "clearable": false,
+      "disabled": false,
+      "filterable": false,
+      "multiple": false,
+      "id": "id_1793187892784_0",
+      "__vModel__": "field101"
+     },
+     {
+      "__config__": {
+       "label": "绑定使能",
+       "showLabel": true,
+       "labelWidth": "80",
+       "tag": "el-select",
+       "tagIcon": "select",
+       "layout": "colFormItem",
+       "span": 6,
+       "required": false,
+       "defaultValue": 0,
+       "regList": [],
+       "changeTag": true,
+       "searchSource": false,
+       "status": 0,
+       "dataType": [
+        "32",
+        "-1"
+       ],
+       "formId": 263,
+       "renderKey": "2631785156413177",
+       "saveWay": "macro",
+       "uuid": "TCFG_KBOX_1T3_BIND_EN",
+       "originValue": 0,
+       "eventField": []
+      },
+      "__slot__": {
+       "options": [
+        {
+         "label": "不绑定",
+         "value": 0,
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "BST_TX生成绑定配对码",
+         "value": 1,
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "BST_RX生成绑定配对码",
+         "value": 2,
+         "hide": false,
+         "disabled": false
+        }
+       ]
+      },
+      "placeholder": "请选择绑定使能",
+      "style": {
+       "width": "80%"
+      },
+      "clearable": false,
+      "disabled": false,
+      "filterable": false,
+      "multiple": false,
+      "id": "id_1785156413177_2",
+      "__vModel__": "field263"
+     },
+     {
+      "__config__": {
+       "label": "Vendor HT PHY ",
+       "tag": "el-switch",
+       "tagIcon": "switch",
+       "defaultValue": 1,
+       "span": 6,
+       "showLabel": true,
+       "labelWidth": "120",
+       "layout": "colFormItem",
+       "required": false,
+       "regList": [],
+       "changeTag": true,
+       "status": 0,
+       "dataType": [
+        "8",
+        "-1"
+       ],
+       "formId": 265,
+       "renderKey": "2651785156413177",
+       "originValue": 0,
+       "saveWay": "macro",
+       "uuid": "TCFG_VENDOR_HT_PHY_EN",
+       "eventField": []
+      },
+      "style": {},
+      "disabled": false,
+      "active-text": "",
+      "inactive-text": "",
+      "active-color": null,
+      "inactive-color": null,
+      "active-value": 1,
+      "inactive-value": 0,
+      "id": "id_1785156413177_4",
+      "__vModel__": "field265"
+     },
+     {
+      "__config__": {
+       "label": "TWS+MIC连接方式",
+       "showLabel": true,
+       "labelWidth": 135,
+       "tag": "el-select",
+       "tagIcon": "select",
+       "layout": "colFormItem",
+       "span": 8,
+       "required": false,
+       "defaultValue": 1,
+       "regList": [],
+       "changeTag": true,
+       "searchSource": false,
+       "status": 0,
+       "dataType": [
+        "32",
+        "-1"
+       ],
+       "formId": 264,
+       "renderKey": "2641785156413177",
+       "eventField": [],
+       "saveWay": "macro",
+       "uuid": "TCFG_KBOX_1T3_WITH_TWS_MODE",
+       "formItemWidth": "",
+       "originValue": 1
+      },
+      "__slot__": {
+       "options": [
+        {
+         "label": "只在主箱或副箱连话筒",
+         "value": 1,
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "主箱和副箱各自连话筒",
+         "value": 2,
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "主箱和副箱连接相同话筒（暂不支持）",
+         "value": 3,
+         "hide": false,
+         "disabled": false
+        }
+       ]
+      },
+      "placeholder": "请选择TWS+MIC连接方式",
+      "style": {
+       "width": "80%"
+      },
+      "clearable": false,
+      "disabled": false,
+      "filterable": false,
+      "multiple": false,
+      "id": "id_1785156413177_3",
+      "__vModel__": "field264"
+     }
+    ],
+    "eventField": []
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "60px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1785156413177_0"
+  },
+  {
+   "__config__": {
+    "layout": "rowFormItem",
+    "tag": "group",
+    "tagIcon": "row",
+    "componentName": "BB_PKT_V3功能",
+    "enableUuid": "TCFG_BB_PKT_V3_EN",
+    "showComponentName": true,
+    "dataType": [
+     "8",
+     "1"
+    ],
+    "status": 1,
+    "template": "",
+    "hideAddTemplate": false,
+    "span": 24,
+    "formId": 226,
+    "renderKey": "2261747644306467",
+    "children": [
+     {
+      "__config__": {
+       "label": "挡位选择",
+       "showLabel": true,
+       "labelWidth": null,
+       "tag": "el-select",
+       "tagIcon": "select",
+       "layout": "colFormItem",
+       "span": 7,
+       "required": false,
+       "defaultValue": 0,
+       "regList": [],
+       "changeTag": true,
+       "searchSource": false,
+       "status": 0,
+       "dataType": [
+        "32",
+        "-1"
+       ],
+       "formId": 225,
+       "renderKey": "2251747646408153",
+       "eventField": [],
+       "originValue": 0,
+       "emptyValue": "0",
+       "saveWay": "macro",
+       "uuid": "TCFG_BB_PKT_V3_LEVEL_SEL"
+      },
+      "__slot__": {
+       "options": [
+        {
+         "label": "L3",
+         "value": 0,
+         "hide": false,
+         "disabled": false
+        },
+        {
+         "label": "L9",
+         "value": 1,
+         "hide": false,
+         "disabled": false
+        }
+       ]
+      },
+      "placeholder": "请选择挡位选择",
+      "style": {
+       "width": "100%"
+      },
+      "clearable": false,
+      "disabled": false,
+      "filterable": false,
+      "multiple": false,
+      "id": "id_1747646408153_2",
+      "__vModel__": "field225"
+     }
+    ],
+    "eventField": [],
+    "saveWay": "macro",
+    "disable": true
+   },
+   "type": "default",
+   "justify": "start",
+   "align": "top",
+   "style": {
+    "height": "100px",
+    "paddingLeft": "0px"
+   },
+   "id": "id_1747644306467_1"
+  }
+ ],
+ "size": "small",
+ "labelPosition": "right",
+ "labelWidth": 110,
+ "gutter": 0,
+ "disabled": false,
+ "span": 6,
+ "maxFormId": 300,
+ "version": {
+  "code": 1,
+  "tool": "4.4.0"
+ }
+}
