@@ -27,71 +27,71 @@ struct cmd_rule {
 };
 
 static const struct cmd_rule rules[] = {
-    {0x02, 0, ANY_MODE}, /* 打开经典蓝牙，涉及投屏服务和 VM */
-    {0x03, 0, ANY_MODE}, /* 关经典蓝牙 */
-    {0x04, 1, ANY_MODE}, /* 切换音频任务，01 为数字 IIS */
-    {0x05, 0, ANY_MODE}, /* 复位 */
-    {0x07, 1, ANY_MODE}, /* 配对标志 */
-    {0x08, 1, ANY_MODE}, /* 选择 RFCOMM 服务，与 04 分开 */
-    {0x09, 0, ANY_MODE}, /* UART 升级交接 */
-    {0x0b, TCFG_CARPLAY_ENABLE ? 0 : 1, ANY_MODE}, /* 接入投屏后由 cp_command 处理短帧静默 */
-    {0x30, 2, ANY_MODE}, /* 设置 GPIO 功能 */
-    {0x31, 2, ANY_MODE}, /* 写 GPIO */
-    {0x33, 3, ANY_MODE}, /* PWM 引脚、参数类型、值 */
-    {0xa4, 0, ANY_MODE}, /* 查询固件版本 */
-    {0xaf, 1, ANY_MODE}, /* 广播数据，首字节指定 ADV 或 RSP */
-    {0xb0, 0, ANY_MODE}, /* HID 描述符 */
-    {0xb1, 1, ANY_MODE}, /* HID 数据，首字节为 Report ID */
-    {0xb2, 1, ANY_MODE}, /* 修改 BLE 名称 */
-    {0xb3, 0, ANY_MODE}, /* 读取 BLE 名称 */
-    {0xb5, 0, ANY_MODE}, /* 开 BLE */
-    {0xb6, 0, ANY_MODE}, /* 关 BLE */
-    {0xb7, 0, ANY_MODE}, /* 查询 BLE 连接状态 */
-    {0xb9, 0, ANY_MODE}, /* 旧代码保留的空分支 */
-    {0xbb, 0, ANY_MODE}, /* 旧代码保留的空分支 */
-    {0xbc, 0, ANY_MODE}, /* 清除 BLE 配对 */
-    {0xbd, 0, ANY_MODE}, /* 读取电量 */
-    {0xbf, 0, ANY_MODE}, /* 断开 BLE */
-    {0xc1, 0, ANY_MODE}, /* 单通道透传，载荷不含通道号 */
-    {0xc3, 1, ANY_MODE}, /* 设置经典蓝牙名 */
-    {0xc4, 0, ANY_MODE}, /* 读取经典蓝牙名 */
-    {0xc6, 0, ANY_MODE}, /* 手机名称 */
-    {0xc8, 0, ANY_MODE}, /* 本机地址 */
-    {0xca, 0, ANY_MODE}, /* 手机地址 */
-    {0xcc, 0, ANY_MODE}, /* 断开手机，HiCar 下仅停止回连 */
-    {0xcd, 0, ANY_MODE}, /* 按已存地址回连 */
-    {0xce, 0, ANY_MODE}, /* 清除手机记录 */
-    {0xd0, 0, ANY_MODE}, /* 经典蓝牙连接状态 */
-    {0xd2, 1, ANY_MODE}, /* 设置音乐、通话音量 */
-    {0xd3, 0, ANY_MODE}, /* 读取音乐音量 */
-    {0xd5, 0, ANY_MODE}, /* 主控请求投屏回连 */
-    {0xd6, 0, BT_ONLY},  /* 全部电话簿 */
-    {0xd8, 0, BT_ONLY},  /* 部分电话簿 */
-    {0xda, 0, BT_ONLY},  /* 通话状态 */
-    {0xdc, 1, BT_ONLY},  /* 拨号 */
-    {0xdd, 1, BT_ONLY},  /* 接听或挂断 */
-    {0xde, 0, BT_ONLY},  /* 当前号码 */
-    {0xe0, 1, BT_ONLY},  /* 曲目信息开关 */
-    {0xe2, 1, BT_ONLY},  /* 播放控制 */
-    {0xe3, 1, ANY_MODE}, /* FM 发射开关 */
-    {0xe4, 1, ANY_MODE}, /* FM 发射功率 */
-    {0xe5, 2, ANY_MODE}, /* FM 发射频率，小端 16 位 */
-    {0xe6, 0, FM_ONLY},  /* FM 接收开关 */
-    {0xe7, 0, FM_ONLY},  /* FM 自动搜台 */
-    {0xe8, 0, FM_ONLY},  /* FM 搜台范围 */
-    {0xea, 1, FM_ONLY},  /* FM 接收声道 */
-    {0xeb, 0, FM_ONLY},  /* FM 搜台强度 */
-    {0xec, 1, ANY_MODE}, /* EQ，模式 06 另有 10 个增益值 */
-    {0xed, 1, BT_ONLY},  /* DTMF */
-    {0xee, 0, BT_ONLY},  /* 查询手机时间 */
-    {0xf0, 0, BT_ONLY},  /* A2DP 状态 */
-    {0xf2, 0, BT_ONLY},  /* 音乐播放时间 */
-    {0xf4, 0, BT_ONLY},  /* 切换 SCO */
-    {0xf5, 0, BT_ONLY},  /* 查询 SCO */
-    {0xf7, 4, ANY_MODE}, /* PIN 固定 4 字节 */
-    {0xf8, 0, ANY_MODE}, /* 读取 PIN */
-    {0xfa, 0, ANY_MODE}, /* 长度和选择字节由 cp_command 严格校验，空 FA 也须回 01 04 */
-    {0xfb, 0, ANY_MODE}, /* 旧代码保留的空分支 */
+    {MY_TURN_ON_BT,                  0, ANY_MODE},
+    {MY_TURN_OFF_BT,                 0, ANY_MODE},
+    {MY_SET_BT_MODE,                 1, ANY_MODE},
+    {MY_SET_BT_RESET,                0, ANY_MODE},
+    {MY_BT_SET_PIN_PAIR,             1, ANY_MODE},
+    {GX_BT_SET_RFCOMUUID_CONN,       1, ANY_MODE},
+    {GX_SET_UART_UPDATE,             0, ANY_MODE},
+    {MY_IAP_GET_DATA_NEW,            TCFG_CARPLAY_ENABLE ? 0 : 1, ANY_MODE}, /* 启用投屏时由 cp_command 对短帧静默处理 */
+    {GX_SET_BT_PIN_FUNCTION,         2, ANY_MODE},
+    {GX_SET_BT_GPO_POL,              2, ANY_MODE},
+    {GX_SET_BT_PWM_PARAM,            3, ANY_MODE},
+    {MY_ASK_VERSION,                 0, ANY_MODE},
+    {GX_SET_BLE_ADV_DATA,            1, ANY_MODE},
+    {GX_SET_HID_DESCRIPTOR,          0, ANY_MODE},
+    {GX_SET_HID_MESSAGE,             1, ANY_MODE},
+    {GX_SET_HID_DEVICE_NAME,         1, ANY_MODE},
+    {GX_GET_HID_DEVICE_NAME,         0, ANY_MODE},
+    {GX_SET_HID_RADIO_FREQ_START,    0, ANY_MODE},
+    {GX_SET_HID_RADIO_FREQ_STOP,     0, ANY_MODE},
+    {GX_GET_HID_DEVICE_STATUS,       0, ANY_MODE},
+    {GX_GET_HID_FW_VERSION,          0, ANY_MODE},
+    {GX_SET_HID_FACTORY_SETTINGS,    0, ANY_MODE},
+    {GX_SET_HID_DELETE_DEVICE,       0, ANY_MODE},
+    {GX_GET_HID_BATTERY_LEVEL,       0, ANY_MODE},
+    {GX_SET_HID_DEVICE_DISCONNECT,   0, ANY_MODE},
+    {MY_IAP_GET_DATA,                0, ANY_MODE},
+    {MY_SET_BT_NAME,                 1, ANY_MODE},
+    {MY_GET_BT_NAME,                 0, ANY_MODE},
+    {MY_GET_PHONE_NAME,              0, ANY_MODE},
+    {MY_GET_BT_MAC,                  0, ANY_MODE},
+    {MY_GET_PHONE_MAC,               0, ANY_MODE},
+    {MY_DISCONNECT_PHONE,            0, ANY_MODE},
+    {MY_RECONNECT_PHONE,             0, ANY_MODE},
+    {MY_DELETE_PHONE,                0, ANY_MODE},
+    {MY_GET_BT_STATE,                0, ANY_MODE},
+    {MY_SET_VOL,                     1, ANY_MODE},
+    {MY_GET_VOL,                     0, ANY_MODE},
+    {MY_CARPLAY_RECONN,              0, ANY_MODE},
+    {GX_GET_BT_PBAP,                 0, BT_ONLY},
+    {GX_GET_BT_PBAP_PART,            0, BT_ONLY},
+    {GX_GET_BT_CALL_STATUS,          0, BT_ONLY},
+    {GX_SET_BT_CALL_BACK,            1, BT_ONLY},
+    {GX_SET_BT_CALL_STATUS,          1, BT_ONLY},
+    {GX_GET_BT_CALLING_PHONE_NUMBER, 0, BT_ONLY},
+    {GX_SET_BT_MUSIC_TRACK_DETAILS,  1, BT_ONLY},
+    {GX_SET_BT_MUSIC_STATUS,         1, BT_ONLY},
+    {GX_SET_FMTX_ON_OFF,             1, ANY_MODE},
+    {GX_SET_FMTX_POWER,              1, ANY_MODE},
+    {GX_SET_BT_FMTX_FREQUENCY,       2, ANY_MODE},
+    {GX_SET_FMRX_ON_OFF,             0, FM_ONLY},
+    {GX_SET_FMRX_AUTO_SEARCH,        0, FM_ONLY},
+    {GX_SET_FMRX_SEARCH_RANGE,       0, FM_ONLY},
+    {GX_SET_BT_FMRX_DAC_OUTPUT_LR,   1, FM_ONLY},
+    {GX_SET_BT_FMRX_Search_Power,    0, FM_ONLY},
+    {GX_SET_BT_FMRX_DAC_EQ_MODE,     1, ANY_MODE},
+    {GX_SET_BT_DTMF_SEND,            1, BT_ONLY},
+    {GX_GET_PHONE_TIME,              0, BT_ONLY},
+    {GX_GET_A2DP_PLAYING_STATUS,     0, BT_ONLY},
+    {GX_GET_BT_MUSIC_PLAYING_TIME,   0, BT_ONLY},
+    {GX_SET_BT_CALLING_SCO_STATUS,   0, BT_ONLY},
+    {GX_GET_BT_CALLING_SCO_STATUS,   0, BT_ONLY},
+    {GX_SET_BT_CONN_PINCODE,         4, ANY_MODE},
+    {GX_GET_BT_CONN_PINCODE,         0, ANY_MODE},
+    {GX_SET_HICAR_RECONNECT,         0, ANY_MODE}, /* 空 FA 也要交给 cp_command 回 01 04 */
+    {GX_SET_BT_HFP_ENABLE,           0, ANY_MODE},
 };
 
 /* 仍用旧主控认识的版本前缀。日期和时间来自本文件的实际编译时刻。 */
@@ -107,7 +107,7 @@ const char *car_app_pin_code(void)
  * 内部结果分开统计，不给 08、02 或长数据透传伪造建链成功应答。 */
 static enum car_cmd_result reject(enum car_cmd_result result, unsigned char reason)
 {
-    car_app_reply(0x01, &reason, 1);
+    car_app_reply(MY_CMD_ERR, &reason, 1);
     return result;
 }
 
@@ -115,7 +115,7 @@ static enum car_cmd_result reject(enum car_cmd_result result, unsigned char reas
 static void reply_then_ok(unsigned char cmd, const unsigned char *data, unsigned short len)
 {
     if (car_app_reply(cmd, data, len) == 0) {
-        car_app_reply(0x00, NULL, 0);
+        car_app_reply(MY_CMD_OK, NULL, 0);
     }
 }
 
@@ -148,25 +148,25 @@ enum car_cmd_result car_cmd_dispatch(unsigned char cmd, const unsigned char *dat
 #if TCFG_CARPLAY_ENABLE
     /* 先经过上方长度检查，尤其是 08 必须带模式字节。连接命令及数据
      * 在同一任务处理，保证 C1 不会与通道切换或 UART 回包并发。 */
-    case 0x02:
-    case 0x03:
-    case 0x08:
-    case 0x0b:
-    case 0xaf: /* 海奇写 BLE 广播或扫描响应，B5 才把缓存交给控制器 */
-    case 0xb5:
-    case 0xb6:
-    case 0xb7:
-    case 0xfa:
-    case 0xc1:
-    case 0xc6:
-    case 0xca:
-    case 0xcc:
-    case 0xcd:
-    case 0xce:
-    case 0xd5:
+    case MY_TURN_ON_BT:                  /* 0x02 开启经典蓝牙 */
+    case MY_TURN_OFF_BT:                 /* 0x03 关闭经典蓝牙并断开连接 */
+    case GX_BT_SET_RFCOMUUID_CONN:       /* 0x08 选择投屏模式，发布对应 RFCOMM 服务 */
+    case MY_IAP_GET_DATA_NEW:            /* 0x0B HiCar 下行透传，首字节为通道号 */
+    case GX_SET_BLE_ADV_DATA:            /* 0xAF 缓存 BLE 广播数据或扫描响应 */
+    case GX_SET_HID_RADIO_FREQ_START:    /* 0xB5 使用已缓存的数据开启 BLE 广播 */
+    case GX_SET_HID_RADIO_FREQ_STOP:     /* 0xB6 停止 BLE 广播，有 LE 连接时请求断开 */
+    case GX_GET_HID_DEVICE_STATUS:       /* 0xB7 查询 BLE 连接状态 */
+    case GX_SET_HICAR_RECONNECT:         /* 0xFA HiCar 指定回连通道，00 选 FE35，01 选 FE36 */
+    case MY_IAP_GET_DATA:                /* 0xC1 单通道下行透传，不带通道号 */
+    case MY_GET_PHONE_NAME:              /* 0xC6 查询已连接手机的名称 */
+    case MY_GET_PHONE_MAC:               /* 0xCA 查询已连接手机的蓝牙地址 */
+    case MY_DISCONNECT_PHONE:            /* 0xCC 请求断开手机，HiCar 模式下静默且不断链 */
+    case MY_RECONNECT_PHONE:             /* 0xCD 按已保存的手机地址回连 */
+    case MY_DELETE_PHONE:                /* 0xCE 清除全部蓝牙配对记录和回连地址 */
+    case MY_CARPLAY_RECONN:              /* 0xD5 主控请求经典蓝牙回连，HiCar 也使用此命令 */
         return cp_command(cmd, data, len);
 #else
-    case 0x08:
+    case GX_BT_SET_RFCOMUUID_CONN:       /* 0x08 选择投屏模式，发布对应 RFCOMM 服务 */
         /*
          * AC695 的 SET_RFCOMUUID_CONN 上电初值为 0，收到相同值直接退出。
          * 当前尚无服务注册成功的路径，缓存保持初值。未接入的请求不得更改
@@ -178,65 +178,66 @@ enum car_cmd_result car_cmd_dispatch(unsigned char cmd, const unsigned char *dat
         }
         break;
 #endif
-    case 0xa4:
-        reply_then_ok(0xa5, version, sizeof(version) - 1);
+    case MY_ASK_VERSION:                 /* 0xA4 查询固件版本 */
+        reply_then_ok(MY_ANSWER_VERSION, version, sizeof(version) - 1);
         break;
-    case 0xc4:
+    case MY_GET_BT_NAME:                 /* 0xC4 读取经典蓝牙名 */
         n = car_device_read_name(answer, sizeof(answer));
-        reply_then_ok(0xc5, answer, n);
+        reply_then_ok(MY_SEND_BT_NAME, answer, n);
         break;
-    case 0xc8:
-        reply_then_ok(0xc9, car_device_mac(), 6);
+    case MY_GET_BT_MAC:                  /* 0xC8 本机地址 */
+        reply_then_ok(MY_SEND_BT_MAC, car_device_mac(), 6);
         break;
-    case 0xd0:
+    case MY_GET_BT_STATE:                /* 0xD0 经典蓝牙连接状态 */
         /* D1 的“已连/未连”为 02/03，与异步 06 的 01/00 不同。 */
         answer[0] = car_device_connected() ? 0x02 : 0x03;
-        car_app_reply(0xd1, answer, 1);
+        car_app_reply(MY_BT_STATE, answer, 1);
         break;
-    case 0xd3:
+    case MY_GET_VOL:                     /* 0xD3 读取音乐音量 */
         answer[0] = car_device_music_volume();
-        car_app_reply(0xd4, answer, 1);
+        car_app_reply(MY_SEND_VOL, answer, 1);
         break;
-    case 0xda:
+    case GX_GET_BT_CALL_STATUS:          /* 0xDA 通话状态 */
         answer[0] = 0x00; /* 查询标志。异步通话变化使用 01 */
         answer[1] = car_device_call_status();
-        reply_then_ok(0xdb, answer, 2);
+        reply_then_ok(GX_SEND_BT_CALL_STATUS, answer, 2);
         break;
-    case 0xf0:
+    case GX_GET_A2DP_PLAYING_STATUS:     /* 0xF0 A2DP 状态 */
         answer[0] = 0x00;
         answer[1] = car_device_play_status();
-        car_app_reply(0xf1, answer, 2);
+        car_app_reply(GX_SEND_A2DP_PLAYING_STATUS, answer, 2);
         break;
-    case 0xf5:
+    case GX_GET_BT_CALLING_SCO_STATUS:   /* 0xF5 查询 SCO */
         answer[0] = 0x01; /* AC695 查询 SCO 时也用 01，不要改成 F0 的 00 */
         answer[1] = car_device_sco_connected();
-        car_app_reply(0xf6, answer, 2);
+        car_app_reply(GX_SEND_BT_CALLING_SCO_STATUS, answer, 2);
         break;
-    case 0xf7:
+    case GX_SET_BT_CONN_PINCODE:         /* 0xF7 PIN 固定 4 字节 */
         if (len != 4) {
             return reject(CAR_CMD_BAD_ARGUMENT, 0x05);
         }
         /* 只替换前 4 字节，保留末尾的 NUL。成功无应答，复位不保留。 */
         memcpy(pin_code, data, 4);
         break;
-    case 0xf8:
-        car_app_reply(0xf9, (const unsigned char *)pin_code, 4);
+    case GX_GET_BT_CONN_PINCODE:         /* 0xF8 读取 PIN */
+        car_app_reply(GX_SEND_BT_CONN_PINCODE, (const unsigned char *)pin_code, 4);
         break;
-    case 0xb9:
-    case 0xbb:
-    case 0xfb:
+    case GX_GET_HID_FW_VERSION:          /* 0xB9 查询 HID 版本，当前静默 */
+    case GX_SET_HID_FACTORY_SETTINGS:    /* 0xBB 恢复 HID 出厂设置，当前静默 */
+    case GX_SET_BT_HFP_ENABLE:           /* 0xFB HFP 开关，当前静默 */
         /* 旧固件明确留空，不能落入未知命令应答。 */
         break;
     default:
         /* 进入尚未接入的业务前，先挡住可能越界的参数。长 C1/0B 最多可用
          * 整个协议载荷，不能沿用旧工程的 1024 字节临时数组上限。 */
-        if (cmd == 0x04 && data[0] > 3) {
+        if (cmd == MY_SET_BT_MODE && data[0] > 3) {
             return reject(CAR_CMD_BAD_ARGUMENT, 0x01);
         }
-        if ((cmd == 0xec && data[0] == 6 && len < 11) ||
-            (cmd == 0xaf && len > 33) || (cmd == 0xb0 && len > 512) ||
-            (cmd == 0xb1 && len > 256) ||
-            ((cmd == 0xb2 || cmd == 0xc3) && len > 32)) {
+        if ((cmd == GX_SET_BT_FMRX_DAC_EQ_MODE && data[0] == 6 && len < 11) ||
+            (cmd == GX_SET_BLE_ADV_DATA && len > 33) ||
+            (cmd == GX_SET_HID_DESCRIPTOR && len > 512) ||
+            (cmd == GX_SET_HID_MESSAGE && len > 256) ||
+            ((cmd == GX_SET_HID_DEVICE_NAME || cmd == MY_SET_BT_NAME) && len > 32)) {
             return reject(CAR_CMD_BAD_ARGUMENT, 0x05);
         }
         return reject(CAR_CMD_PENDING, 0x02);

@@ -218,7 +218,7 @@ int cp_stop_pending(void)
 
 static void answer_ok(void)
 {
-    car_app_reply(0, NULL, 0);
+    car_app_reply(MY_CMD_OK, NULL, 0);
 }
 
 static void report(unsigned char cmd, const unsigned char *data, unsigned short len)
@@ -232,7 +232,7 @@ static void report(unsigned char cmd, const unsigned char *data, unsigned short 
 static enum car_cmd_result unavailable(void)
 {
     const unsigned char reason = 2;
-    car_app_reply(1, &reason, 1);
+    car_app_reply(MY_CMD_ERR, &reason, 1);
     return CAR_CMD_PENDING;
 }
 
@@ -351,7 +351,7 @@ static void channel_down(unsigned char ch)
         link_state.last_ch = CP_CHANNELS; /* 旧版任一通道断开就清除 gx_iap2_id */
         cp_spp_bind(ch, NULL);
         /* AC695 每路断开各发一帧空 CF。不能给 CF 追加通道号或当作 BR 断开。 */
-        car_app_reply(0xcf, NULL, 0);
+        car_app_reply(MY_BT_DISCONNECT, NULL, 0);
     }
 }
 
@@ -586,7 +586,7 @@ static void receive_phone(const struct cp_message *msg)
         if (prefix) {
             payload[0] = cp_local_id(msg->ch);
         }
-        if (car_app_reply(prefix ? 0x0c : 0xc2, payload, n + prefix)) {
+        if (car_app_reply(prefix ? MY_IAP_SEND_DATA_NEW : MY_IAP_SEND_DATA, payload, n + prefix)) {
             cp_stats.send_errors++;
             close_channel(msg->ch);
             return;
@@ -625,7 +625,7 @@ static void br_up(const struct cp_message *msg)
     memcpy(link_state.peer, msg->addr, 6);
     link_state.page = PAGE_IDLE; /* 已成功，不能再投递取消命令打断新连接 */
     set_scan(0);
-    car_app_reply(0x06, &up, 1);
+    car_app_reply(MY_BT_CONN_STATUS, &up, 1);
     if (link_state.mode == CP_MODE_CARPLAY && msg->len && msg->info[0] &&
         link_state.requested && !any_spp() &&
         !memcmp(link_state.saved.mac, msg->addr, 6)) {
@@ -657,7 +657,7 @@ static void br_down(void)
     memset(link_state.peer, 0, 6);
     if (link_state.br) {
         link_state.br = 0;
-        car_app_reply(0x06, &down, 1);
+        car_app_reply(MY_BT_CONN_STATUS, &down, 1);
     }
     if (link_state.enabled && link_state.ready) {
         /* 08 切换后可能紧跟另一次 08，只发布现在选中的最后一种服务。 */
@@ -701,13 +701,13 @@ static void channel_up(const struct cp_message *msg)
         unsigned char report_data[17];
         report_data[0] = cp_local_id(ch);
         memcpy(report_data + 1, uuid, 16);
-        if (car_app_reply(0x0a, report_data, sizeof(report_data))) {
+        if (car_app_reply(MY_IAP_CONNECT_SUCCESS_NEW, report_data, sizeof(report_data))) {
             cp_stats.send_errors++;
             close_channel(ch);
         } else {
             cp_trace(link_state.mode, ch == CP_CH_A ? "FE35 up, 0A sent" : "FE36 up, 0A sent");
         }
-    } else if (car_app_reply(0xc0, uuid, sizeof(cp_service_uuid))) {
+    } else if (car_app_reply(MY_IAP_CONNECT_SUCCESS, uuid, sizeof(cp_service_uuid))) {
         cp_stats.send_errors++;
         close_channel(ch);
     } else {
@@ -760,7 +760,7 @@ static void consume(const struct cp_message *msg)
             memcpy(link_state.name, msg->info, msg->len);
             /* SDK 主动读名和显式读名可能同时完成。相同连接只上报一次地址。 */
             if (!link_state.name_reported) {
-                report(0xcb, msg->addr, 6);
+                report(MY_SEND_PHONE_MAC, msg->addr, 6);
                 link_state.name_reported = 1;
             }
         }
@@ -902,12 +902,12 @@ static enum car_cmd_result hicar_request(const unsigned char *data, unsigned sho
     int result;
     if (len != 1 || !data || data[0] > 1) {
         reason = 0x04;
-        car_app_reply(0x01, &reason, 1);
+        car_app_reply(MY_CMD_ERR, &reason, 1);
         return CAR_CMD_BAD_ARGUMENT;
     }
     if (link_state.mode != CP_MODE_HICAR) {
         reason = 0x06;
-        car_app_reply(0x01, &reason, 1);
+        car_app_reply(MY_CMD_ERR, &reason, 1);
         return CAR_CMD_WRONG_MODE;
     }
     ch = data[0] == 0 ? CP_CH_A : CP_CH_B;
@@ -922,7 +922,7 @@ static enum car_cmd_result hicar_request(const unsigned char *data, unsigned sho
     if (result < 0) {
         /* 本地缺少有效链路或服务。不能用 VM 中的历史地址替代当前 BR 手机。 */
         reason = 0x05;
-        car_app_reply(0x01, &reason, 1);
+        car_app_reply(MY_CMD_ERR, &reason, 1);
         return CAR_CMD_MATCHED;
     }
     /* AC695 的 RFCOMM_IF_connect 找到注册项并调用 SDK 后即返回成功。
@@ -944,12 +944,12 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
         return unavailable();
     }
     switch (cmd) {
-    case 0xaf:
-    case 0xb5:
-    case 0xb6:
-    case 0xb7:
+    case GX_SET_BLE_ADV_DATA:
+    case GX_SET_HID_RADIO_FREQ_START:
+    case GX_SET_HID_RADIO_FREQ_STOP:
+    case GX_GET_HID_DEVICE_STATUS:
         return car_ble_command(cmd, data, len);
-    case 0x08:
+    case GX_BT_SET_RFCOMUUID_CONN:
         /* 上层已检查至少一个参数。重复 08 按 AC695 静默，不能中断现有连接。 */
         if (data[0] > CP_MODE_HICAR) {
             return unavailable();
@@ -981,7 +981,7 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
             return unavailable();
         }
         break;
-    case 0x02:
+    case MY_TURN_ON_BT:
         link_state.enabled = 1;
         if (apply_service()) {
             return unavailable();
@@ -996,7 +996,7 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
             request_page(link_state.saved.auto_connect);
         }
         break;
-    case 0x03:
+    case MY_TURN_OFF_BT:
         link_state.enabled = 0;
         disconnect_phone();
         apply_service();
@@ -1005,9 +1005,9 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
             save_settings();
         }
         break;
-    case 0xfa:
+    case GX_SET_HICAR_RECONNECT:
         return hicar_request(data, len);
-    case 0x0b:
+    case MY_IAP_GET_DATA_NEW:
         /* 量产 hicar_uart_payload_valid 要求帧长至少 12，即一个 local_id
          * 加至少一个数据字节。短帧静默。正常帧只剥掉通道号，不检查业务内容。 */
         if (len < 2) {
@@ -1018,33 +1018,33 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
         }
         /* 与旧板相同，未知通道和离线通道不透传，完整命令仍回 00。 */
         break;
-    case 0xc1:
+    case MY_IAP_GET_DATA:
         /* C1 保留旧实现的最近连接通道语义，不剥首字节。HiCar 正常用 0B。 */
         if (link_state.last_ch < CP_CHANNELS) {
             send_phone(link_state.last_ch, data, len);
         }
         break;
-    case 0xc6:
-        report(0xc7, link_state.name, link_state.name_len);
+    case MY_GET_PHONE_NAME:
+        report(MY_SEND_PHONE_NAME, link_state.name, link_state.name_len);
         return CAR_CMD_MATCHED;
-    case 0xca:
-        report(0xcb, link_state.peer, 6);
+    case MY_GET_PHONE_MAC:
+        report(MY_SEND_PHONE_MAC, link_state.peer, 6);
         return CAR_CMD_MATCHED;
-    case 0xcc:
+    case MY_DISCONNECT_PHONE:
         if (link_state.mode == CP_MODE_HICAR) {
             /* 旧机只撤销本地补连任务，静默且不断 HCI。海奇控制版没有这种任务。 */
             return CAR_CMD_MATCHED;
         }
         disconnect_phone();
         break;
-    case 0xcd:
-    case 0xd5:
+    case MY_RECONNECT_PHONE:
+    case MY_CARPLAY_RECONN:
         /* 显式回连不依赖自动回连许可，仍需有效 MAC 和栈的回连标志。 */
         if (link_state.enabled) {
             request_page(1);
         }
         break;
-    case 0xce:
+    case MY_DELETE_PHONE:
         /* 如果蓝牙未初始化，清除请求保留到 CP_READY 后执行。 */
         link_state.erase_pending = 1;
         disconnect_phone();

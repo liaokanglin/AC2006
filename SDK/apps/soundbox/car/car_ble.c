@@ -166,13 +166,13 @@ static int has_service_data(const struct ad_packet *p)
 enum car_cmd_result car_ble_command(unsigned char cmd, const unsigned char *data,
                                     unsigned short len)
 {
-    if (cmd == 0xaf) {
+    if (cmd == GX_SET_BLE_ADV_DATA) {
         if (!len || data[0] > 1 || len > ADV_BYTES + 1) {
             /* 旧板的缓存多留一字节。真实传统广播装不下 32 字节，拒绝整帧，
              * 保留上一份有效数据，避免截断长度字段后手机无法解析。 */
             unsigned char reason = 5;
             BLE_TRACE("AF rejected len=%u\n", (unsigned int)len);
-            car_app_reply(1, &reason, 1);
+            car_app_reply(MY_CMD_ERR, &reason, 1);
             return CAR_CMD_BAD_ARGUMENT;
         }
         struct ad_packet *p = data[0] ? &cache.rsp : &cache.adv;
@@ -182,20 +182,20 @@ enum car_cmd_result car_ble_command(unsigned char cmd, const unsigned char *data
         p->len = len - 1;
         memcpy(p->bytes, data + 1, p->len); /* AF 01 无后续字节时清空旧扫描响应 */
         BLE_TRACE("AF %02x len=%u ad16=%d\n", data[0], p->len, has_service_data(p));
-    } else if (cmd == 0xb7) {
+    } else if (cmd == GX_GET_HID_DEVICE_STATUS) {
         /* B8 只报告 LE 是否连接。正在广播但无人连接时，正确值仍是 00。 */
         unsigned char connected = le_handle != NO_LINK;
-        car_app_reply(0xb8, &connected, 1);
+        car_app_reply(GX_SEND_HID_STATUS, &connected, 1);
         return CAR_CMD_MATCHED;
-    } else if (cmd == 0xb6) {
+    } else if (cmd == GX_SET_HID_RADIO_FREQ_STOP) {
         ble.enabled = 0;
         ble.restart = 1;
         BLE_TRACE("B6 off requested\n");
-    } else if (cmd == 0xb5 && ble.enabled) {
+    } else if (cmd == GX_SET_HID_RADIO_FREQ_START && ble.enabled) {
         /* AC695 的 set_adv_enable 在已广播或已连接时直接返回。不能因海奇
          * 重发 B5 而踢掉已连接的手机，换包仍要以 B6 开始。 */
         BLE_TRACE("B5 already enabled\n");
-    } else if (cmd == 0xb5) {
+    } else if (cmd == GX_SET_HID_RADIO_FREQ_START) {
         requested = cache;
         if (!ble.host_rsp) {
             unsigned char n = gap_name(requested.rsp.bytes + 2);
@@ -211,7 +211,7 @@ enum car_cmd_result car_ble_command(unsigned char cmd, const unsigned char *data
             BLE_TRACE("empty ADV, need AF 00 then B5\n");
         }
     }
-    car_app_reply(0, NULL, 0); /* 与 AC695 一样，00 确认命令已接收 */
+    car_app_reply(MY_CMD_OK, NULL, 0); /* 与 AC695 一样，00 确认命令已接收 */
     return CAR_CMD_MATCHED;
 }
 
