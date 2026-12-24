@@ -102,7 +102,7 @@ del text.bin data.bin data_code.bin data_code_z.bin compress.bin ps_ram_data_cod
 
 
 
-isd_download.exe -tonorflash -dev br67 -div8 -wait 300 -uboot uboot.boot -app app.bin %TONE_FILES% -res cfg_tool.bin stream.bin %LCD_SOURCE_FILES% %KEY_FILE% %FORMAT% -output-fw jl_isd.fw -output-ufw update.ufw -flash-params flash_params_v3.bin
+isd_download.exe -tonorflash -dev br67 -div8 -wait 300 -uboot uboot.boot -app app.bin %TONE_FILES% -res cfg_tool.bin stream.bin %LCD_SOURCE_FILES% %KEY_FILE% %FORMAT% -output-fw jl_isd.fw -output-ufw update.ufw -flash-params flash_params_v3.bin -format all
 ::-uboot_compress
 ::-format all
 

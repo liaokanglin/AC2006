@@ -159,4 +159,5 @@ objs/apps/soundbox/car/carplay_sdp.c.o: apps/soundbox/car/carplay_sdp.c \
   interface/driver/cpu/periph\tzflash.h \
   interface/driver/cpu/br67\asm/tzsfc.h \
   interface/lib_config/soundbox\lib_system_config.h \
-  apps/soundbox/car/carplay.h apps/soundbox/car/car_cmd.h
+  apps/soundbox/car/carplay.h apps/soundbox/car/car_cmd.h \
+  apps/soundbox/car/carplay_port.h

@@ -3,7 +3,8 @@
 
 /*
  * 在 app_config.h 读入 JLStudio 的 sdk_config.h 后覆盖车机板参数。
- * 这样重新导出板级配置也不会把 PA6 变回日志输出、把 PA5 变回检测输入。
+ * PA5 的检测功能在此关闭。日志引脚由板级配置决定，和业务串口的冲突
+ * 在 car_uart.c 读入实际 GPIO 编号后检查，避免配置界面和实机输出不一致。
  * 验收时把 TCFG_CAR_UART_ENABLE 改成 0 并全量重编，即可恢复原 SDK 配置。
  * 显式的编译选项 -DTCFG_CAR_UART_ENABLE=0 也可以用于对照构建。
  */
@@ -11,7 +12,9 @@
 #define TCFG_CAR_UART_ENABLE 1
 #endif
 
-/* 第二阶段只开放苹果的单路 RFCOMM 服务。关掉本开关保留第一阶段串口。
+/* 沿用第二阶段开关名称。CarPlay、Android Auto、CarLife 共用单路 RFCOMM，
+ * HiCar 独占 A/B 双通道，海奇分别用 FA 00 和 FA 01 触发。08 互斥选择模式。
+ * 关掉本开关保留第一阶段串口。
  * SPP 仅提供协议栈能力，不启用 JL 的通用透传演示或第三方协议管理器。 */
 #ifndef TCFG_CARPLAY_ENABLE
 #define TCFG_CARPLAY_ENABLE TCFG_CAR_UART_ENABLE
@@ -31,14 +34,15 @@
 #define CAR_UART_BAUD    2000000u
 
 /*
- * 应用日志走 UART0，业务走 UART1。启动程序读取的是 UTTX 字符串，
- * 所以要同时改数值型 IO 和引导配置，避免刚上电就与主控 TX 对驱。
- * PB3 也能作 SD0 时钟，当前板不启用 SD0。
+ * 调试 UART0 沿用 JLStudio 板级配置中的 TCFG_DEBUG_UART_TX_PIN，
+ * UBOOT 也沿用 CONFIG_UBOOT_DEBUG_PIN。当前两处分别是 IO_PORT_DP
+ * 和 USBDP，均表示 USB D+。不要在此重新定义引脚，否则会盖掉板级选择。
+ * isd_config_rule.c 默认把启动波特率设成 2 M。未单独指定启动波特率时，
+ * 让它跟随应用日志的 1 M，串口助手不用在启动中途切速。业务 UART1 独立。
  */
-#undef TCFG_DEBUG_UART_TX_PIN
-#define TCFG_DEBUG_UART_TX_PIN IO_PORTB_03
-#undef CONFIG_UBOOT_DEBUG_PIN
-#define CONFIG_UBOOT_DEBUG_PIN PB03
+#if TCFG_DEBUG_UART_ENABLE && !defined(CONFIG_UBOOT_DEBUG_BAUD_RATE)
+#define CONFIG_UBOOT_DEBUG_BAUD_RATE TCFG_DEBUG_UART_BAUDRATE
+#endif
 
 /* 关闭模拟 LINEIN 和插入检测，避免 PA5 被重新配置为带上拉的 GPIO。
  * AC695 的 04 01 实际走数字 I²S，后续接独立音频模式。 */
@@ -66,9 +70,6 @@
 /* UART1 暂时由业务独占。等 09 的升级交接完成后，再开放同一端口升级。 */
 #if TCFG_UPDATE_UART_IO_EN || CONFIG_UPDATE_MUTIL_CPU_UART || TCFG_TEST_BOX_ENABLE || TCFG_CHARGESTORE_ENABLE
 #error "Car UART1 conflicts with update, test box or charge store"
-#endif
-#if TCFG_SD0_ENABLE
-#error "Check PB3 clock vs car debug UART before enabling SD0"
 #endif
 #endif /* TCFG_CAR_UART_ENABLE */
 

@@ -11,6 +11,18 @@
 #include "carplay.h"
 #endif
 
+/* 这里已包含 BR67 的 GPIO 定义，才能比较实际引脚编号。在 car_config.h
+ * 中直接比较时，尚未定义的 IO 宏可能都被预处理器当作 0。
+ * 重新导出板级配置若选中业务口，编译时提示修改，禁止静默改到其他脚。 */
+#if TCFG_DEBUG_UART_ENABLE
+#if (TCFG_DEBUG_UART_TX_PIN == CAR_UART_TX_PIN) || (TCFG_DEBUG_UART_TX_PIN == CAR_UART_RX_PIN)
+#error "UART0 debug TX conflicts with car UART1 on PA5/PA6"
+#endif
+#if TCFG_SD0_ENABLE && (TCFG_DEBUG_UART_TX_PIN == IO_PORTB_03)
+#error "Check PB3 clock vs car debug UART before enabling SD0"
+#endif
+#endif
+
 /*
  * BR67 使用 UART1 做 DMA 收发，管脚和波特率在 app_config.h 中集中配置。
  * 2 M、8N1 时每字节占 5 us，8 KiB 约能缓存 40.96 ms 的连续数据。

@@ -87,12 +87,5 @@ c_SRC_FILES += cpu/br67/power/power_port.c cpu/br67/power/key_wakeup.c cpu/br67/
 c_SRC_FILES += apps/soundbox/mode/bt/low_latency.c apps/soundbox/mode/bt/a2dp_play.c
 c_SRC_FILES += apps/soundbox/mode/bt/poweroff.c apps/soundbox/mode/bt/dual_conn.c apps/soundbox/mode/bt/phone_call.c
 c_SRC_FILES += apps/soundbox/car/car_frame.c apps/soundbox/car/car_uart.c apps/soundbox/car/car_app.c apps/soundbox/car/car_cmd.c apps/soundbox/car/car_device.c
-c_SRC_FILES += apps/soundbox/car/carplay.c apps/soundbox/car/carplay_port.c apps/soundbox/car/carplay_spp.c apps/soundbox/car/carplay_sdp.c
-
-
-
-
-
-
-
+c_SRC_FILES += apps/soundbox/car/car_ble.c apps/soundbox/car/carplay.c apps/soundbox/car/carplay_port.c apps/soundbox/car/carplay_spp.c apps/soundbox/car/carplay_sdp.c
 c_SRC_FILES += apps/soundbox/ble/bt_ble.c apps/soundbox/ble/ble_adv.c

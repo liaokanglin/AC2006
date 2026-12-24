@@ -17,7 +17,7 @@
  * 回调不保存消息指针、不执行阻塞式 UART 发送，返回 0 让 SDK 继续处理消息。
  */
 #if !TCFG_CARPLAY_ENABLE
-/* 只有第一阶段单独维护 BR 标记。启用 CarPlay 时读 UART 任务核对过的状态。 */
+/* 只有第一阶段单独维护 BR 标记。启用投屏时读 UART 任务核对过的状态。 */
 static volatile unsigned char classic_connected;
 #endif
 static volatile unsigned char sco_connected;
@@ -48,6 +48,11 @@ static int car_stack_event(int *message)
             unsigned char reconnect = (bt->value != 0);
             cp_post(CP_BR_UP, bt->args, &reconnect, 1);
         }
+        break;
+    case BT_STATUS_CONN_A2DP_CH:
+        /* 与 AC695 的 bt.c 一致，A2DP 建链即通知，不必等手机开始播放音乐。
+         * 复制事件本身的地址，交给业务任务核对当前手机和模式后再启动定时器。 */
+        cp_post(CP_A2DP_UP, bt->args, NULL, 0);
         break;
     case BT_STATUS_PHONE_MANUFACTURER:
         {

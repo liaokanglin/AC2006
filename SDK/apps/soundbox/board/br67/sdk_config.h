@@ -266,7 +266,7 @@
 // ------------按键配置------------
 
 // ------------电源配置------------
-#define TCFG_CLOCK_SYS_SRC                        SYS_CLOCK_INPUT_PLL_RCL // 系统时钟源选择
+#define TCFG_CLOCK_SYS_SRC                        SYS_CLOCK_INPUT_BT_OSC // 系统时钟源选择
 #define TCFG_CLOCK_XOSC0PIN_OUTPUT_LOW            0                // PA11脚输出低电平
 #define TCFG_LOWPOWER_OSC_TYPE                    OSC_TYPE_LRC     // 低功耗时钟源
 #define TCFG_CLOCK_OSC_HZ                         24000000         // 晶振频率

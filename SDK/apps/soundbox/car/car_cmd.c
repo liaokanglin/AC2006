@@ -34,7 +34,7 @@ static const struct cmd_rule rules[] = {
     {0x07, 1, ANY_MODE}, /* 配对标志 */
     {0x08, 1, ANY_MODE}, /* 选择 RFCOMM 服务，与 04 分开 */
     {0x09, 0, ANY_MODE}, /* UART 升级交接 */
-    {0x0b, 1, ANY_MODE}, /* HiCar 下发，首字节为 local_id */
+    {0x0b, TCFG_CARPLAY_ENABLE ? 0 : 1, ANY_MODE}, /* 接入投屏后由 cp_command 处理短帧静默 */
     {0x30, 2, ANY_MODE}, /* 设置 GPIO 功能 */
     {0x31, 2, ANY_MODE}, /* 写 GPIO */
     {0x33, 3, ANY_MODE}, /* PWM 引脚、参数类型、值 */
@@ -90,7 +90,7 @@ static const struct cmd_rule rules[] = {
     {0xf5, 0, BT_ONLY},  /* 查询 SCO */
     {0xf7, 4, ANY_MODE}, /* PIN 固定 4 字节 */
     {0xf8, 0, ANY_MODE}, /* 读取 PIN */
-    {0xfa, 0, ANY_MODE}, /* 启动 HiCar 主动回连 */
+    {0xfa, 0, ANY_MODE}, /* 长度和选择字节由 cp_command 严格校验，空 FA 也须回 01 04 */
     {0xfb, 0, ANY_MODE}, /* 旧代码保留的空分支 */
 };
 
@@ -151,6 +151,12 @@ enum car_cmd_result car_cmd_dispatch(unsigned char cmd, const unsigned char *dat
     case 0x02:
     case 0x03:
     case 0x08:
+    case 0x0b:
+    case 0xaf: /* 海奇写 BLE 广播或扫描响应，B5 才把缓存交给控制器 */
+    case 0xb5:
+    case 0xb6:
+    case 0xb7:
+    case 0xfa:
     case 0xc1:
     case 0xc6:
     case 0xca:

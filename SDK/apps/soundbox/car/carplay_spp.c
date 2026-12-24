@@ -7,12 +7,12 @@
 #include "carplay_spp.h"
 
 /*
- * BR67 的扩展通道用不同的发送命令。0x0A 对应 ID_A，必须和本地 SDP
+ * BR67 的扩展通道用不同的发送命令。0x0A/0x0B 对应 ID_A/ID_B，必须和 SDP
  * 记录、句柄分配及主动连接的 local_cid 一致。若将来改动通道，需要同时
  * 核实 SDK 是否注册了新通道，并修改发送命令，不能误发到默认的 SPP。
  */
-#if CP_LOCAL_ID != 0x0a
-#error "Check the RFCOMM channel and USER_CTRL_SPP_SEND_DATA_ID_A together"
+#if CP_LOCAL_ID != 0x0a || CP_LOCAL_ID_B != 0x0b
+#error "Check the RFCOMM channels and USER_CTRL_SPP_SEND_DATA_ID_A/B together"
 #endif
 
 /* 此接口由本版 btstack_sdk.a 中的 avctp_user 提供，SDK 公共头未声明。
@@ -24,37 +24,54 @@ extern u8 user_rfcomm_uuid_connect(u8 *addr, u8 *uuid, u8 uuid_len, u8 local_cid
  * 不解引用此指针。注册完成后才发布，退出时先撤销，避免处理半初始化
  * 或正在销毁的句柄。句柄内的回调列表和地址过滤由 SDK 自己加锁。
  */
-static void *volatile spp_hdl;
+static void *volatile handles[CP_CHANNELS];
+
+/* 同一手机地址可以同时绑定 A 和 B。回调参数中的句柄才是通道的依据，
+ * 未注册、已释放或无关的句柄都返回无效下标，由回调直接丢弃。 */
+static unsigned char channel_of(void *hdl)
+{
+    if (hdl) {
+        for (unsigned char ch = 0; ch < CP_CHANNELS; ++ch) {
+            if (hdl == handles[ch]) {
+                return ch;
+            }
+        }
+    }
+    return CP_CHANNELS;
+}
 
 /*
- * BR67 在持有 SPP 管理锁时调用下列回调。cp_post 在返回前复制地址和
+ * BR67 在持有 SPP 管理锁时调用下列回调。cp_post_channel 在返回前复制地址和
  * 内容，不能保存协议栈指针，也不能在此重新进入 app_spp_* 或等待串口。
  * RFCOMM 是字节流，一次回调可能包含半帧或多帧，完整交给业务任务处理。
  */
 static void spp_receive(void *hdl, void *addr, u8 *buf, u16 len)
 {
-    if (hdl && hdl == spp_hdl && addr && buf && len) {
-        cp_post(CP_SPP_DATA, addr, buf, len);
+    unsigned char ch = channel_of(hdl);
+    if (ch < CP_CHANNELS && addr && buf && len) {
+        cp_post_channel(ch, CP_SPP_DATA, addr, buf, len);
     }
 }
 
 static void spp_state(void *hdl, void *addr, u8 state)
 {
-    if (!hdl || hdl != spp_hdl || !addr) {
+    unsigned char ch = channel_of(hdl);
+    if (ch == CP_CHANNELS || !addr) {
         return;
     }
     if (state == SPP_USER_ST_CONNECT) {
-        cp_post(CP_SPP_UP, addr, NULL, 0);
+        cp_post_channel(ch, CP_SPP_UP, addr, NULL, 0);
     } else if (state == SPP_USER_ST_DISCONN) {
-        cp_post(CP_SPP_DOWN, addr, NULL, 0);
+        cp_post_channel(ch, CP_SPP_DOWN, addr, NULL, 0);
     }
 }
 
 static void spp_wakeup(void *hdl)
 {
     /* SDK 唤醒只携带本地句柄。当前手机由业务任务决定，唤醒本身不确认收包。 */
-    if (hdl && hdl == spp_hdl) {
-        cp_post(CP_SPP_WAKE, NULL, NULL, 0);
+    unsigned char ch = channel_of(hdl);
+    if (ch < CP_CHANNELS) {
+        cp_post_channel(ch, CP_SPP_WAKE, NULL, NULL, 0);
     }
 }
 
@@ -66,112 +83,121 @@ static void spp_wakeup(void *hdl)
 /* 禁止链接期内联，便于离线检查最终使用的回调及上板时下断点。 */
 __attribute__((noinline)) u8 user_sdp_uuid_connect_result(u8 flag)
 {
-    if (flag && spp_hdl) {
+    if (flag && handles[CP_CH_A]) {
         cp_post(CP_SDP_MISS, NULL, NULL, 0);
     }
     return 0;
 }
 
-int cp_spp_start(void)
+int cp_spp_start(unsigned char ch)
 {
     void *hdl;
-
-    if (spp_hdl) {
+    if (ch >= CP_CHANNELS || (ch == CP_CH_B && !handles[CP_CH_A])) {
+        return -1;
+    }
+    if (handles[ch]) {
         return 0;
     }
-
-    /* CarPlay 独占本工程的 SPP 管理器。若其他功能已初始化管理器，
-     * 不得擅自释放其资源，也不能把重复初始化视为本模块启动成功。 */
-    if (app_spp_init() != 0) {
+    /* 管理器只初始化一次，A 始终先创建。B 仅在主控首次选择 HiCar 时分配，
+     * 若第二路注册失败，只回滚 B，不能释放已在处理旧连接断开回调的 A。 */
+    if (ch == CP_CH_A && app_spp_init() != 0) {
         return -1;
     }
-
-    /* SDK 按传入的 local_id 分派事件，分配句柄时尚未指定手机。
-     * 这里保留未过滤状态，兼容手机主动连接和本机主动连接两条路径。 */
-    hdl = app_spp_hdl_alloc(CP_LOCAL_ID);
-    if (!hdl) {
-        app_spp_exit();
-        return -1;
-    }
-
-    /* 三项回调都属于此句柄。部分注册失败也要先摘除并释放句柄，
-     * 再退出管理器，避免下次启动访问旧回调或泄漏句柄。 */
-    if (app_spp_recieve_callback_register(hdl, spp_receive) != 0 ||
+    hdl = app_spp_hdl_alloc(cp_local_id(ch));
+    if (!hdl || app_spp_recieve_callback_register(hdl, spp_receive) != 0 ||
         app_spp_wakeup_callback_register(hdl, spp_wakeup) != 0 ||
         app_spp_state_callback_register(hdl, spp_state) != 0) {
-        app_spp_hdl_free(hdl);
-        app_spp_exit();
+        if (hdl) {
+            app_spp_hdl_free(hdl);
+        }
+        if (ch == CP_CH_A) {
+            app_spp_exit();
+        }
         return -1;
     }
-    spp_hdl = hdl;
+    handles[ch] = hdl;
     return 0;
 }
 
 void cp_spp_stop(void)
 {
-    void *hdl = spp_hdl;
-
-    if (!hdl) {
+    if (!handles[CP_CH_A]) {
         return;
     }
-    spp_hdl = NULL;
-
-    /* 已绑定时先发断开命令并清除过滤位。这样 hdl_free 在持有 SDK
-     * 管理锁时无需再嵌套调用断开接口。app_spp_exit 会清空管理器，
-     * 所有句柄都应在此之前释放。 */
-    if (app_spp_get_hdl_remote_addr(hdl)) {
-        app_spp_disconnect(hdl);
+    /* 退出时先撤销句柄的可见性，按 B、A 顺序释放，最后统一退出管理器。
+     * 先断开仍有绑定的通道，避免 SDK 的释放路径持锁再调用断开接口。 */
+    for (int ch = CP_CHANNELS - 1; ch >= 0; --ch) {
+        void *hdl = handles[ch];
+        handles[ch] = NULL;
+        if (hdl) {
+            if (app_spp_get_hdl_remote_addr(hdl)) {
+                app_spp_disconnect(hdl);
+            }
+            app_spp_hdl_free(hdl);
+        }
     }
-    app_spp_hdl_free(hdl);
     app_spp_exit();
 }
 
-int cp_spp_bind(const unsigned char *addr)
+int cp_spp_bind(unsigned char ch, const unsigned char *addr)
 {
     u8 remote[6];
 
-    if (!spp_hdl) {
+    if (ch >= CP_CHANNELS || !handles[ch]) {
         return -1;
     }
     if (!addr) {
         /* 正常断开时 SDK 已清过滤位。若连接和断开回调都早于业务任务，
          * 延后处理的连接事件可能再次设置旧地址，断开时需允许显式清理。 */
-        return app_spp_clean_filter_remote_addr(spp_hdl);
+        return app_spp_clean_filter_remote_addr(handles[ch]);
     }
 
     /* 只有业务任务验过地址后才绑定。SDK 立即复制地址，不持有 remote。 */
     memcpy(remote, addr, sizeof(remote));
-    return app_spp_set_filter_remote_addr(spp_hdl, remote);
+    return app_spp_set_filter_remote_addr(handles[ch], remote);
 }
 
-int cp_spp_connect(const unsigned char *addr)
+int cp_spp_connect(unsigned char ch, const unsigned char *addr, unsigned char mode)
 {
     u8 remote[6];
     u8 uuid[sizeof(cp_phone_uuid)];
 
-    if (!spp_hdl || !addr) {
+    if (ch >= CP_CHANNELS || !handles[ch] || !addr) {
         return -1;
     }
 
-    /* 主动查询手机提供的 FE 服务，本地对外公布的 FF 服务不能用于此处。
-     * SDK 在本次调用中复制 UUID，寻呼地址由命令队列复制。返回 0 也可能
+    /* 旧板 iAP2 的本地 FF 对应手机 FE，CarLife 两侧则使用同一个 UUID。
+     * 旧板 Android Auto 分支只填充临时数组，没有调用 RFCOMM_IF_connect。
+     * 在协议栈入口再限制一次，防止将来新增模式时误发主动查询。 */
+    const unsigned char *service = cp_report_uuid(mode, ch);
+    if (!service) {
+        return -1;
+    }
+    if (mode == CP_MODE_CARPLAY) {
+        memcpy(uuid, cp_phone_uuid, sizeof(uuid));
+    } else if (mode == CP_MODE_CARLIFE || mode == CP_MODE_HICAR) {
+        /* HiCar 本地与远端 UUID 相同。通道和 UUID 由同一个 ch 选择。 */
+        memcpy(uuid, service, sizeof(uuid));
+    } else {
+        return -1;
+    }
+    /* SDK 在本次调用中复制 UUID，寻呼地址由命令队列复制。返回 0 也可能
      * 是内部命令提交失败，必须等待建链事件，由业务任务控制重试和超时。 */
     memcpy(remote, addr, sizeof(remote));
-    memcpy(uuid, cp_phone_uuid, sizeof(uuid));
-    return user_rfcomm_uuid_connect(remote, uuid, sizeof(uuid), CP_LOCAL_ID) ? -1 : 0;
+    return user_rfcomm_uuid_connect(remote, uuid, sizeof(uuid), cp_local_id(ch)) ? 1 : 0;
 }
 
-int cp_spp_send(const unsigned char *addr, const unsigned char *data, unsigned short len)
+int cp_spp_send(unsigned char ch, const unsigned char *addr, const unsigned char *data, unsigned short len)
 {
     const u8 *bound;
     u32 result;
 
-    if (!spp_hdl || !addr || !data || !len) {
+    if (ch >= CP_CHANNELS || !handles[ch] || !addr || !data || !len) {
         return -1;
     }
     /* 断链回调可能已到协议栈，业务任务尚未消费。拒绝对已失效的绑定或
      * 另一部手机发送，防止旧会话残留数据进入新连接。 */
-    bound = app_spp_get_hdl_remote_addr(spp_hdl);
+    bound = app_spp_get_hdl_remote_addr(handles[ch]);
     if (!bound || memcmp(bound, addr, 6) != 0) {
         return -1;
     }
@@ -179,7 +205,9 @@ int cp_spp_send(const unsigned char *addr, const unsigned char *data, unsigned s
     /* 直接使用 BR67 按地址发送的扩展通道命令，避免在本版 app_spp_data_send
      * 的扩展通道分支重复释放管理锁。SDK 的参数类型没有 const，但入队时
      * 会复制地址及载荷。返回成功只代表已入队，不能把同一分片再次排队。 */
-    result = bt_cmd_prepare_for_addr((u8 *)addr, USER_CTRL_SPP_SEND_DATA_ID_A,
+    result = bt_cmd_prepare_for_addr((u8 *)addr,
+                                     ch == CP_CH_A ? USER_CTRL_SPP_SEND_DATA_ID_A :
+                                                     USER_CTRL_SPP_SEND_DATA_ID_B,
                                      len, (u8 *)data);
     switch (result) {
     case CMD_PREPARE_ERR_CODE_OK:
@@ -195,18 +223,18 @@ int cp_spp_send(const unsigned char *addr, const unsigned char *data, unsigned s
     }
 }
 
-void cp_spp_disconnect(const unsigned char *addr)
+void cp_spp_disconnect(unsigned char ch, const unsigned char *addr)
 {
     const u8 *bound;
-    u8 local_id = CP_LOCAL_ID;
+    u8 local_id = cp_local_id(ch);
 
-    if (!spp_hdl || !addr) {
+    if (ch >= CP_CHANNELS || !handles[ch] || !addr) {
         return;
     }
-    bound = app_spp_get_hdl_remote_addr(spp_hdl);
+    bound = app_spp_get_hdl_remote_addr(handles[ch]);
     if (bound && memcmp(bound, addr, 6) == 0) {
         /* 对当前手机，SDK 在提交断开命令的同时会清除地址过滤。 */
-        app_spp_disconnect(spp_hdl);
+        app_spp_disconnect(handles[ch]);
     } else {
         /* 拒绝未获业务层接纳的连接时，不能借用或更改已绑定手机的地址。
          * BR67 扩展通道的断开参数只有 1 字节本地通道号。 */

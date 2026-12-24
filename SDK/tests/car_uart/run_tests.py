@@ -39,7 +39,8 @@ def run_host(folder, cc):
     # 第三组单独验证 SPP 适配层，使用 SDK 头文件替身检查实际传给库的参数。
     groups = [
         ("UART", ["-DTCFG_CARPLAY_ENABLE=0", *sources, TESTS / "test_frame.c", TESTS / "test_cmd.c"]),
-        ("CarPlay", ["-DCARPLAY_HOST_TEST", *sources, CAR / "carplay.c", CAR / "carplay_sdp.c",
+        ("CarPlay/Android Auto/CarLife/HiCar", ["-DCARPLAY_HOST_TEST", *sources, CAR / "carplay.c", CAR / "carplay_sdp.c",
+                     "-I", TESTS, CAR / "car_ble.c",
                      TESTS / "test_carplay.c"]),
         ("SPP", ["-DCARPLAY_HOST_TEST", "-I", TESTS / "spp_stub", CAR / "carplay_spp.c",
                  CAR / "carplay_sdp.c", TESTS / "test_spp.c"]),
@@ -67,19 +68,105 @@ def check_linked_carplay(compiler_bin, elf):
         if match:
             symbols[match[3]] = int(match[1], 16)
     required = ("car_bt_stack_msg", "car_bt_hci_msg", "car_uart_task", "cp_post",
-                "cp_sdp_filter", "cp_sdp_record", "cp_sdp_record_item",
+                "cp_sdp_filter", "cp_sdp_record", "cp_sdp_record_item", "a2dp_sdp_record_item",
+                "android_auto_uuid", "carlife_uuid", "hicar_fe35_uuid", "hicar_fe36_uuid",
+                "cp_sdp_record_b", "cp_sdp_record_item_b", "le_event", "read_gap", "gap_db",
                 "sdp_record_item_begin", "sdp_record_item_end", "add_data_2_eir",
                 "user_sdp_uuid_connect_result", "spp_receive", "spp_state", "spp_wakeup")
     for name in required:
         if name not in symbols:
             raise SystemExit(f"最终 ELF 缺少有效实现或登记项 {name}")
 
+    # 只读统计当前板下载模板拼接的常驻段，避免把含调试信息的 ELF 文件大小
+    # 当成 Flash 占用。压缩段、资源和保留区还需在最终生成烧录包时核对。
+    sections = subprocess.check_output([compiler_bin / "llvm-objdump.exe", "-h", elf], text=True)
+    sizes = {name: int(n, 16) for name, n in re.findall(r"^\s*\d+\s+(\.\S+)\s+([\da-fA-F]+)", sections, re.M)}
+    fixed = sum(sizes.get(name, 0) for name in (".text", ".data", ".data_code",
+                                               ".ps_ram_data_code", ".icache0_ram_data_code"))
+    print(f"BR67 常驻段合计 {fixed} 字节，未计压缩包、资源与保留区。")
+
     # 目标为 32 位。每条记录占位指针、句柄、SDP 指针各 4 字节，必须按条目对齐。
-    begin, item, end = (symbols[name] for name in
-                        ("sdp_record_item_begin", "cp_sdp_record_item", "sdp_record_item_end"))
-    if not (begin <= item and item + 12 <= end and (item - begin) % 12 == 0):
-        raise SystemExit("苹果服务登记项未落在协议栈遍历的 SDP 记录段内。")
-    print(f"PASS: CarPlay callbacks, SDP item {item:#x} in [{begin:#x}, {end:#x})")
+    # HiCar 双通道必须具有两个独立登记项，CarLife 则依赖 A2DP 建链事件。
+    # 三个条目均应保留在最终 ELF 中，且不能别名到同一位置。
+    begin, end = symbols["sdp_record_item_begin"], symbols["sdp_record_item_end"]
+    records = ("cp_sdp_record_item", "cp_sdp_record_item_b", "a2dp_sdp_record_item")
+    if len({symbols[name] for name in records}) != len(records):
+        raise SystemExit("A2DP、FE35、FE36 的 SDP 登记项地址重复。")
+    for name in records:
+        item = symbols[name]
+        if not (begin <= item and item + 12 <= end and (item - begin) % 12 == 0):
+            raise SystemExit(f"{name} 未落在协议栈遍历的 SDP 记录段内。")
+    # BR67 的只读记录位于 Flash 代码段。新版必须保留一份可写的 SDP 模板，
+    # 否则主控切换模式时无法在原句柄中替换两处 UUID。
+    if not re.search(rb"^[0-9a-fA-F]+\s+[Dd]\s+cp_sdp_record\r?$", raw, re.M):
+        raise SystemExit("投屏 SDP 记录未链接到可写数据段。")
+    print(f"PASS: CarPlay/AA/CarLife/HiCar UUIDs, writable SDP A, A2DP and SPP A/B items in [{begin:#x}, {end:#x})")
+
+
+def read_object_ir(work, compiler_bin, source):
+    """读取本次 BR67 构建的 LTO 目标文件，避免只验证某个头文件的原始值。"""
+    obj = work / "objs" / (source + ".o")
+    return subprocess.check_output(
+        [compiler_bin / "clang.exe", "-target", "pi32v2", "-mcpu=r3v2",
+         "-S", "-emit-llvm", "-x", "ir", obj, "-o", "-"]
+    ).decode("utf-8", errors="replace")
+
+
+def check_car_clock(work, compiler_bin):
+    """自制板使用 XOSCI 单脚 24 MHz 晶振，检查启动、系统 PLL 和蓝牙三处选择。"""
+    config = (work / "cpu/br67/tools/isd_config.ini").read_text(encoding="utf-8")
+    if not re.search(r"^\s*XOSC_PIN_MODE\s*=\s*1\s*;", config, re.M):
+        raise SystemExit("启动配置缺少 XOSC_PIN_MODE=1，请核对 JLStudio 的外部单脚晶振设置。")
+    # 片内时钟版本也定义了 24000000。必须同时核对 PLL 选择值、驱动及
+    # 蓝牙控制器最终编译的常量。低功耗用的独立 LRC 不属于这项检查。
+    setup = read_object_ir(work, compiler_bin, "cpu/br67/setup.c")
+    driver = read_object_ir(work, compiler_bin, "apps/soundbox/log_config/lib_driver_config.c")
+    bt = read_object_ir(work, compiler_bin, "apps/soundbox/log_config/lib_btctrler_config.c")
+    for ir, symbol, value in ((setup, "efuse_Frequency_offset_tracking", 0),
+                              (driver, "user_xosc_pin_mode", 1),
+                              (driver, "clock_sys_src_use_lrc_hw", 0),
+                              (bt, "const_bt_lc80_mode", 0)):
+        if not re.search(rf"^@{symbol} = .*?(?:global|constant) i(?:8|32) {value}\b", ir, re.M):
+            raise SystemExit(f"外部晶振配置不符，预期 {symbol}={value}")
+    if not re.search(r"@clk_early_init\(i8 zeroext 1, i32 24000000,", setup):
+        raise SystemExit("系统启动代码没有使用 24 MHz 外部晶振参数。")
+    print("PASS: BR67 XOSCI 24 MHz, XOSC_PIN_MODE=1, SYSPLL/BTPLL OSC, LC80=0")
+
+
+def check_ble_config(work, compiler_bin):
+    """只检查编译进目标文件的值，防止界面配置覆盖车机所需的广播角色。"""
+    for source, flags in (
+        ("apps/common/config/bt_profile_config.c", {"config_stack_modules": 5}),
+        ("apps/soundbox/log_config/lib_btctrler_config.c", {"config_btctler_le_roles": 6, "config_btctler_modules": 3}),
+        ("apps/soundbox/log_config/lib_btstack_config.c",
+         {"config_le_hci_connection_num": 1, "config_le_gatt_server_num": 1}),
+    ):
+        ir = read_object_ir(work, compiler_bin, source)
+        for symbol, value in flags.items():
+            if not re.search(rf"^@{symbol} = .*?(?:global|constant) i32 {value}\b", ir, re.M):
+                raise SystemExit(f"BLE 配置不符，预期 {symbol}={value}")
+    print("PASS: BR67 CLASSIC + LE, ADV_IND, one LE connection and GATT server")
+
+
+def check_debug_uart(work, compiler_bin):
+    """分别检查 UBOOT 的下载配置和实际参与链接的 UART0 初始化参数。"""
+    config = (work / "cpu/br67/tools/isd_config.ini").read_text(encoding="utf-8")
+    for key, expected in (("UTTX", "USBDP"), ("UTBD", "1000000")):
+        if not re.search(rf"^\s*{key}\s*=\s*{expected}\s*;", config, re.M):
+            raise SystemExit(f"UBOOT 日志配置不符，应为 {key}={expected}")
+
+    # BR67 使用 -flto，目标文件保留了传入 uart_init 的常量结构体。
+    # 直接核对编译后的值，能发现 sdk_config.h 被后续头文件覆盖的问题。
+    # gpio.h 与 gpio_hw.h 中 GPIOUSB_INDEX=14，每组 16 脚，DP 为第 0 脚。
+    ir = read_object_ir(work, compiler_bin, "apps/common/debug/debug_uart_config.c")
+    settings = re.search(r"@debug_uart_init\.debug_uart_config\s*=.*?%struct\.uart_config"
+                         r"\s*\{\s*i32 (\d+), i16 (-?\d+), i16 (-?\d+),", ir)
+    if not settings or not re.search(r"@uart_init\(i32 0,.*@debug_uart_init\.debug_uart_config", ir):
+        raise SystemExit("未找到 UART0 的初始化参数，请检查调试开关或当前工具链输出。")
+    baud, tx, rx = map(int, settings.groups())
+    if (baud, tx, rx) != (1000000, 14 * 16, -1):
+        raise SystemExit(f"UART0 实际配置不符，波特率 {baud}，TX {tx}，RX {rx}")
+    print(f"PASS: UBOOT USBDP and UART0 DP (TX={tx}, RX={rx}), {baud} baud")
 
 
 def run_br67(folder):
@@ -122,10 +209,10 @@ def run_br67(folder):
         if f"/car/{source.name}.o" not in objects:
             raise SystemExit(f"链接输入中缺少 {source.name}")
     check_linked_carplay(compiler_bin, tools / "sdk.elf")
-    config = (tools / "isd_config.ini").read_text(encoding="utf-8")
-    if not re.search(r"^\s*UTTX\s*=\s*PB03\s*;", config, re.M):
-        raise SystemExit("检查 UTTX，当前车机板要求启动日志使用 PB03。")
-    print(f"PASS: BR67, {len(objects.split())} objects, UTTX=PB03, no download")
+    check_ble_config(work, compiler_bin)
+    check_debug_uart(work, compiler_bin)
+    check_car_clock(work, compiler_bin)
+    print(f"PASS: BR67, {len(objects.split())} objects, no download")
 
 
 def main():

@@ -449,6 +449,16 @@ void setup_arch()
     log_i("         setup_arch            ");
     log_i("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n");
 
+#if TCFG_CAR_UART_ENABLE && CONFIG_DEBUG_ENABLE
+    /* 自制 AC2006C 板的 24 MHz 晶振接 XOSCI，另一端接地。这里打印
+     * 初始化时选择的 PLL 路径和控制器配置，便于区分新旧固件。正常应为
+     * pll_mode=0、lc80=0、xosc_pin=1。osc_hz 为配置值，不代表实测频率。
+     * 低功耗时钟 OSC_TYPE_LRC 与蓝牙参考时钟独立，不要据此误改低功耗配置。 */
+    printf("[CAR] clock pll_mode=%u lc80=%d xosc_pin=%d osc_hz=%u\n",
+           (unsigned)get_cfg_Frequency_offset_tracking(), const_bt_lc80_mode,
+           user_xosc_pin_mode, (unsigned)TCFG_CLOCK_OSC_HZ);
+#endif
+
 #if CONFIG_FLASH_DTR_EN
     /* sfc_dtr_enable(2); */
     /* clk_set_api("sfc", 64000000); */

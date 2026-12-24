@@ -51,7 +51,8 @@ extern service_record_item_t  sdp_record_item_end[];
 const int config_stack_modules = BT_BTSTACK_LE;
 #else /* TCFG_BLE_AUDIO_TEST_EN */
 
-#if ((THIRD_PARTY_PROTOCOLS_SEL && TCFG_USER_BLE_ENABLE) || (TCFG_LE_AUDIO_APP_CONFIG))
+/* 车机经 ble_op_* 投递广播命令。BR67 的 LE_ADV 精简栈不处理该命令队列。 */
+#if TCFG_CARPLAY_ENABLE || (THIRD_PARTY_PROTOCOLS_SEL && TCFG_USER_BLE_ENABLE) || (TCFG_LE_AUDIO_APP_CONFIG)
 const int config_stack_modules = (BT_BTSTACK_CLASSIC | BT_BTSTACK_LE);
 #elif (TCFG_USER_BLE_ENABLE)
 const int config_stack_modules = (BT_BTSTACK_CLASSIC | BT_BTSTACK_LE_ADV);

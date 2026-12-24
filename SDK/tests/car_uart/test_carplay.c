@@ -1,6 +1,6 @@
 /*
- * 第二阶段离线验收。主控只通过 car_app_receive 发送串口帧，手机事件只经过
- * cp_post 和 cp_poll。链接产品的帧解析、命令分发、CarPlay 状态机及 SDP 表。
+ * 单通道投屏与 HiCar 双通道离线验收。主控只通过 car_app_receive 发送串口帧，手机事件只经过
+ * cp_post 和 cp_poll。链接产品的帧解析、命令分发、投屏状态机及 SDP 表。
  * 下面替换 UART、VM、时钟和蓝牙适配层，测试不打开串口，也不操作真实手机。
  */
 #include "car_app.h"
@@ -8,6 +8,7 @@
 #include "car_frame.h"
 #include "car_uart.h"
 #include "carplay.h"
+#include "ble_stub.h"
 #include "carplay_port.h"
 #include "carplay_spp.h"
 #include <assert.h>
@@ -24,6 +25,15 @@ static const unsigned char local_uuid[16] = {
 static const unsigned char service_uuid[16] = {
     0xec, 0x88, 0x43, 0x48, 0xcd, 0x41, 0x40, 0xa2,
     0x97, 0x27, 0x57, 0x5d, 0x50, 0xbf, 0x1f, 0xd3
+};
+/* 两种安卓服务的 SDP、EIR 和主控 C0 均应直接使用量产代码中的正序 UUID。 */
+static const unsigned char aa_uuid[16] = {
+    0x4d, 0xe1, 0x7a, 0x00, 0x52, 0xcb, 0x11, 0xe6,
+    0xbd, 0xf4, 0x08, 0x00, 0x20, 0x0c, 0x9a, 0x66
+};
+static const unsigned char carlife_uuid[16] = {
+    0xa4, 0x5b, 0xc7, 0xe5, 0xbb, 0x50, 0x49, 0x49,
+    0x9d, 0xe1, 0xf7, 0x82, 0x99, 0xcf, 0x6d, 0x78
 };
 static const unsigned char phone[6] = {0x21, 0, 0x43, 0x65, 0x87, 0xa9};
 static unsigned char company = 2;
@@ -87,6 +97,11 @@ int cp_port_init(void) { return 0; }
 void cp_lock(void) { assert(!locked); locked = 1; }
 void cp_unlock(void) { assert(locked); locked = 0; }
 void cp_notify(void) { car_uart_wake(); }
+/* 诊断输出必须在释放事件锁后进行，不走模拟的业务串口。 */
+void cp_trace(unsigned char mode, const char *event)
+{
+    assert(!locked && mode >= 1 && mode <= 4 && event && *event);
+}
 unsigned int cp_now(void) { return now_ms; }
 int cp_soft_reset(void) { return 0; }
 int cp_load(struct cp_settings *settings)
@@ -153,31 +168,68 @@ static unsigned char accepted[2 * CAR_FRAME_MAX_PAYLOAD];
 static unsigned int accepted_len, busy_count;
 static int busy_after_first;
 
-int cp_spp_start(void) { assert(!locked); started = 1; return 0; }
-void cp_spp_stop(void) { assert(!locked); started = bound = 0; }
-int cp_spp_bind(const unsigned char *addr)
+/* A/B 两个测试句柄共用手机地址，分别保存绑定状态和实际发出的字节。
+ * 故意让 B 初始化失败一次，以确认只有 A 时不会发布不完整的 HiCar 服务。 */
+static unsigned char accepted_b[2 * CAR_FRAME_MAX_PAYLOAD];
+static unsigned int accepted_b_len, hicar_queries[2];
+static int bound_b, fail_b;
+int cp_spp_start(unsigned char ch)
 {
-    assert(!locked && started);
+    assert(!locked && ch == started && ch < 2);
+    if (ch == 1 && fail_b) {
+        return -1;
+    }
+    started++;
+    return 0;
+}
+void cp_spp_stop(void) { assert(!locked); started = bound = bound_b = 0; }
+int cp_spp_bind(unsigned char ch, const unsigned char *addr)
+{
+    assert(!locked && ch < started);
     if (addr) {
         check_phone(addr);
     }
-    bound = (addr != NULL);
+    if (ch == 0) {
+        bound = (addr != NULL);
+    } else {
+        bound_b = (addr != NULL);
+    }
     return 0;
 }
-int cp_spp_connect(const unsigned char *addr)
+static unsigned int carlife_queries;
+static int sdp_busy;
+int cp_spp_connect(unsigned char ch, const unsigned char *addr, unsigned char mode)
 {
-    /* 这里验证状态机请求查询的时间、目标地址以及产品定义的手机端 UUID。
-     * 真正传入协议栈的参数和空中 SDP 结果需要在实板上继续核对。 */
-    assert(!locked && started && company == 2);
+    /* 模拟库繁忙时也累计尝试次数，从而发现立即重试导致的忙循环。
+     * 只允许对当前已发布的服务查询，实际传给 SDK 的参数另见 test_spp.c。 */
+    assert(!locked && ch < started && mode == cp_sdp_mode());
     check_phone(addr);
+    if (mode == CP_MODE_HICAR) {
+        hicar_queries[ch]++;
+        return sdp_busy;
+    }
+    assert(ch == 0 && !bound);
+    if (mode == CP_MODE_CARLIFE) {
+        assert(!memcmp(cp_report_uuid(mode, ch), carlife_uuid, 16));
+        carlife_queries++;
+        return sdp_busy ? -1 : 0;
+    }
+    assert(mode == CP_MODE_CARPLAY && company == 2);
     assert(!memcmp(cp_phone_uuid, local_uuid, 15) && cp_phone_uuid[15] == 0xfe);
     queries++;
     return 0;
 }
-int cp_spp_send(const unsigned char *addr, const unsigned char *data, unsigned short len)
+int cp_spp_send(unsigned char ch, const unsigned char *addr, const unsigned char *data, unsigned short len)
 {
-    assert(!locked && started && bound && data && len);
+    assert(!locked && ch < started && data && len && len <= 512);
     check_phone(addr);
+    if (ch == 1) {
+        assert(bound_b && accepted_b_len + len <= sizeof(accepted_b));
+        memcpy(accepted_b + accepted_b_len, data, len);
+        accepted_b_len += len;
+        return 0;
+    }
+    assert(bound);
     if (busy_after_first && accepted_len) {
         busy_count++;
         return 1;
@@ -187,7 +239,11 @@ int cp_spp_send(const unsigned char *addr, const unsigned char *data, unsigned s
     accepted_len += len;
     return 0;
 }
-void cp_spp_disconnect(const unsigned char *addr) { assert(!locked); check_phone(addr); }
+void cp_spp_disconnect(unsigned char ch, const unsigned char *addr)
+{
+    assert(!locked && ch < started);
+    check_phone(addr);
+}
 
 /* 所有入口都检查前一轮回包已经核对完毕，禁止把多余帧清空后继续测试。 */
 static void request(unsigned char cmd, const unsigned char *data, unsigned short len)
@@ -242,7 +298,7 @@ static void test_select_and_discovery(void)
     expect_ok();
     request(0x08, (unsigned char[]){1}, 1);
     assert(count == 0);
-    request(0x08, (unsigned char[]){2}, 1);
+    request(0x08, (unsigned char[]){5}, 1);
     expect(1, (unsigned char[]){2}, 1);
     request(0x08, (unsigned char[]){1}, 1);
     assert(count == 0); /* 不支持的模式不得改变已选的 CarPlay */
@@ -532,6 +588,465 @@ static void test_overflow(void)
     br_down();
 }
 
+/* 每次切换都从真实串口分发入口进入。模式与回复取自量产代码的字面值，
+ * 这样即使产品枚举被误改，测试也能发现主控选错服务。 */
+static void select_mode(unsigned char mode)
+{
+    request(0x08, &mode, 1);
+    expect_ok();
+}
+
+static void check_android_service(const unsigned char *uuid)
+{
+    unsigned char eir[39];
+    memset(eir, 0x55, sizeof(eir));
+    assert(scanning && started);
+    assert(add_data_2_eir(eir + 1) == 21);
+    assert(eir[0] == 0x55 && eir[22] == 0x55);
+    assert(!memcmp(eir + 1, (unsigned char[]){2, 0x0a, 3, 17, 6}, 5));
+    assert(!memcmp(eir + 6, uuid, 16));
+    /* 记录句柄、通道和两个嵌入字段同时检查，不能只切换广播中的 UUID。 */
+    assert(!memcmp(cp_sdp_record + 7, (unsigned char[]){0, 1, 0, 0x11}, 4));
+    assert(cp_sdp_record[53] == 0x0a && !memcmp(cp_sdp_record + 18, uuid, 16));
+    assert(!memcmp(cp_sdp_record + 64, uuid, 16));
+}
+
+static void check_android_stream(const unsigned char *uuid)
+{
+    /* 仅真实 SPP_UP 触发一次 C0。首字节刻意取 0x0A，避免误走双通道解包。 */
+    static const unsigned char sample[] = {0x0a, 0x00, 0xac, 0x69, 0xff};
+    event(CP_SPP_UP, phone, NULL, 0);
+    expect(0xc0, uuid, 16);
+    event(CP_SPP_UP, phone, NULL, 0);
+    assert(!count && bound);
+    accepted_len = 0;
+    request(0xc1, sample, sizeof(sample));
+    expect_ok();
+    assert(accepted_len == sizeof(sample) && !memcmp(accepted, sample, sizeof(sample)));
+    event(CP_SPP_WAKE, NULL, NULL, 0);
+    event(CP_SPP_DATA, phone, sample, sizeof(sample));
+    expect(0xc2, sample, sizeof(sample));
+}
+
+static void test_android_auto(void)
+{
+    unsigned int before = queries, previous = drops;
+    select_mode(2);
+    check_android_service(aa_uuid);
+    /* Android Auto 即便有上次保存的地址、回连标志和 A2DP，仍等手机入连。
+     * 先用苹果厂商值验证不会启动 FE 查询，再模拟实际安卓设备的厂商通知。 */
+    company = 2;
+    request(0x02, NULL, 0);
+    expect_ok();
+    br_up(1);
+    event(CP_A2DP_UP, phone, NULL, 0);
+    advance(1000);
+    advance(1500);
+    company = 3;
+    event(CP_COMPANY, phone, &company, 1);
+    check_android_stream(aa_uuid);
+    request(0x08, (unsigned char[]){2}, 1);
+    assert(!count && bound && drops == previous);
+    request(0x08, (unsigned char[]){5}, 1);
+    expect(1, (unsigned char[]){2}, 1);
+    event(CP_SPP_DOWN, phone, NULL, 0);
+    expect(0xcf, NULL, 0);
+    advance(65000);
+    assert(!carlife_queries && queries == before && drops == previous);
+    br_down();
+}
+
+static void test_carlife(void)
+{
+    static const unsigned char other[6] = {0x21, 0, 0x43, 0x65, 0x87, 0xaa};
+    select_mode(3);
+    check_android_service(carlife_uuid);
+    company = 1;
+    br_up(0);
+    event(CP_A2DP_UP, other, NULL, 0);
+    advance(3000);
+    assert(!carlife_queries); /* BR 建链或别的手机的 A2DP 均不能启动查询。 */
+    now_ms = UINT_MAX - 750u;
+    event(CP_A2DP_UP, phone, NULL, 0);
+    advance(1000);
+    event(CP_A2DP_UP, phone, NULL, 0);
+    request(0x08, (unsigned char[]){3}, 1);
+    advance(499);
+    assert(!carlife_queries);
+    sdp_busy = 1;
+    advance(1);
+    assert(carlife_queries == 1);
+    sdp_busy = 0;
+    advance(1499);
+    assert(carlife_queries == 1);
+    advance(1);
+    event(CP_SDP_MISS, NULL, NULL, 0);
+    assert(carlife_queries == 2 && !count);
+    /* 保持 1.5 秒的周期超过一分钟，验证不会套用苹果的 60 秒截止时间。 */
+    for (unsigned int n = 3; n <= 42; ++n) {
+        advance(1500);
+        assert(carlife_queries == n);
+    }
+    check_android_stream(carlife_uuid);
+    event(CP_A2DP_UP, phone, NULL, 0);
+    advance(3000);
+    assert(carlife_queries == 42);
+    event(CP_SPP_DOWN, phone, NULL, 0);
+    expect(0xcf, NULL, 0);
+    advance(1499);
+    assert(carlife_queries == 42 && cp_br_connected());
+    advance(1);
+    assert(carlife_queries == 43);
+    br_down();
+    event(CP_SDP_MISS, NULL, NULL, 0);
+    advance(3000);
+    assert(carlife_queries == 43);
+}
+
+static void test_switch_online(void)
+{
+    unsigned char eir[37];
+    unsigned int before = carlife_queries, previous = drops;
+    /* CarLife 也允许手机先发起连接。真实 HCI 尚未断开时连续切两次模式，
+     * 只请求一次断开，不提前广播，旧 C2 和新的 C1 均不得越过切换边界。 */
+    br_up(0);
+    check_android_stream(carlife_uuid);
+    busy_drop = 1;
+    select_mode(1);
+    assert(!scanning && !add_data_2_eir(eir) && drops == previous);
+    select_mode(2);
+    advance(10);
+    assert(!scanning && !add_data_2_eir(eir) && drops == previous + 1);
+    event(CP_SPP_DATA, phone, phone, 6);
+    accepted_len = 0;
+    request(0xc1, phone, 6);
+    expect_ok();
+    assert(!accepted_len);
+    event(CP_SPP_DOWN, phone, NULL, 0);
+    expect(0xcf, NULL, 0);
+    event(CP_SPP_UP, phone, NULL, 0);
+    assert(!count && !bound);
+    br_down();
+    check_android_service(aa_uuid);
+    advance(3000);
+    assert(carlife_queries == before);
+
+    /* 反向验证正在等待查询的 CarLife 切到苹果。HCI 断开后恢复 FF 服务，
+     * 读到的 EIR、主动连接和 C0 均应回到第二阶段的苹果行为。 */
+    select_mode(3);
+    br_up(0);
+    event(CP_A2DP_UP, phone, NULL, 0);
+    advance(1499);
+    select_mode(1);
+    advance(1500);
+    assert(carlife_queries == before && !add_data_2_eir(eir));
+    br_down();
+    assert(scanning && add_data_2_eir(eir) == 37 && !memcmp(eir + 5, service_uuid, 16));
+    assert(!memcmp(cp_sdp_record + 18, local_uuid, 16));
+    assert(!memcmp(cp_sdp_record + 64, local_uuid, 16));
+    test_reconnect(0xcd, 2);
+}
+
+static void test_queued_old_link(void)
+{
+    unsigned int previous = drops, before = carlife_queries;
+    /* 旧苹果事件已入队，但 UART 正在处理下一条 08，先切完 CarLife 才轮到
+     * 消费旧队列。即便同一地址和通道，也不能给海奇误报 06 01 或 CarLife C0。 */
+    cp_post(CP_BR_UP, phone, (unsigned char[]){0}, 1);
+    cp_post(CP_SPP_UP, phone, NULL, 0);
+    cp_post(CP_SPP_DATA, phone, phone, 6);
+    select_mode(3);
+    assert(!cp_br_connected() && !bound && drops == previous + 1);
+    event(CP_BR_DOWN, phone, NULL, 0);
+    check_android_service(carlife_uuid);
+
+    /* 真正的新连接能正常计时。03 关闭后同值 08 仍保持静默，必须发 02。
+     * 关闭阶段补到的 A2DP 与 SDP 失败都不能使旧查询复活。 */
+    br_up(0);
+    event(CP_A2DP_UP, phone, NULL, 0);
+    advance(1499);
+    request(0x03, NULL, 0);
+    expect_ok();
+    event(CP_A2DP_UP, phone, NULL, 0);
+    event(CP_SDP_MISS, NULL, NULL, 0);
+    br_down();
+    request(0x08, (unsigned char[]){3}, 1);
+    advance(3000);
+    assert(carlife_queries == before && !scanning && !cp_sdp_mode());
+    request(0x02, NULL, 0);
+    expect_ok();
+    check_android_service(carlife_uuid);
+    select_mode(1);
+}
+
+/* HiCar 的固定期望逐字节取自 AC695。服务顺序与实际建链顺序是两回事。 */
+static const unsigned char fe35[16] = {
+    0, 0, 0xfe, 0x35, 0, 0, 0x10, 0, 0x80, 0, 0, 0x80, 0x5f, 0x9b, 0x34, 0xfb
+};
+static const unsigned char fe36[16] = {
+    0, 0, 0xfe, 0x36, 0, 0, 0x10, 0, 0x80, 0, 0, 0x80, 0x5f, 0x9b, 0x34, 0xfb
+};
+
+static void check_hicar_service(void)
+{
+    unsigned char eir[39];
+    memset(eir, 0x55, sizeof(eir));
+    assert(scanning && started == 2 && cp_sdp_mode() == 4);
+    assert(add_data_2_eir(eir + 1) == 37 && eir[0] == 0x55 && eir[38] == 0x55);
+    assert(!memcmp(eir + 1, (unsigned char[]){2, 0x0a, 3, 33, 6}, 5));
+    assert(!memcmp(eir + 6, fe35, 16) && !memcmp(eir + 22, fe36, 16));
+    /* 两路 SDP 的句柄、local_id、服务类别和描述必须各自匹配。 */
+    for (unsigned int i = 0; i < 2; ++i) {
+        const unsigned char *record = i ? cp_sdp_record_b : cp_sdp_record;
+        const unsigned char *uuid = i ? fe36 : fe35;
+        assert(record[10] == 0x11 + i && record[53] == 0x0a + i);
+        assert(!memcmp(record + 18, uuid, 16) && !memcmp(record + 64, uuid, 16));
+    }
+}
+
+static void hicar_event(unsigned char ch, enum cp_event type, const unsigned char *data,
+                        unsigned short len)
+{
+    assert(!count);
+    cp_post_channel(ch, type, type == CP_SPP_WAKE ? NULL : phone, data, len);
+    assert(!count && !locked);
+    cp_poll();
+}
+
+static void hicar_up(unsigned char ch)
+{
+    unsigned char report[17];
+    report[0] = ch ? 0x0b : 0x0a;
+    memcpy(report + 1, ch ? fe36 : fe35, 16);
+    hicar_event(ch, CP_SPP_UP, NULL, 0);
+    expect(0x0a, report, sizeof(report));
+}
+
+static void test_hicar_control(void)
+{
+    unsigned char invalid[] = {0, 1};
+    unsigned char frame[16];
+    unsigned int before = pages, apple = queries, life = carlife_queries;
+    /* 空 FA、多字节、选择值错误都优先回格式错误。合法参数才检查模式和 BR。 */
+    request(0xfa, NULL, 0);
+    expect(1, (unsigned char[]){4}, 1);
+    request(0xfa, invalid, sizeof(invalid));
+    expect(1, (unsigned char[]){4}, 1);
+    request(0xfa, (unsigned char[]){0x0a}, 1);
+    expect(1, (unsigned char[]){4}, 1);
+    request(0xfa, (unsigned char[]){1}, 1);
+    expect(1, (unsigned char[]){6}, 1);
+
+    fail_b = 1;
+    request(0x08, (unsigned char[]){4}, 1);
+    expect(1, (unsigned char[]){2}, 1);
+    assert(!cp_sdp_mode() && !scanning && started == 1);
+    fail_b = 0;
+    select_mode(4);
+    check_hicar_service();
+    request(0x08, (unsigned char[]){4}, 1);
+    assert(!count);
+    request(0xfa, (unsigned char[]){0}, 1);
+    expect(1, (unsigned char[]){5}, 1);
+    /* 已保存有效地址时 02 仍不主动寻呼，D5 只寻呼 BR，不代发两路 SDP。 */
+    request(0x02, NULL, 0);
+    expect_ok();
+    assert(pages == before);
+    request(0xd5, NULL, 0);
+    expect_ok();
+    assert(pages == before + 1);
+    br_up(1);
+    event(CP_A2DP_UP, phone, NULL, 0);
+    advance(1500);
+    advance(6000);
+    advance(61000);
+    assert(!hicar_queries[0] && !hicar_queries[1] && queries == apple && carlife_queries == life);
+
+    /* 校验损坏的帧绝不能当作通道控制指令，格式正确后才发起一次真实请求。 */
+    unsigned short size = car_frame_pack(frame, sizeof(frame), 0xfa, invalid, 1);
+    frame[size - 1] ^= 1;
+    car_app_receive(frame, size);
+    cp_poll();
+    assert(!count && !hicar_queries[0]);
+    request(0xfa, (unsigned char[]){0}, 1);
+    expect_ok();
+    assert(hicar_queries[0] == 1 && !hicar_queries[1] && !bound);
+    event(CP_SDP_MISS, NULL, NULL, 0);
+    advance(10000);
+    assert(hicar_queries[0] == 1 && !hicar_queries[1]);
+
+    /* 海奇可以先建 FE36。SDK 忙时按量产包装函数回 OK，模块不会缓存该请求。
+     * 再次 FA 必须由海奇下发，之后即使先来了手机主动的 FE35 也应按句柄上报。 */
+    sdp_busy = 1;
+    request(0xfa, (unsigned char[]){1}, 1);
+    expect_ok();
+    sdp_busy = 0;
+    advance(5000);
+    assert(hicar_queries[1] == 1 && !bound && !bound_b);
+    request(0xfa, (unsigned char[]){1}, 1);
+    expect_ok();
+    hicar_up(1);
+    assert(!bound && bound_b && hicar_queries[1] == 2);
+    request(0xfa, (unsigned char[]){0}, 1);
+    expect_ok();
+    assert(hicar_queries[0] == 2 && bound_b && !bound);
+    hicar_up(0);
+    hicar_event(0, CP_SPP_UP, NULL, 0);
+    assert(!count && bound && bound_b);
+    unsigned int previous = drops;
+    request(0xcc, NULL, 0);
+    assert(!count && bound && bound_b && drops == previous && cp_br_connected());
+}
+
+static void test_hicar_streams(void)
+{
+    unsigned char frame[1526], sample[1648], part[1526];
+    for (unsigned int i = 0; i < sizeof(sample); ++i) {
+        sample[i] = (unsigned char)(i * 31 + i / 256);
+    }
+    /* 交错发送两个最大 0B，分别去掉首字节。A 占两片、B 先占一片。
+     * 只有对应通道的 WAKE 能释放它的分片，任一方向都不得跨通道补发。 */
+    accepted_len = accepted_b_len = 0;
+    frame[0] = 0x0a;
+    memcpy(frame + 1, sample, 1525);
+    request(0x0b, frame, sizeof(frame));
+    expect_ok();
+    frame[0] = 0x0b;
+    memcpy(frame + 1, sample + 1, 1525);
+    request(0x0b, frame, sizeof(frame));
+    expect_ok();
+    assert(accepted_len == 1024 && accepted_b_len == 512);
+    hicar_event(1, CP_SPP_WAKE, NULL, 0);
+    assert(accepted_len == 1024 && accepted_b_len == 1024);
+    hicar_event(0, CP_SPP_WAKE, NULL, 0);
+    assert(accepted_len == 1525 && accepted_b_len == 1024);
+    hicar_event(0, CP_SPP_WAKE, NULL, 0);
+    assert(accepted_b_len == 1525);
+    assert(!memcmp(accepted, sample, 1525) && !memcmp(accepted_b, sample + 1, 1525));
+    hicar_event(0, CP_SPP_WAKE, NULL, 0);
+    hicar_event(1, CP_SPP_WAKE, NULL, 0);
+    hicar_event(1, CP_SPP_WAKE, NULL, 0);
+    request(0x0b, (unsigned char[]){0x0a}, 1);
+    assert(!count);
+    request(0x0b, (unsigned char[]){0, 0x66}, 2);
+    expect_ok();
+    assert(accepted_len == 1525 && accepted_b_len == 1525);
+
+    /* 手机上行 1648 字节，检查两段前缀、复制边界和没有额外的 OK。 */
+    for (unsigned char ch = 0; ch < 2; ++ch) {
+        hicar_event(ch, CP_SPP_DATA, sample, sizeof(sample));
+        assert(count == 2);
+        part[0] = 0x0a + ch;
+        memcpy(part + 1, sample, 1525);
+        check(0, 0x0c, part, 1526);
+        memcpy(part + 1, sample + 1525, 123);
+        check(1, 0x0c, part, 124);
+        count = 0;
+    }
+    advance(10000);
+    assert(hicar_queries[0] == 2 && hicar_queries[1] == 2);
+}
+
+static void test_hicar_disconnect(void)
+{
+    /* 断开 FE36 后 FE35 仍在线，模拟两轮握手和旧版的 150/500/2000 ms
+     * 触发点。没有新 FA 就不能补连，FE36 的离线数据也不能发往 FE35。 */
+    hicar_event(1, CP_SPP_DOWN, NULL, 0);
+    expect(0xcf, NULL, 0);
+    assert(bound && !bound_b && cp_br_connected());
+    accepted_len = accepted_b_len = 0;
+    request(0x0b, (unsigned char[]){0x0b, 0x44}, 2);
+    expect_ok();
+    for (unsigned int i = 0; i < 2; ++i) {
+        request(0x0b, (unsigned char[]){0x0a, 0x66}, 2);
+        expect_ok();
+        hicar_event(0, CP_SPP_WAKE, NULL, 0);
+        hicar_event(0, CP_SPP_DATA, phone, 1);
+        expect(0x0c, (unsigned char[]){0x0a, 0x21}, 2);
+        advance(150);
+        advance(500);
+        advance(2000);
+    }
+    assert(accepted_len == 2 && accepted[0] == 0x66 && !accepted_b_len);
+    assert(hicar_queries[0] == 2 && hicar_queries[1] == 2);
+    /* 手机主动接入保留，随后只断 A。即使 B 先连过，A 也不自动回连。 */
+    hicar_up(1);
+    hicar_event(0, CP_SPP_DOWN, NULL, 0);
+    expect(0xcf, NULL, 0);
+    assert(bound_b && !bound);
+    advance(6000);
+    request(0x0b, (unsigned char[]){0x0b, 0x55}, 2);
+    expect_ok();
+    assert(accepted_b_len == 1 && accepted_b[0] == 0x55);
+    hicar_up(0);
+    /* HCI 断开先到，补两次 CF，再上报 06 00，迟到的 DOWN 均不重复上报。 */
+    event(CP_BR_DOWN, phone, NULL, 0);
+    assert(count == 3 && !bound && !bound_b);
+    check(0, 0xcf, NULL, 0);
+    check(1, 0xcf, NULL, 0);
+    check(2, 0x06, (unsigned char[]){0}, 1);
+    count = 0;
+    hicar_event(0, CP_SPP_DOWN, NULL, 0);
+    hicar_event(1, CP_SPP_DOWN, NULL, 0);
+    advance(60000);
+    assert(hicar_queries[0] == 2 && hicar_queries[1] == 2);
+
+    /* 切到苹果后 SDK 仍有 B 句柄，但它没有可用服务，禁止错报 C0。 */
+    select_mode(1);
+    hicar_event(1, CP_SPP_UP, NULL, 0);
+    assert(!count && !bound_b && !cp_report_uuid(1, 1));
+    assert(!memcmp(cp_sdp_record + 18, local_uuid, 16));
+    test_reconnect(0xcd, 2);
+}
+
+static void test_hicar_host_order(void)
+{
+    unsigned int previous = pages;
+    /* 海奇常用顺序。先 CD 恢复 BR，等 FA 00 后建 FE35，收到首包也不自动
+     * 查询 FE36。只有下一条 FA 01 能启动 B 的查询，原有 A 仍然可用。 */
+    select_mode(4);
+    request(0xcd, NULL, 0);
+    expect_ok();
+    assert(pages == previous + 1);
+    br_up(1);
+    advance(6000);
+    assert(hicar_queries[0] == 2 && hicar_queries[1] == 2);
+    request(0xfa, (unsigned char[]){0}, 1);
+    expect_ok();
+    assert(hicar_queries[0] == 3);
+    hicar_up(0);
+    hicar_event(0, CP_SPP_DATA, phone, 1);
+    expect(0x0c, (unsigned char[]){0x0a, 0x21}, 2);
+    advance(60000);
+    assert(hicar_queries[1] == 2);
+    request(0xfa, (unsigned char[]){1}, 1);
+    expect_ok();
+    assert(hicar_queries[1] == 3 && bound && !bound_b);
+    event(CP_SDP_MISS, NULL, NULL, 0);
+    advance(10000);
+    assert(hicar_queries[1] == 3 && bound);
+    request(0xfa, (unsigned char[]){1}, 1);
+    expect_ok();
+    hicar_up(1);
+    assert(hicar_queries[1] == 4 && bound && bound_b);
+
+    /* 在两路仍在线时切走。到达旧 HCI 断开事件之前禁止发布新服务，
+     * 拒绝旧 FA，不允许数据或发送完成通知透到下一条会话。 */
+    select_mode(1);
+    assert(!cp_sdp_mode() && !scanning);
+    request(0xfa, (unsigned char[]){0}, 1);
+    expect(1, (unsigned char[]){6}, 1);
+    hicar_event(1, CP_SPP_DATA, phone, 6);
+    hicar_event(0, CP_SPP_WAKE, NULL, 0);
+    hicar_event(0, CP_SPP_DOWN, NULL, 0);
+    expect(0xcf, NULL, 0);
+    hicar_event(1, CP_SPP_DOWN, NULL, 0);
+    expect(0xcf, NULL, 0);
+    br_down();
+    assert(cp_sdp_mode() == 1 && scanning && !bound && !bound_b);
+    assert(hicar_queries[0] == 3 && hicar_queries[1] == 4);
+}
+
 static void test_shutdown(void)
 {
     unsigned char eir[37];
@@ -566,6 +1081,260 @@ static void test_shutdown(void)
     assert(!count && !locked);
 }
 
+static void test_android_before_ready(void)
+{
+    /* 退出后重新进蓝牙模式，模拟主控在栈前连发 08 02、08 03。
+     * 只允许发布最后一个选择，并验证上电首选安卓也能创建 SPP 句柄。 */
+    select_mode(2);
+    select_mode(3);
+    assert(!started && !cp_sdp_mode());
+    event(CP_READY, NULL, NULL, 0);
+    check_android_service(carlife_uuid);
+    assert(cp_stop_pending());
+    cp_poll();
+    assert(!started && !cp_sdp_mode());
+    select_mode(2);
+    event(CP_READY, NULL, NULL, 0);
+    check_android_service(aa_uuid);
+    assert(cp_stop_pending());
+    cp_poll();
+    assert(!started && !cp_sdp_mode() && !count && !locked);
+}
+
+
+/* 下层模拟器保留 SDK 收到的指针，不预先复制数据。这样能识别 live 被
+ * 提前复用的问题。phase 逐步断言公开地址、参数、两段载荷和使能顺序。 */
+static test_hci_cb ble_callback;
+static test_read_cb gap_read;
+static const unsigned char original_mac[] = {9, 8, 7, 6, 5, 4};
+static unsigned char ble_mac[6], *adv_ptr, *rsp_ptr;
+static int phase, adv_len, rsp_len, busy_param, busy_off, queue_busy, fail_addr;
+static unsigned int starts, stops, le_drops;
+void le_device_db_init(void) {}
+void hci_event_callback_set(test_hci_cb handler) { ble_callback = handler; }
+void att_server_init(const unsigned char *db, test_read_cb read, void *write)
+{
+    assert(db && read && !write);
+    gap_read = read;
+}
+int le_controller_get_mac(void *addr)
+{
+    memcpy(addr, ble_mac, 6);
+    return 0;
+}
+int le_controller_set_mac(void *addr)
+{
+    assert(!locked && phase == 0 && !queue_busy);
+    if (!fail_addr) {
+        memcpy(ble_mac, addr, 6);
+    }
+    return 0; /* 模拟设置接口成功但控制器未换地址，要求读回验证。 */
+}
+int ble_cmd_handler_is_idle(void) { return !queue_busy; }
+int ble_op_set_own_address_type(int type)
+{
+    assert(!locked && !phase && type == 0);
+    phase = 1;
+    return 0;
+}
+int ble_op_set_adv_param(int interval, int type, int channels)
+{
+    assert(phase == 1 && interval == 160 && type == 0 && channels == 7);
+    if (busy_param) {
+        return BLE_CMD_RET_BUSY;
+    }
+    phase = 2;
+    return 0;
+}
+int ble_op_set_adv_data(int len, unsigned char *bytes)
+{
+    assert(phase == 2 && len > 0 && len <= 31);
+    adv_ptr = bytes;
+    adv_len = len;
+    phase = 3;
+    return 0;
+}
+int ble_op_set_rsp_data(int len, unsigned char *bytes)
+{
+    assert(phase == 3 && len >= 0 && len <= 31);
+    rsp_ptr = bytes;
+    rsp_len = len;
+    phase = 4;
+    return 0;
+}
+int ble_op_adv_enable(int enabled)
+{
+    if (enabled) {
+        assert(phase == 4);
+        phase = 5;
+        ++starts;
+    } else {
+        if (busy_off) {
+            return BLE_CMD_RET_BUSY;
+        }
+        phase = 0;
+        ++stops;
+    }
+    return 0;
+}
+int ble_op_disconnect(unsigned short handle)
+{
+    assert(handle == 0);
+    ++le_drops;
+    return 0;
+}
+
+static void test_ble_discovery(void)
+{
+    /* 这些是测试字节，只校验透传，不代表能让手机弹窗的真实 Nearby 包。 */
+    unsigned char adv[] = {0, 2, 1, 6, 4, 0x16, 1, 0, 2};
+    unsigned char rsp[] = {1, 4, 9, 'C', 'A', 'R'};
+    unsigned char full[33] = {0, 30, 0x16};
+    unsigned char name[4], burst[128];
+    unsigned char connect[] = {0x3e, 4, 10, 0, 0, 0};
+    unsigned char down[] = {5, 4, 0, 0, 0, 0x13};
+    unsigned int before = hicar_queries[0] + hicar_queries[1];
+    memcpy(ble_mac, original_mac, 6);
+    /* 先验证第二路服务分配失败，绝不能在回退普通蓝牙时误发发现包。 */
+    select_mode(4);
+    request(0xaf, adv, sizeof(adv));
+    expect_ok();
+    request(0xb5, NULL, 0);
+    expect_ok();
+    fail_b = 1;
+    event(CP_READY, NULL, NULL, 0);
+    assert(!phase && !starts && !cp_sdp_mode());
+    fail_b = 0;
+    assert(cp_stop_pending());
+    cp_poll();
+    assert(!started && !cp_stop_pending());
+    select_mode(4);
+    request(0xb6, NULL, 0);
+    expect_ok();
+    request(0xaf, adv, sizeof(adv));
+    expect_ok();
+    request(0xaf, rsp, sizeof(rsp));
+    expect_ok();
+    request(0xb5, NULL, 0);
+    expect_ok();
+    /* 先于 CP_READY 的广播命令不得丢失。后续 AF 不能修改 B5 的快照。 */
+    request(0xaf, full, 32);
+    expect_ok();
+    assert(!phase && !starts);
+    ble_profile_init();
+    assert(ble_callback && gap_read(0, 3, 0, NULL, 0) == 8);
+    assert(gap_read(0, 3, 1, name, 2) == 2 && !memcmp(name, "AR", 2));
+    busy_param = 1;
+    event(CP_READY, NULL, NULL, 0);
+    assert(phase == 1 && !starts && !memcmp(ble_mac, car_device_mac(), 6));
+    busy_param = 0;
+    advance(10);
+    assert(phase == 5 && starts == 1);
+    assert(adv_len == 8 && !memcmp(adv_ptr, adv + 1, 8));
+    assert(rsp_len == 5 && !memcmp(rsp_ptr, rsp + 1, 5));
+    request(0xb7, NULL, 0);
+    expect(0xb8, (unsigned char[]){0}, 1);
+
+    /* 同一轮 DMA 收到四帧。即使停止入队失败一次，旧指针也必须保持
+     * 有效。AF 01 只有类型字节时，下一轮不得沿用旧扫描响应。 */
+    unsigned short n = car_frame_pack(burst, sizeof(burst), 0xb6, NULL, 0);
+    n += car_frame_pack(burst + n, sizeof(burst) - n, 0xaf, full, 32);
+    n += car_frame_pack(burst + n, sizeof(burst) - n, 0xaf, rsp, 1);
+    n += car_frame_pack(burst + n, sizeof(burst) - n, 0xb5, NULL, 0);
+    busy_off = 1;
+    car_app_receive(burst, n);
+    assert(count == 4);
+    for (unsigned int i = 0; i < count; i++) {
+        check(i, 0, NULL, 0);
+    }
+    count = 0;
+    advance(10);
+    assert(!stops && starts == 1);
+    busy_off = 0;
+    queue_busy = 1;
+    advance(10);
+    advance(30);
+    assert(stops == 1 && starts == 1 && !memcmp(adv_ptr, adv + 1, 8));
+    assert(!memcmp(rsp_ptr, rsp + 1, 5));
+    queue_busy = 0;
+    advance(10);
+    assert(!phase && starts == 1); /* 出队后仍需等停播保护时间 */
+    advance(20);
+    assert(starts == 2 && phase == 5 && adv_len == 31 && !rsp_len);
+    assert(!memcmp(adv_ptr, full + 1, 31));
+
+    /* 非法类型、超长、空 AF 三者都不应破坏上次有效数据。 */
+    request(0xaf, (unsigned char[]){2, 1}, 2);
+    expect(1, (unsigned char[]){5}, 1);
+    request(0xaf, full, 33);
+    expect(1, (unsigned char[]){5}, 1);
+    request(0xaf, NULL, 0);
+    expect(1, (unsigned char[]){5}, 1);
+    assert(!memcmp(adv_ptr, full + 1, 31) && starts == 2);
+
+    /* 连接句柄可以为零。B6 断开已有 LE 链路且不重开，B8 不带额外 ACK。 */
+    phase = 0;
+    ble_callback(4, 0, connect, sizeof(connect));
+    request(0xb7, NULL, 0);
+    expect(0xb8, (unsigned char[]){1}, 1);
+    request(0xb5, NULL, 0);
+    expect_ok();
+    assert(!le_drops && starts == 2);
+    request(0xb6, NULL, 0);
+    expect_ok();
+    advance(10);
+    assert(le_drops == 1);
+    ble_callback(4, 0, down, sizeof(down));
+    advance(30);
+    request(0xb7, NULL, 0);
+    expect(0xb8, (unsigned char[]){0}, 1);
+    assert(!phase && starts == 2);
+    request(0xb5, NULL, 0);
+    expect_ok();
+    assert(starts == 3 && adv_len == 31 && !memcmp(adv_ptr, full + 1, 31));
+    select_mode(1);
+    fail_addr = 1;
+    advance(20);
+    assert(!phase && !memcmp(ble_mac, car_device_mac(), 6));
+    fail_addr = 0;
+    advance(100);
+    assert(!phase && stops == 2 && !memcmp(ble_mac, original_mac, 6));
+
+    /* 旧会话发现包不得跨模式复用。读回地址不符时阻止开播，修复后 B5 可重试。 */
+    select_mode(4);
+    request(0xb5, NULL, 0);
+    expect_ok();
+    assert(!phase);
+    request(0xaf, adv, sizeof(adv));
+    expect_ok();
+    fail_addr = 1;
+    request(0xb5, NULL, 0);
+    expect_ok();
+    assert(!phase && starts == 3);
+    fail_addr = 0;
+    request(0xb5, NULL, 0);
+    expect_ok();
+    assert(starts == 4 && phase == 5);
+    /* 未收到 AF 01 时生成默认扫描响应，切模式后不能继承上一次的空响应。 */
+    assert(rsp_len == 10 && rsp_ptr[0] == 9 && rsp_ptr[1] == 9);
+    assert(!memcmp(rsp_ptr + 2, "CAR(BLE)", 8));
+    /* 模拟桌面重新进入 HiCar 时快速关开经典蓝牙，尚未停稳不能抢先开播。
+     * B6 没有发出，故 SDP 恢复后继续使用之前 B5 对应的发现包。 */
+    request(0x03, NULL, 0);
+    expect_ok();
+    request(0x02, NULL, 0);
+    expect_ok();
+    assert(starts == 4 && !phase);
+    advance(20);
+    assert(starts == 5 && phase == 5 && !memcmp(adv_ptr, adv + 1, 8));
+    assert(cp_stop_pending());
+    cp_poll();
+    assert(cp_stop_pending());
+    advance(20);
+    assert(!cp_stop_pending() && !phase && !started && !memcmp(ble_mac, original_mac, 6));
+    assert(before == hicar_queries[0] + hicar_queries[1]);
+}
+
 int main(void)
 {
     assert(car_app_init() == 0);
@@ -580,7 +1349,18 @@ int main(void)
     test_page_schedule();
     test_fast_reopen();
     test_overflow();
+    test_android_auto();
+    test_carlife();
+    test_switch_online();
+    test_queued_old_link();
+    test_hicar_control();
+    test_hicar_streams();
+    test_hicar_disconnect();
+    test_hicar_host_order();
     test_shutdown();
-    puts("PASS: CarPlay discovery, BR/SPP events, C1/C2, retry, deadline, overflow, shutdown");
+    test_android_before_ready();
+    test_ble_discovery();
+    puts("PASS: B6/AF/B5, raw ADV/RSP, public address, B7/B8, burst, busy and shutdown");
+    puts("PASS: CarPlay, Android Auto, CarLife, HiCar FA 00/01, FE35/FE36, 0A/0B/0C/CF, switching");
     return 0;
 }

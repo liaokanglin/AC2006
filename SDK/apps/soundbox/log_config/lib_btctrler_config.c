@@ -445,6 +445,10 @@ const int config_auracast_role =
     0;
 
 const int config_third_party_profile_role =
+#if TCFG_CARPLAY_ENABLE
+    /* 与 AC695 的 ADV_IND 一致，允许手机扫描和连接，不打开主动扫描或主机角色。 */
+    (LE_ADV | LE_SLAVE) |
+#endif
 #if THIRD_PARTY_PROTOCOLS_SEL && !(THIRD_PARTY_PROTOCOLS_SEL == MULTI_CLIENT_EN)
     (LE_SLAVE  | LE_ADV) |
 #endif

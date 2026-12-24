@@ -4,20 +4,22 @@
 #include "carplay_port.h"
 #include "carplay_spp.h"
 #include "car_app.h"
+#include "car_ble.h"
 #include "car_frame.h"
 #include <string.h>
 
 /*
- * 本文件只管理 AC695 车机的经典蓝牙及苹果单通道业务。手机和海奇主控
- * 之间的 iAP2 载荷按字节流转交，两端负责上层握手。本模块不解析、改写
+ * 本文件管理 AC695 车机的经典蓝牙及单通道投屏、HiCar 双通道。手机和海奇主控
+ * 之间的 RFCOMM 载荷按字节流转交，两端负责上层握手。本模块不解析、改写
  * 或打印认证内容。所有状态迁移和 AC 69 帧发送都发生在 car_uart 任务。
  */
 #define CP_IOS                 2
 #define CP_VM_VERSION          1
 #define CP_PAGE_MS          6000u   /* 每轮主动寻呼的时长 */
 #define CP_LISTEN_MS       10000u   /* 取消寻呼后给手机主动连接的时长 */
-#define CP_RETRY_MS         1000u   /* 沿用量产机的 1 秒检查周期 */
-#define CP_RETRY_LIMIT_MS  60000u   /* 从 BR 回连成功开始计时，禁止无限查 SDP */
+#define CP_RETRY_MS         1000u   /* 苹果从 BR 回连成功后每秒检查一次 */
+#define CP_RETRY_LIMIT_MS  60000u   /* 仅苹果使用 60 秒截止时间 */
+#define CARLIFE_RETRY_MS    1500u   /* 对齐 AC695 carlife.c 中的 sys_timer_add */
 #define CP_SEND_MS          3000u   /* 协议栈持续忙时终止本次字节流，禁止跨连接补发 */
 #define CP_FRAGMENT          512u
 #define CP_TX_WINDOW           3u   /* BR67 扩展通道内部等待链表上限 5，给下层留余量 */
@@ -32,12 +34,14 @@ struct cp_message {
     unsigned char addr[6];
     unsigned char info[32];     /* 手机名或事件的一字节参数，按 len 使用 */
     unsigned short len;
+    unsigned char ch;           /* 根据 SDK 句柄得到的通道下标，和缓存槽位无关 */
     unsigned char slot;         /* 仅 CP_SPP_DATA 使用 */
+    unsigned char mode;         /* 入队时实际发布的模式，防止旧通道被当作新服务 */
 };
 
 static struct {
     struct cp_message events[CP_EVENTS];
-    unsigned char bytes[CP_RX_SLOTS][CP_RX_SIZE];
+    unsigned char bytes[CP_RX_SLOTS][1 + CP_RX_SIZE]; /* 预留 0C 通道前缀 */
     unsigned char head, count;
     unsigned char next_slot, used_slots;
     unsigned char running;      /* 从投递 READY 到释放协议栈资源结束 */
@@ -48,17 +52,18 @@ static struct {
 static volatile unsigned char initialized; /* 发布前先完成互斥量和 VM 初始化 */
 static unsigned char lock_ready;
 static volatile struct {
-    unsigned int overflow, send_errors, vm_errors, start_errors, ignored_c1;
+    unsigned int overflow, send_errors, vm_errors, start_errors, ignored_data;
     unsigned int sdp_busy, sdp_misses, scan_errors, control_errors;
 } cp_stats; /* 供验收时查看，不占用业务串口 */
 
-/* enabled 为本次上电是否允许经典蓝牙，apple 为 08 的缓存值。
+/* enabled 为本次上电是否允许经典蓝牙，mode 为主控 08 的缓存值。
  * 03 只关闭蓝牙，不改变 08 的重复命令语义。opened 只由 02/03 写入 VM。 */
 enum page_state { PAGE_IDLE, PAGE_WANTED, PAGE_ACTIVE, PAGE_LISTEN };
 static struct {
     struct cp_settings saved;
-    unsigned char enabled, apple, ready, server;
-    unsigned char br, spp, closing, dropping, drop_pending, erase_pending;
+    unsigned char enabled, mode, ready, servers; /* 已注册的句柄数，先 A 后 B */
+    unsigned char last_ch;  /* 兼容旧 C1 的 gx_iap2_id，不参与 FA、0A、0B、0C 选路 */
+    unsigned char br, dropping, drop_pending, erase_pending;
     unsigned int control_failed_at;
     unsigned char scan_off_pending, scan_on_pending;
     unsigned int scan_failed_at;
@@ -69,14 +74,20 @@ static struct {
     unsigned int retry_start, last_try;
 } link_state;
 
-/* 两帧的字节环用于吸收手机瞬时反压，入队前检查整帧空间。
- * 每次只移走已被 BR67 接收的片段，剩余部分由唤醒回调或节拍继续发送。 */
-static struct {
+/* FE35 和 FE36 可任意顺序建链、收发、断开。每路独立保存两帧数据及发送
+ * 进度，不能让另一路的唤醒释放本路额度。同一手机底层共用 SPP 发送链表。 */
+static struct cp_stream {
+    unsigned char up, closing;
     unsigned char bytes[CAR_FRAME_MAX_PAYLOAD * 2];
     unsigned short head, count;
     unsigned char pending;          /* 已入栈但尚未收到发送唤醒的分片数 */
     unsigned int progress;
-} tx;
+} streams[CP_CHANNELS];
+
+static int any_spp(void)
+{
+    return streams[CP_CH_A].up || streams[CP_CH_B].up;
+}
 
 static int valid_addr(const unsigned char *addr)
 {
@@ -129,8 +140,15 @@ void cp_uart_failed(void)
 void cp_post(enum cp_event type, const unsigned char *addr,
              const unsigned char *data, unsigned short len)
 {
+    /* 非通道事件没有 A/B 之分。单通道兼容入口仍对应 A。 */
+    cp_post_channel(CP_CH_A, type, addr, data, len);
+}
+
+void cp_post_channel(unsigned char ch, enum cp_event type, const unsigned char *addr,
+                     const unsigned char *data, unsigned short len)
+{
     struct cp_message *msg;
-    if (!initialized) {
+    if (!initialized || ch >= CP_CHANNELS) {
         return;
     }
     /* 唤醒也必须按顺序排队。合并多个唤醒会丢失发送窗口额度，越过断开
@@ -144,10 +162,10 @@ void cp_post(enum cp_event type, const unsigned char *addr,
     if (type == CP_READY) {
         inbox.running = 1;
     }
-    /* 即使普通事件塞满，也给 RFCOMM 和 HCI 的断开各保留一个槽位。
+    /* 即使普通事件塞满，也给两路 RFCOMM 和 HCI 的断开各保留一个槽位。
      * 已经出现缺口时只继续接收断开事件，防止同一流的后半段混入队列。 */
     if (inbox.count == CP_EVENTS ||
-        ((inbox.overflow || inbox.count >= CP_EVENTS - 2) &&
+        ((inbox.overflow || inbox.count >= CP_EVENTS - CP_CHANNELS - 1) &&
          type != CP_SPP_DOWN && type != CP_BR_DOWN) || (len && !data) ||
         (type == CP_SPP_DATA ? (len > CP_RX_SIZE || inbox.used_slots == CP_RX_SLOTS) :
                                len > sizeof(msg->info))) {
@@ -158,6 +176,8 @@ void cp_post(enum cp_event type, const unsigned char *addr,
     } else {
         msg = &inbox.events[(inbox.head + inbox.count) % CP_EVENTS];
         msg->type = type;
+        msg->ch = ch;
+        msg->mode = cp_sdp_mode();
         msg->len = len;
         if (addr) {
             memcpy(msg->addr, addr, 6);
@@ -169,7 +189,7 @@ void cp_post(enum cp_event type, const unsigned char *addr,
             inbox.next_slot = (inbox.next_slot + 1) % CP_RX_SLOTS;
             inbox.used_slots++;
             if (len) {
-                memcpy(inbox.bytes[msg->slot], data, len);
+                memcpy(inbox.bytes[msg->slot] + 1, data, len);
             }
         } else if (len) {
             memcpy(msg->info, data, len);
@@ -264,51 +284,73 @@ static void set_scan(unsigned char enabled)
     flush_scan();
 }
 
-/* 旧板只在 08 选择 CarPlay 时公布 FF 服务。READY 之前收到的命令保存在
- * 状态中，栈就绪后再按最终选择安装服务，避免先广播错误的 UUID。 */
+/* HiCar 需要 A、B 两个句柄，其余模式只用 A。READY 之前收到的命令只更新选择。
+ * 切换期间先撤销发布，等旧 BR_DOWN 后才公布新服务，防止手机查到
+ * 新 UUID 却还在用上一条会话的通道。重复 02 不需要重新分配句柄。 */
 static int apply_service(void)
 {
     if (!link_state.ready) {
         return 0;
     }
     set_scan(0);
-    cp_sdp_publish(0);
     if (!link_state.enabled) {
+        cp_sdp_publish(CP_MODE_BT);
         return 0;
     }
-    if (link_state.apple && !link_state.server) {
-        if (cp_spp_start()) {
+    /* B 分配失败时不发布不完整的双通道服务。保留已创建的 A 供下次重试，
+     * 退出 HiCar 后 B 的 SDP 被过滤，额外的 B 入连在 channel_up 中拒绝。 */
+    unsigned char required = link_state.mode == CP_MODE_HICAR ? 2 :
+                             link_state.mode == CP_MODE_BT ? 0 : 1;
+    while (link_state.servers < required) {
+        if (cp_spp_start(link_state.servers)) {
+            /* 若海奇已在 CP_READY 前给出 B5，退回普通模式时也要撤销本轮
+             * 发现请求，否则 FE36 分配失败后可能用派生地址发送 HiCar 包。 */
+            if (link_state.mode == CP_MODE_HICAR) {
+                car_ble_leave_hicar();
+            }
+            cp_sdp_publish(CP_MODE_BT);
             cp_stats.start_errors++;
             return -1;
         }
-        link_state.server = 1;
+        link_state.servers++;
     }
-    cp_sdp_publish(link_state.apple);
-    if (!link_state.br && !link_state.spp && !link_state.dropping) {
+    if (link_state.dropping ||
+        ((link_state.br || any_spp()) && cp_sdp_mode() != link_state.mode)) {
+        /* 即使断开命令提交失败，也不能在旧手机仍在线时改写 SDP。
+         * 保留主控的选择，等实际断开事件到达后由 br_down 恢复服务。 */
+        cp_sdp_publish(CP_MODE_BT);
+        return 0;
+    }
+    cp_sdp_publish(link_state.mode);
+    if (!link_state.br && !any_spp()) {
         set_scan(1);
     }
     return 0;
 }
 
-/* 真正断链的 CF 只在消费通道断开或底层 HCI 断开时发一次。发起断开
- * 之后先禁止转发，避免 03、CC、CE 之后仍把上次会话数据送到手机。 */
-static void close_channel(void)
+/* 只停止指定通道的转发。另一条连接的缓冲与唤醒额度完全保留。
+ * 主控切模式或关机时由 disconnect_phone 遍历所有已连通道。 */
+static void close_channel(unsigned char ch)
 {
-    tx.count = 0;
-    if (link_state.spp && !link_state.closing) {
-        link_state.closing = 1;
-        cp_spp_disconnect(link_state.peer);
+    struct cp_stream *stream = &streams[ch];
+    stream->count = 0;
+    if (stream->up && !stream->closing) {
+        stream->closing = 1;
+        cp_spp_disconnect(ch, link_state.peer);
     }
 }
 
-static void channel_down(void)
+static void channel_down(unsigned char ch)
 {
-    tx.count = 0;
-    tx.pending = 0;
-    link_state.closing = 0;
-    if (link_state.spp) {
-        link_state.spp = 0;
-        cp_spp_bind(NULL);
+    struct cp_stream *stream = &streams[ch];
+    stream->count = 0;
+    stream->pending = 0;
+    stream->closing = 0;
+    if (stream->up) {
+        stream->up = 0;
+        link_state.last_ch = CP_CHANNELS; /* 旧版任一通道断开就清除 gx_iap2_id */
+        cp_spp_bind(ch, NULL);
+        /* AC695 每路断开各发一帧空 CF。不能给 CF 追加通道号或当作 BR 断开。 */
         car_app_reply(0xcf, NULL, 0);
     }
 }
@@ -347,9 +389,11 @@ static void disconnect_phone(void)
 {
     cancel_retry();
     cancel_page();
-    close_channel();
+    for (unsigned char ch = 0; ch < CP_CHANNELS; ++ch) {
+        close_channel(ch);
+    }
     if (link_state.ready) {
-        link_state.dropping = link_state.br || link_state.spp;
+        link_state.dropping = link_state.br || any_spp();
         link_state.drop_pending = 1;
         flush_control();
     }
@@ -361,7 +405,7 @@ static void request_page(unsigned char reconnect)
 {
     /* 主控重复开蓝牙时保留当前 iAP2 回连。若刚发了 03 或 CC，旧手机
      * 仍在断开，先登记新请求，等 HCI 确认断开后再寻呼。 */
-    if (!link_state.dropping && (link_state.br || link_state.spp)) {
+    if (!link_state.dropping && (link_state.br || any_spp())) {
         return;
     }
     cancel_page();
@@ -370,6 +414,23 @@ static void request_page(unsigned char reconnect)
         link_state.requested = reconnect;
         link_state.page = PAGE_WANTED;
     }
+}
+
+/* AC695 的 carlife_conn_start 由 A2DP 建链或 RFCOMM 单独掉线调用。
+ * 只对当前 BR 地址启动一轮，重复的 A2DP 通知不能把首查时间往后推。
+ * SPP 已连通、主控关机或主动拆链时到达的旧事件都不应重新启动。 */
+static void start_carlife_retry(const struct cp_message *msg)
+{
+    if (link_state.mode != CP_MODE_CARLIFE || msg->mode != CP_MODE_CARLIFE ||
+        cp_sdp_mode() != CP_MODE_CARLIFE || !link_state.enabled ||
+        !link_state.br || !same_peer(msg->addr) || any_spp() || link_state.retry ||
+        link_state.dropping || link_state.drop_pending || link_state.erase_pending) {
+        return;
+    }
+    link_state.retry = 1;
+    link_state.last_try = cp_now();
+    cp_trace(link_state.mode, msg->type == CP_A2DP_UP ?
+             "A2DP up, retry 1500ms" : "SPP down, retry 1500ms");
 }
 
 static void run_timers(void)
@@ -401,15 +462,30 @@ static void run_timers(void)
         link_state.page = PAGE_ACTIVE;
     }
 
-    if (!link_state.retry || !link_state.br || link_state.spp) {
+    if (!link_state.retry || !link_state.br || any_spp() || !link_state.servers) {
+        return;
+    }
+    if (link_state.mode == CP_MODE_CARLIFE) {
+        /* 旧版 CarLife 首配和回连走同一个周期，不依赖厂商值、自动回连
+         * 许可或苹果的 60 秒窗口。查不到服务和栈忙都等下一个 1.5 秒。
+         * 任务延迟时只补一次查询，避免连续挤占协议栈命令队列。 */
+        if (now - link_state.last_try >= CARLIFE_RETRY_MS) {
+            link_state.last_try = now;
+            if (cp_spp_connect(CP_CH_A, link_state.peer, link_state.mode)) {
+                cp_stats.sdp_busy++;
+            }
+        }
+        return;
+    }
+    /* Android Auto 由手机访问本地服务，不能复用苹果的 FE 反连。 */
+    if (link_state.mode != CP_MODE_CARPLAY) {
         return;
     }
     if (now - link_state.retry_start >= CP_RETRY_LIMIT_MS) {
         cancel_retry();
         return;
     }
-    if (!link_state.apple || !link_state.server ||
-        now - link_state.last_try < CP_RETRY_MS) {
+    if (now - link_state.last_try < CP_RETRY_MS) {
         return;
     }
     link_state.last_try = now;
@@ -418,92 +494,101 @@ static void run_timers(void)
     }
     /* 量产代码每秒尝试一次。BR67 在 SDP 主通道忙或上一条 UUID 尚未
      * 处理完时自行拒绝重复提交。返回 0 也不能作为上报 C0 的依据。 */
-    if (link_state.company == CP_IOS && cp_spp_connect(link_state.peer)) {
+    if (link_state.company == CP_IOS && cp_spp_connect(CP_CH_A, link_state.peer, link_state.mode)) {
         cp_stats.sdp_busy++;
     }
 }
 
-static void pump_tx(void)
+/* BR67 同地址两路共用一条等待链表，合计限制在三个在途分片。HiCar 每路
+ * 最多先占两个，给另一路保留发送机会。每个完成事件只释放来源通道的额度。 */
+static void pump_channel(unsigned char ch)
 {
-    while (tx.count && link_state.spp && !link_state.closing) {
-        unsigned short n = sizeof(tx.bytes) - tx.head;
+    struct cp_stream *tx = &streams[ch];
+    while (tx->count && tx->up && !tx->closing) {
+        unsigned short n = sizeof(tx->bytes) - tx->head;
         int result;
-        /* bt_cmd_prepare 入队成功后，数据还要经过容量更小的 SPP 链表。
-         * 每次发送完成回调释放一个名额，不靠反复试发探测已满的下层链表。 */
-        if (tx.pending >= CP_TX_WINDOW) {
-            if (cp_now() - tx.progress >= CP_SEND_MS) {
+        if (streams[CP_CH_A].pending + streams[CP_CH_B].pending >= CP_TX_WINDOW ||
+            (link_state.mode == CP_MODE_HICAR && tx->pending >= 2)) {
+            if (cp_now() - tx->progress >= CP_SEND_MS) {
                 cp_stats.send_errors++;
-                close_channel();
+                close_channel(ch);
             }
             return;
         }
-        if (n > tx.count) {
-            n = tx.count;
+        if (n > tx->count) {
+            n = tx->count;
         }
         if (n > CP_FRAGMENT) {
             n = CP_FRAGMENT;
         }
-        result = cp_spp_send(link_state.peer, tx.bytes + tx.head, n);
-        if (result == 1 && cp_now() - tx.progress < CP_SEND_MS) {
+        result = cp_spp_send(ch, link_state.peer, tx->bytes + tx->head, n);
+        if (result == 1 && cp_now() - tx->progress < CP_SEND_MS) {
             return;
         }
         if (result) {
             cp_stats.send_errors++;
-            close_channel();
+            close_channel(ch);
             return;
         }
-        tx.head = (tx.head + n) % sizeof(tx.bytes);
-        tx.count -= n;
-        tx.pending++;
-        tx.progress = cp_now();
+        tx->head = (tx->head + n) % sizeof(tx->bytes);
+        tx->count -= n;
+        tx->pending++;
+        tx->progress = cp_now();
     }
 }
 
-static void send_phone(const unsigned char *data, unsigned short len)
+static void send_phone(unsigned char ch, const unsigned char *data, unsigned short len)
 {
+    struct cp_stream *tx = &streams[ch];
     unsigned short tail, n;
-    if (!link_state.spp || link_state.closing || !len) {
-        /* 旧固件的 C1 即使尚未建链也回 00。这种帧绝不能缓存到下次建链。 */
-        cp_stats.ignored_c1++;
+    if (!tx->up || tx->closing || !len) {
+        /* C1 和 0B 的 00 只确认命令。离线数据不能缓存到下一次建链。 */
+        cp_stats.ignored_data++;
         return;
     }
-    if (len > sizeof(tx.bytes) - tx.count) {
-        /* 容量不足时整帧拒收，断开这条已经不连续的流。与 AC695 一样，
-         * C1 的 00 仅确认串口命令，真正断链由后续 CF 通知主控。 */
+    if (len > sizeof(tx->bytes) - tx->count) {
+        /* 空间不足时整帧拒收，关闭已失去连续性的这一路，断开后再发 CF。 */
         cp_stats.send_errors++;
-        close_channel();
+        close_channel(ch);
         return;
     }
-    if (!tx.count) {
-        tx.head = 0;
-        tx.progress = cp_now();
+    if (!tx->count) {
+        tx->head = 0;
+        tx->progress = cp_now();
     }
-    tail = (tx.head + tx.count) % sizeof(tx.bytes);
-    n = sizeof(tx.bytes) - tail;
+    tail = (tx->head + tx->count) % sizeof(tx->bytes);
+    n = sizeof(tx->bytes) - tail;
     if (n > len) {
         n = len;
     }
-    memcpy(tx.bytes + tail, data, n);
+    memcpy(tx->bytes + tail, data, n);
     if (n < len) {
-        memcpy(tx.bytes, data + n, len - n);
+        memcpy(tx->bytes, data + n, len - n);
     }
-    tx.count += len;
-    pump_tx();
+    tx->count += len;
+    pump_channel(ch);
 }
 
 static void receive_phone(const struct cp_message *msg)
 {
     unsigned short offset = 0;
-    /* C2 无通道前缀。最大 1648 字节拆成 1526 和 122 两帧，手机字节
-     * 顺序不变。UART 短写后不重发可能已发出的前缀，终止已破损的流。 */
+    unsigned char prefix = msg->mode == CP_MODE_HICAR;
+    unsigned char *bytes = inbox.bytes[msg->slot] + 1;
+    /* 0C 每一帧都要携带真实本地通道号，因此每帧最多 1525 字节手机数据。
+     * 首段使用预留的一个字节。下一段复用上一段已同步发完的最后一个字节，
+     * 不占用任务栈的大数组。单通道 C2 仍然不带前缀，最多 1526 字节。 */
     while (offset < msg->len) {
         unsigned short n = msg->len - offset;
-        if (n > CAR_FRAME_MAX_PAYLOAD) {
-            n = CAR_FRAME_MAX_PAYLOAD;
+        unsigned char *payload = bytes + offset - prefix;
+        if (n > CAR_FRAME_MAX_PAYLOAD - prefix) {
+            n = CAR_FRAME_MAX_PAYLOAD - prefix;
         }
-        if (car_app_reply(0xc2, inbox.bytes[msg->slot] + offset, n)) {
+        if (prefix) {
+            payload[0] = cp_local_id(msg->ch);
+        }
+        if (car_app_reply(prefix ? 0x0c : 0xc2, payload, n + prefix)) {
             cp_stats.send_errors++;
-            close_channel();
+            close_channel(msg->ch);
             return;
         }
         offset += n;
@@ -525,11 +610,13 @@ static void br_up(const struct cp_message *msg)
 {
     unsigned char up = 1;
     if (!valid_addr(msg->addr) || link_state.br ||
-        (link_state.spp && !same_peer(msg->addr))) {
+        (any_spp() && !same_peer(msg->addr))) {
         return;
     }
+    /* BR_UP 已排队但主控先切了服务时，拒绝刚才在旧服务下进来的手机。
+     * 普通蓝牙未发布投屏 UUID，允许上电阶段 02 先于 08 完成寻呼。 */
     if (!link_state.enabled || link_state.dropping || link_state.drop_pending ||
-        link_state.erase_pending) {
+        link_state.erase_pending || (msg->mode != CP_MODE_BT && msg->mode != link_state.mode)) {
         link_state.drop_pending = 1;
         flush_control();
         return;
@@ -539,7 +626,8 @@ static void br_up(const struct cp_message *msg)
     link_state.page = PAGE_IDLE; /* 已成功，不能再投递取消命令打断新连接 */
     set_scan(0);
     car_app_reply(0x06, &up, 1);
-    if (msg->len && msg->info[0] && link_state.requested && !link_state.spp &&
+    if (link_state.mode == CP_MODE_CARPLAY && msg->len && msg->info[0] &&
+        link_state.requested && !any_spp() &&
         !memcmp(link_state.saved.mac, msg->addr, 6)) {
         link_state.retry = 1;
         link_state.retry_start = link_state.last_try = cp_now();
@@ -557,7 +645,9 @@ static void br_down(void)
      * 清除旧连接的定时器，但保留专门等候本次断开完成的新请求。 */
     unsigned char next = link_state.page == PAGE_WANTED && link_state.requested;
     /* HCI 先断时通道也已失效。若随后再来 SPP_DOWN，不重复发 CF。 */
-    channel_down();
+    for (unsigned char ch = 0; ch < CP_CHANNELS; ++ch) {
+        channel_down(ch);
+    }
     cancel_retry();
     link_state.requested = next;
     link_state.drop_pending = 0;
@@ -570,35 +660,58 @@ static void br_down(void)
         car_app_reply(0x06, &down, 1);
     }
     if (link_state.enabled && link_state.ready) {
+        /* 08 切换后可能紧跟另一次 08，只发布现在选中的最后一种服务。 */
+        cp_sdp_publish(link_state.mode);
         set_scan(1);
     }
 }
 
-static void channel_up(const unsigned char *addr)
+static void channel_up(const struct cp_message *msg)
 {
+    const unsigned char *addr = msg->addr;
+    unsigned char ch = msg->ch;
+    const unsigned char *uuid = cp_report_uuid(msg->mode, ch);
     if (!valid_addr(addr)) {
         return;
     }
-    if (link_state.spp && same_peer(addr)) {
+    if (streams[ch].up && same_peer(addr)) {
         return;
     }
-    if (!link_state.enabled || !link_state.apple || !link_state.server ||
+    /* 通道 0x0A 本身不能区分投屏模式。必须核对事件入队时的发布状态。
+     * 只在苹果模式沿用已验证的 iOS 厂商过滤，安卓设备厂商值并不统一。 */
+    if (!link_state.enabled || !uuid || msg->mode != link_state.mode || ch >= link_state.servers ||
         link_state.dropping || link_state.drop_pending || link_state.erase_pending ||
-        link_state.spp || (link_state.br && !same_peer(addr)) ||
-        (link_state.company && link_state.company != CP_IOS) || cp_spp_bind(addr)) {
-        cp_spp_disconnect(addr);
+        ((link_state.br || any_spp()) && !same_peer(addr)) ||
+        (link_state.mode == CP_MODE_CARPLAY && link_state.company &&
+         link_state.company != CP_IOS) || cp_spp_bind(ch, addr)) {
+        cp_spp_disconnect(ch, addr);
         return;
     }
     /* 两个任务投递事件，允许 RFCOMM 的通知比 BR 通知先到。此处锁定
      * 同一手机，迟到的同址 BR_UP 不得重启查询或再次发送 C0。 */
     memcpy(link_state.peer, addr, 6);
-    link_state.spp = 1;
+    streams[ch].up = 1;
+    link_state.last_ch = ch;
     link_state.page = PAGE_IDLE;
     cancel_retry();
     remember_peer(addr, 1);
-    if (car_app_reply(0xc0, cp_service_uuid, sizeof(cp_service_uuid))) {
+    /* 仅实际 SPP_UP 才上报。手机主动入连、海奇先连 FE36 等情况都从
+     * 回调句柄映射服务，绝不使用最近一次 FA 的参数来猜测上报内容。 */
+    if (msg->mode == CP_MODE_HICAR) {
+        unsigned char report_data[17];
+        report_data[0] = cp_local_id(ch);
+        memcpy(report_data + 1, uuid, 16);
+        if (car_app_reply(0x0a, report_data, sizeof(report_data))) {
+            cp_stats.send_errors++;
+            close_channel(ch);
+        } else {
+            cp_trace(link_state.mode, ch == CP_CH_A ? "FE35 up, 0A sent" : "FE36 up, 0A sent");
+        }
+    } else if (car_app_reply(0xc0, uuid, sizeof(cp_service_uuid))) {
         cp_stats.send_errors++;
-        close_channel();
+        close_channel(ch);
+    } else {
+        cp_trace(link_state.mode, "SPP up, C0 sent");
     }
 }
 
@@ -611,7 +724,7 @@ static void consume(const struct cp_message *msg)
         flush_control();
         if (apply_service()) {
             /* 提前收到 08 后若栈资源不足，让主控重发相同选择仍能重试。 */
-            link_state.apple = 0;
+            link_state.mode = CP_MODE_BT;
             cancel_page();
             cancel_retry();
         }
@@ -619,8 +732,11 @@ static void consume(const struct cp_message *msg)
     case CP_BR_UP:
         br_up(msg);
         break;
+    case CP_A2DP_UP:
+        start_carlife_retry(msg);
+        break;
     case CP_BR_DOWN:
-        if ((link_state.br || link_state.spp || link_state.dropping) &&
+        if ((link_state.br || any_spp() || link_state.dropping) &&
             (!valid_addr(msg->addr) || same_peer(msg->addr))) {
             br_down();
         }
@@ -650,30 +766,36 @@ static void consume(const struct cp_message *msg)
         }
         break;
     case CP_SPP_UP:
-        channel_up(msg->addr);
+        channel_up(msg);
         break;
     case CP_SPP_DOWN:
-        if (link_state.spp && same_peer(msg->addr)) {
-            channel_down();
-            if (!link_state.br && !link_state.dropping) {
+        if (streams[msg->ch].up && same_peer(msg->addr)) {
+            channel_down(msg->ch);
+            /* 这里是单独的 RFCOMM 断开。HCI 断开的兜底路径只清理，不补连。 */
+            start_carlife_retry(msg);
+            if (!link_state.br && !any_spp() && !link_state.dropping) {
                 memset(link_state.peer, 0, 6);
             }
         }
         break;
     case CP_SPP_DATA:
-        if (link_state.spp && !link_state.closing && same_peer(msg->addr)) {
+        if (streams[msg->ch].up && !streams[msg->ch].closing &&
+            msg->mode == link_state.mode && same_peer(msg->addr)) {
             receive_phone(msg);
         }
         break;
     case CP_SDP_MISS:
-        /* 失败回调无地址，仅统计。重试由原来的周期驱动，不能在此重新
-         * 创建回连请求，以免上次连接的迟到回调影响当前手机。 */
+        /* 失败回调没有地址和通道号。即使最近下发的是 FA 01，也不能据此
+         * 推断就是 FE36 的失败，更不能在这里替海奇重新提交或切换通道。 */
         cp_stats.sdp_misses++;
+        if (msg->mode == CP_MODE_HICAR && link_state.mode == CP_MODE_HICAR) {
+            cp_trace(CP_MODE_HICAR, "SDP miss, wait FA");
+        }
         break;
     case CP_SPP_WAKE:
-        if (link_state.spp && tx.pending) {
-            tx.pending--;
-            tx.progress = cp_now();
+        if (streams[msg->ch].up && streams[msg->ch].pending) {
+            streams[msg->ch].pending--;
+            streams[msg->ch].progress = cp_now();
         }
         break;
     }
@@ -683,6 +805,10 @@ static void consume(const struct cp_message *msg)
  * 可以退出蓝牙协议栈。重新进入 BT 时按当前主控选择重新发布服务。 */
 static void stop_stack(void)
 {
+    /* 必须在协议栈仍接收命令时停广播。等待期间让出 UART 任务，不阻塞 app_core。 */
+    if (link_state.ready && car_ble_stopping()) {
+        return;
+    }
     cancel_retry();
     cancel_page();
     if (link_state.ready) {
@@ -690,9 +816,9 @@ static void stop_stack(void)
         cp_sdp_uninstall();
         link_state.ready = 0;
         br_down();
-        if (link_state.server) {
+        if (link_state.servers) {
             cp_spp_stop();
-            link_state.server = 0;
+            link_state.servers = 0;
         }
     }
     cp_lock();
@@ -752,7 +878,12 @@ void cp_poll(void)
         processed++;
     }
     run_timers();
-    pump_tx();
+    if (link_state.ready) {
+        car_ble_poll(link_state.mode);
+    }
+    for (unsigned char ch = 0; ch < CP_CHANNELS; ++ch) {
+        pump_channel(ch);
+    }
 }
 
 unsigned char cp_br_connected(void)
@@ -761,29 +892,92 @@ unsigned char cp_br_connected(void)
     return link_state.br;
 }
 
+/* 对齐 AC695 gx_uart.c 中 HICAR_HOST_CHANNEL_CONTROL=1 的分支。
+ * FA 的选择字节不是串口通道号。只向当前已连的手机提交一次指定的服务查询，
+ * 不依赖两条通道的先后顺序，不保存待补连目标，也不启动任何回连定时器。 */
+static enum car_cmd_result hicar_request(const unsigned char *data, unsigned short len)
+{
+    unsigned char reason;
+    unsigned char ch;
+    int result;
+    if (len != 1 || !data || data[0] > 1) {
+        reason = 0x04;
+        car_app_reply(0x01, &reason, 1);
+        return CAR_CMD_BAD_ARGUMENT;
+    }
+    if (link_state.mode != CP_MODE_HICAR) {
+        reason = 0x06;
+        car_app_reply(0x01, &reason, 1);
+        return CAR_CMD_WRONG_MODE;
+    }
+    ch = data[0] == 0 ? CP_CH_A : CP_CH_B;
+    if (!link_state.enabled || !link_state.ready || !link_state.br ||
+        link_state.dropping || link_state.drop_pending || link_state.erase_pending ||
+        cp_sdp_mode() != CP_MODE_HICAR || ch >= link_state.servers ||
+        !valid_addr(link_state.peer) || streams[ch].closing) {
+        result = -1;
+    } else {
+        result = cp_spp_connect(ch, link_state.peer, CP_MODE_HICAR);
+    }
+    if (result < 0) {
+        /* 本地缺少有效链路或服务。不能用 VM 中的历史地址替代当前 BR 手机。 */
+        reason = 0x05;
+        car_app_reply(0x01, &reason, 1);
+        return CAR_CMD_MATCHED;
+    }
+    /* AC695 的 RFCOMM_IF_connect 找到注册项并调用 SDK 后即返回成功。
+     * BR67 只有一个主动查询入口，忙时按旧串口行为仍回 00，只记录诊断，
+     * 绝不排队代海奇补发。海奇以 0A 为连通依据，超时后自行决定是否再发 FA。 */
+    answer_ok();
+    if (result) {
+        cp_stats.sdp_busy++;
+        cp_trace(CP_MODE_HICAR, ch == CP_CH_A ? "FA FE35 SDP busy" : "FA FE36 SDP busy");
+    } else {
+        cp_trace(CP_MODE_HICAR, ch == CP_CH_A ? "FA FE35 request" : "FA FE36 request");
+    }
+    return CAR_CMD_MATCHED;
+}
+
 enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, unsigned short len)
 {
     if (!initialized) {
         return unavailable();
     }
     switch (cmd) {
+    case 0xaf:
+    case 0xb5:
+    case 0xb6:
+    case 0xb7:
+        return car_ble_command(cmd, data, len);
     case 0x08:
-        /* 上层已检查至少一个参数。仅实现普通模式退出投屏和 01 苹果模式。
-         * 其他模式保留第一阶段的未接入应答，不修改已选择的服务。 */
-        if (data[0] > 1) {
+        /* 上层已检查至少一个参数。重复 08 按 AC695 静默，不能中断现有连接。 */
+        if (data[0] > CP_MODE_HICAR) {
             return unavailable();
         }
-        if (data[0] == link_state.apple) {
+        if (data[0] == link_state.mode) {
             return CAR_CMD_MATCHED;
         }
-        link_state.apple = data[0];
-        link_state.enabled = 1;
-        if (!link_state.apple) {
+        /* 量产 carplay_bluetooth_init 切换时断开旧手机。先停止旧模式的
+         * 回连与转发，避免旧 C1 / C2 混到新会话。已有断开请求时只改目标，
+         * 没有手机时保留主控提前发来的 02 寻呼，避免丢失启动阶段回连。 */
+        if (link_state.br || any_spp()) {
+            if (!link_state.dropping) {
+                disconnect_phone();
+            }
+        } else if (link_state.mode != CP_MODE_BT || data[0] == CP_MODE_HICAR) {
+            /* HiCar 的 02 不自动寻呼，切入时也取消提前收到的普通模式寻呼。 */
             cancel_retry();
-            close_channel();
+            cancel_page();
         }
+        /* 旧会话的 Nearby 包只能在 HiCar 下发送。即使同一批 UART 数据中
+         * 紧跟新模式的 AF / B5，也先撤销旧的开播请求，再按帧序处理新请求。 */
+        if (link_state.mode == CP_MODE_HICAR) {
+            car_ble_leave_hicar();
+        }
+        link_state.mode = data[0];
+        link_state.enabled = 1;
         if (apply_service()) {
-            link_state.apple = 0;
+            link_state.mode = CP_MODE_BT;
             return unavailable();
         }
         break;
@@ -796,8 +990,11 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
             link_state.saved.opened = 1;
             save_settings();
         }
-        /* 量产 02 总是尝试按已存地址寻呼，回连许可只控制后续主动查 FE。 */
-        request_page(link_state.saved.auto_connect);
+        /* HiCar 的 02 只开蓝牙。CD/D5 可以单独请求 BR 寻呼，连接成功后
+         * 等待海奇发 FA，不能沿用苹果和 CarLife 的主动查询策略。 */
+        if (link_state.mode != CP_MODE_HICAR) {
+            request_page(link_state.saved.auto_connect);
+        }
         break;
     case 0x03:
         link_state.enabled = 0;
@@ -808,9 +1005,24 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
             save_settings();
         }
         break;
+    case 0xfa:
+        return hicar_request(data, len);
+    case 0x0b:
+        /* 量产 hicar_uart_payload_valid 要求帧长至少 12，即一个 local_id
+         * 加至少一个数据字节。短帧静默。正常帧只剥掉通道号，不检查业务内容。 */
+        if (len < 2) {
+            return CAR_CMD_BAD_ARGUMENT;
+        }
+        if (data[0] == CP_LOCAL_ID || data[0] == CP_LOCAL_ID_B) {
+            send_phone(data[0] == CP_LOCAL_ID ? CP_CH_A : CP_CH_B, data + 1, len - 1);
+        }
+        /* 与旧板相同，未知通道和离线通道不透传，完整命令仍回 00。 */
+        break;
     case 0xc1:
-        /* 单通道发送不剥掉首字节。00 仅确认模块处理了此命令。 */
-        send_phone(data, len);
+        /* C1 保留旧实现的最近连接通道语义，不剥首字节。HiCar 正常用 0B。 */
+        if (link_state.last_ch < CP_CHANNELS) {
+            send_phone(link_state.last_ch, data, len);
+        }
         break;
     case 0xc6:
         report(0xc7, link_state.name, link_state.name_len);
@@ -819,6 +1031,10 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
         report(0xcb, link_state.peer, 6);
         return CAR_CMD_MATCHED;
     case 0xcc:
+        if (link_state.mode == CP_MODE_HICAR) {
+            /* 旧机只撤销本地补连任务，静默且不断 HCI。海奇控制版没有这种任务。 */
+            return CAR_CMD_MATCHED;
+        }
         disconnect_phone();
         break;
     case 0xcd:

@@ -135,6 +135,9 @@ const int config_third_party_protocols_num = 2;
 #else
 const int config_third_party_protocols_num = 1;
 #endif
+#elif TCFG_CARPLAY_ENABLE
+/* B5 使用可连接广播，给 LE 预留一条连接，与经典蓝牙的两路 SPP 互不占用。 */
+const int config_third_party_protocols_num = 1;
 #else
 const int config_third_party_protocols_num = 0;
 #endif
@@ -151,7 +154,7 @@ const int config_le_sm_support_enable = 0;
 #if TCFG_USER_BLE_ENABLE
 #if (THIRD_PARTY_PROTOCOLS_SEL && TCFG_BT_DUAL_CONN_ENABLE)
 const int config_le_gatt_server_num = 2;   //支持server角色个数
-#elif THIRD_PARTY_PROTOCOLS_SEL
+#elif THIRD_PARTY_PROTOCOLS_SEL || TCFG_CARPLAY_ENABLE
 const int config_le_gatt_server_num = 1;
 #elif (TCFG_LE_AUDIO_APP_CONFIG & (LE_AUDIO_UNICAST_SINK_EN | LE_AUDIO_JL_CIS_PERIPHERAL_EN | LE_AUDIO_AURACAST_SINK_EN))
 const int config_le_gatt_server_num = 1;

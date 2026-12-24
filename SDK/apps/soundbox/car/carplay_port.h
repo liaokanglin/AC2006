@@ -16,6 +16,8 @@ int cp_port_init(void);
 void cp_lock(void);
 void cp_unlock(void);
 void cp_notify(void);
+/* 仅由车机任务记录低频状态变化，禁止将手机地址和投屏载荷写入调试日志。 */
+void cp_trace(unsigned char mode, const char *event);
 unsigned int cp_now(void);
 int cp_load(struct cp_settings *settings);
 int cp_save(const struct cp_settings *settings);
