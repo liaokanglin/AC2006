@@ -12,6 +12,12 @@
 #define TCFG_CAR_UART_ENABLE 1
 #endif
 
+/* 车机命令跟踪。1 在 DP 调试口看收帧、分发、回包和异步事件，0 编译掉这组打印。
+ * 只影响调试输出，业务 UART1 始终使用 AC 69 协议。板级调试口关闭时也不打印。 */
+#ifndef TCFG_CAR_CMD_TRACE
+#define TCFG_CAR_CMD_TRACE 1
+#endif
+
 /* 沿用第二阶段开关名称。CarPlay、Android Auto、CarLife 共用单路 RFCOMM，
  * HiCar 独占 A/B 双通道，海奇分别用 FA 00 和 FA 01 触发。08 互斥选择模式。
  * 关掉本开关保留第一阶段串口。

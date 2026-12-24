@@ -293,6 +293,21 @@ static void test_select_and_discovery(void)
 {
     unsigned char eir[39];
     memset(eir, 0x55, sizeof(eir));
+
+    /* 同是 08，帧校验错时连分发都不能进入。校验正确但缺少模式字节时
+     * 应由 car_cmd_dispatch 回 01 05。两次失败都不能改变上电默认模式。 */
+    unsigned char bad_frame[CAR_FRAME_OVERHEAD + 1];
+    unsigned short size = car_frame_pack(bad_frame, sizeof(bad_frame), 0x08,
+                                         (unsigned char[]){4}, 1);
+    assert(size == sizeof(bad_frame));
+    bad_frame[size - 1] ^= 1;
+    car_app_receive(bad_frame, size);
+    assert(!count);
+    request(0x08, NULL, 0);
+    expect(0x01, (unsigned char[]){0x05}, 1);
+    request(0x08, (unsigned char[]){0}, 1);
+    assert(!count);
+
     /* 模拟海奇先上电。先记下模式和开关，等协议栈 READY 才发布服务。 */
     request(0x08, (unsigned char[]){1}, 1);
     expect_ok();

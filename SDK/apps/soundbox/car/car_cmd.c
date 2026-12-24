@@ -1,8 +1,8 @@
+#include "car_trace.h"
 #include "car_cmd.h"
 #include "car_app.h"
 #include "car_device.h"
 #include "car_frame.h"
-#include "car_config.h"
 #if TCFG_CARPLAY_ENABLE
 #include "carplay.h"
 #endif
@@ -127,7 +127,8 @@ enum car_cmd_result car_cmd_dispatch(unsigned char cmd, const unsigned char *dat
     unsigned int i;
     const struct cmd_rule *rule = NULL;
 
-    /* 表内仅 65 项，按命令号递增。先识别命令，再检查模式，最后才能读载荷。 */
+    /* 第一步，按命令号找规则。这里的 BT_ONLY 指音箱前台任务，和 08 选择的
+     * 投屏模式是两件事。08 是 ANY_MODE，哪怕手机还没连接也能切换。 */
     for (i = 0; i < sizeof(rules) / sizeof(rules[0]); ++i) {
         if (rules[i].cmd == cmd) {
             rule = &rules[i];
@@ -140,17 +141,26 @@ enum car_cmd_result car_cmd_dispatch(unsigned char cmd, const unsigned char *dat
     if (rule->mode == FM_ONLY || (rule->mode == BT_ONLY && !car_device_in_bt())) {
         return reject(CAR_CMD_WRONG_MODE, 0x06);
     }
+    /* 第二步，先检查载荷长度，再读参数。08 至少要有 1 字节，缺少模式时
+     * 在这里直接回 01 05，下面的 switch 和 cp_command 都不会执行。 */
     if ((len && !data) || len < rule->minimum || len > CAR_FRAME_MAX_PAYLOAD) {
+        CAR_TRACE("[拒绝] car_cmd_dispatch cmd=0x%02X 参数无效，最少 %u 字节\n",
+                  (unsigned int)cmd, (unsigned int)rule->minimum);
         return reject(CAR_CMD_BAD_ARGUMENT, 0x05);
     }
 
+    /* 第三步，按命令分发。TCFG_CARPLAY_ENABLE 是编译开关，上电打印可核对。
+     * 设为 1 时四种投屏都走 carplay.c，运行时由 08 后面的模式字节选择。 */
     switch (cmd) {
 #if TCFG_CARPLAY_ENABLE
-    /* 先经过上方长度检查，尤其是 08 必须带模式字节。连接命令及数据
-     * 在同一任务处理，保证 C1 不会与通道切换或 UART 回包并发。 */
+    case GX_BT_SET_RFCOMUUID_CONN:       /* 0x08 选择投屏模式，发布对应 RFCOMM 服务 */
+        /* 调试 08 在这里下断点，跟进 cp_command 的同名 case 看模式切换。 */
+        CAR_TRACE("[分发] car_cmd_dispatch -> cp_command GX_BT_SET_RFCOMUUID_CONN\n");
+        return cp_command(cmd, data, len);
+
+    /* 以下命令共用最后一行 return。连接控制和透传在同一任务中按帧序执行。 */
     case MY_TURN_ON_BT:                  /* 0x02 开启经典蓝牙 */
     case MY_TURN_OFF_BT:                 /* 0x03 关闭经典蓝牙并断开连接 */
-    case GX_BT_SET_RFCOMUUID_CONN:       /* 0x08 选择投屏模式，发布对应 RFCOMM 服务 */
     case MY_IAP_GET_DATA_NEW:            /* 0x0B HiCar 下行透传，首字节为通道号 */
     case GX_SET_BLE_ADV_DATA:            /* 0xAF 缓存 BLE 广播数据或扫描响应 */
     case GX_SET_HID_RADIO_FREQ_START:    /* 0xB5 使用已缓存的数据开启 BLE 广播 */
@@ -166,13 +176,10 @@ enum car_cmd_result car_cmd_dispatch(unsigned char cmd, const unsigned char *dat
     case MY_CARPLAY_RECONN:              /* 0xD5 主控请求经典蓝牙回连，HiCar 也使用此命令 */
         return cp_command(cmd, data, len);
 #else
-    case GX_BT_SET_RFCOMUUID_CONN:       /* 0x08 选择投屏模式，发布对应 RFCOMM 服务 */
-        /*
-         * AC695 的 SET_RFCOMUUID_CONN 上电初值为 0，收到相同值直接退出。
-         * 当前尚无服务注册成功的路径，缓存保持初值。未接入的请求不得更改
-         * 缓存，否则主控第二次重试同一投屏模式时就会被当成重复设置吞掉。
-         * 接入 RFCOMM 后在这里比较实际注册成功的模式，不能只记最后收到的值。
-         */
+    case GX_BT_SET_RFCOMUUID_CONN:       /* 0x08 仅在编译时关闭投屏的版本中生效 */
+        /* 这个版本没有 cp_command。上电只支持普通蓝牙，08 00 按重复命令静默，
+         * 其他值每次都回 01 02，不能缓存未执行的模式。 */
+        CAR_TRACE("[分发] car_cmd_dispatch 投屏未编译，08 参数=%u\n", (unsigned int)data[0]);
         if (data[0] != 0) {
             return reject(CAR_CMD_PENDING, 0x02);
         }

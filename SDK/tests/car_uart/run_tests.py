@@ -3,6 +3,7 @@
 使用 Python 3.9 及以上版本。既不打开串口，也不运行下载脚本。
 示例
     python tests/car_uart/run_tests.py
+    python tests/car_uart/run_tests.py --trace
     python tests/car_uart/run_tests.py --br67
     python tests/car_uart/run_tests.py --cc C:/path/to/gcc.exe
 """
@@ -21,7 +22,27 @@ SDK = TESTS.parents[1]
 CAR = SDK / "apps/soundbox/car"
 
 
-def run_host(folder, cc):
+def check_trace(lines):
+    """车机命令在同一任务串行处理，每条开始之后必须先看到同命令的结束。"""
+    active = None
+    completed = 0
+    for line in lines:
+        if line.startswith("[CAR][开始]"):
+            cmd = re.search(r"cmd=0x([0-9A-F]{2})", line)
+            if active or not cmd or cmd[1] in ("0B", "C1", "B1"):
+                raise SystemExit(f"命令跟踪入口异常，上一条为 {active}，当前为 {line}")
+            active = cmd[1]
+        elif line.startswith("[CAR][结束]"):
+            if not active or f"cmd=0x{active} " not in line:
+                raise SystemExit(f"命令跟踪结束不匹配，期望 {active}，当前为 {line}")
+            active = None
+            completed += 1
+    if active or not completed:
+        raise SystemExit("命令跟踪缺少完整的开始和结束记录。")
+    print(f"PASS: {completed} 条命令的开始和结束逐条匹配")
+
+
+def run_host(folder, cc, show_trace):
     """使用本机 GCC 编译产品源码。只替换硬件层，运行时的断言必须保留。"""
     compiler = shutil.which(cc or "gcc")
     if not compiler and not cc:
@@ -38,7 +59,8 @@ def run_host(folder, cc):
     # 使用真实的状态机及 SDP/EIR 字节表，模拟底层蓝牙回调、VM、时钟和 UART。
     # 第三组单独验证 SPP 适配层，使用 SDK 头文件替身检查实际传给库的参数。
     groups = [
-        ("UART", ["-DTCFG_CARPLAY_ENABLE=0", *sources, TESTS / "test_frame.c", TESTS / "test_cmd.c"]),
+        ("UART", ["-DCARPLAY_HOST_TEST", "-DTCFG_CARPLAY_ENABLE=0", *sources,
+                  TESTS / "test_frame.c", TESTS / "test_cmd.c"]),
         ("CarPlay/Android Auto/CarLife/HiCar", ["-DCARPLAY_HOST_TEST", *sources, CAR / "carplay.c", CAR / "carplay_sdp.c",
                      "-I", TESTS, CAR / "car_ble.c",
                      TESTS / "test_carplay.c"]),
@@ -54,7 +76,16 @@ def run_host(folder, cc):
                  *extra, "-I", CAR, "-o", output],
                 cwd=folder, env=env, check=True,
             )
-            subprocess.run([output], cwd=folder, env=env, check=True, timeout=30)
+            # 平时只显示验收结果和原有诊断。指定 --trace 或测试失败时保留完整输出。
+            result = subprocess.run([output], cwd=folder, env=env, stdout=subprocess.PIPE, timeout=30)
+            lines = result.stdout.decode("utf-8", errors="replace").splitlines()
+            for line in lines:
+                if show_trace or result.returncode or not line.startswith("[CAR]["):
+                    print(line)
+            result.check_returncode()
+            # SPP 组只编译通道适配层，不经过车机命令入口。
+            if label != "SPP" and (show_trace or any(line.startswith("[CAR][") for line in lines)):
+                check_trace(lines)
 
 
 def check_linked_carplay(compiler_bin, elf):
@@ -218,11 +249,12 @@ def run_br67(folder):
 def main():
     options = argparse.ArgumentParser(description=__doc__)
     options.add_argument("--cc", help="PC 端 GCC 的路径")
+    options.add_argument("--trace", action="store_true", help="显示 PC 模拟的车机命令跟踪")
     options.add_argument("--br67", action="store_true", help="同时检查 BR67 全量构建")
     args = options.parse_args()
     # 任何测试失败均返回非零退出码。退出时清理本次临时文件，保留用户的原构建产物。
     with tempfile.TemporaryDirectory(prefix="ac2006_car_") as temp:
-        run_host(Path(temp), args.cc)
+        run_host(Path(temp), args.cc, args.trace)
         if args.br67:
             run_br67(Path(temp))
 

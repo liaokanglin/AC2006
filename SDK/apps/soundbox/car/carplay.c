@@ -1,4 +1,4 @@
-#include "car_config.h"
+#include "car_trace.h"
 #if TCFG_CARPLAY_ENABLE
 #include "carplay.h"
 #include "carplay_port.h"
@@ -56,8 +56,10 @@ static volatile struct {
     unsigned int sdp_busy, sdp_misses, scan_errors, control_errors;
 } cp_stats; /* 供验收时查看，不占用业务串口 */
 
-/* enabled 为本次上电是否允许经典蓝牙，mode 为主控 08 的缓存值。
- * 03 只关闭蓝牙，不改变 08 的重复命令语义。opened 只由 02/03 写入 VM。 */
+/* 看 08 切换要分清四个状态：
+ * mode 是主控选中的目标，cp_sdp_mode() 才是手机当前能查询的投屏服务。
+ * enabled 是主控是否允许开蓝牙，ready 是协议栈是否已初始化。
+ * 03 只关闭蓝牙，保留 mode。只有 02/03 把开关 opened 写入 VM。 */
 enum page_state { PAGE_IDLE, PAGE_WANTED, PAGE_ACTIVE, PAGE_LISTEN };
 static struct {
     struct cp_settings saved;
@@ -73,6 +75,28 @@ static struct {
     unsigned char requested, retry;
     unsigned int retry_start, last_try;
 } link_state;
+
+#if CAR_TRACE_ENABLED
+/* 模式号和串口 08 的首字节一致。收到非法值时也要能打印，不能直接拿它查表。 */
+static const char *mode_name(unsigned char mode)
+{
+    switch (mode) {
+    case CP_MODE_BT:           return "普通蓝牙";
+    case CP_MODE_CARPLAY:      return "CarPlay";
+    case CP_MODE_ANDROID_AUTO: return "Android Auto";
+    case CP_MODE_CARLIFE:      return "CarLife";
+    case CP_MODE_HICAR:        return "HiCar";
+    default:                   return "无效";
+    }
+}
+
+/* 目标为 HiCar 时也可能暂时没有对外服务。SDP=0 说明投屏 UUID 还不可见。 */
+static const char *published_service(void)
+{
+    unsigned char mode = cp_sdp_mode();
+    return mode == CP_MODE_BT ? "无投屏服务" : mode_name(mode);
+}
+#endif
 
 /* FE35 和 FE36 可任意顺序建链、收发、断开。每路独立保存两帧数据及发送
  * 进度，不能让另一路的唤醒释放本路额度。同一手机底层共用 SPP 发送链表。 */
@@ -116,6 +140,7 @@ void cp_init(void)
     }
     if (!lock_ready && cp_port_init()) {
         cp_stats.start_errors++;
+        CAR_TRACE("[启动] cp_init 创建事件锁失败\n");
         return;
     }
     lock_ready = 1;
@@ -129,6 +154,7 @@ void cp_init(void)
     }
     link_state.enabled = link_state.saved.opened && cp_soft_reset();
     initialized = 1;
+    CAR_TRACE("[启动] cp_init 完成 enabled=%u 等待 CP_READY\n", (unsigned int)link_state.enabled);
 }
 
 void cp_uart_failed(void)
@@ -284,25 +310,32 @@ static void set_scan(unsigned char enabled)
     flush_scan();
 }
 
-/* HiCar 需要 A、B 两个句柄，其余模式只用 A。READY 之前收到的命令只更新选择。
- * 切换期间先撤销发布，等旧 BR_DOWN 后才公布新服务，防止手机查到
- * 新 UUID 却还在用上一条会话的通道。重复 02 不需要重新分配句柄。 */
+/* 08 切模式、02 开蓝牙、03 关蓝牙和 CP_READY 都从这里更新服务。
+ * 返回 0 也可能在等初始化或等断开。只有 cp_sdp_publish 更新了对外可见的
+ * 记录，手机才可以查到新 UUID。真正建链还要等 CP_BR_UP、CP_SPP_UP。 */
 static int apply_service(void)
 {
+    CAR_TRACE("[服务] apply_service 目标=%s enabled=%u ready=%u\n",
+              mode_name(link_state.mode), (unsigned int)link_state.enabled, (unsigned int)link_state.ready);
     if (!link_state.ready) {
+        CAR_TRACE("[等待] 协议栈未就绪，等 CP_READY 再执行 apply_service\n");
         return 0;
     }
     set_scan(0);
     if (!link_state.enabled) {
         cp_sdp_publish(CP_MODE_BT);
+        CAR_TRACE("[服务] 蓝牙关闭，已隐藏投屏服务\n");
         return 0;
     }
-    /* B 分配失败时不发布不完整的双通道服务。保留已创建的 A 供下次重试，
+    /* 普通蓝牙不需要 SPP，单通道投屏只需 A，HiCar 需要 A 和 B。
+     * B 分配失败时不发布不完整的双通道服务。保留已创建的 A 供下次重试，
      * 退出 HiCar 后 B 的 SDP 被过滤，额外的 B 入连在 channel_up 中拒绝。 */
     unsigned char required = link_state.mode == CP_MODE_HICAR ? 2 :
                              link_state.mode == CP_MODE_BT ? 0 : 1;
     while (link_state.servers < required) {
         if (cp_spp_start(link_state.servers)) {
+            CAR_TRACE("[服务] cp_spp_start 通道%s失败，撤销投屏服务\n",
+                      link_state.servers == CP_CH_A ? "A" : "B");
             /* 若海奇已在 CP_READY 前给出 B5，退回普通模式时也要撤销本轮
              * 发现请求，否则 FE36 分配失败后可能用派生地址发送 HiCar 包。 */
             if (link_state.mode == CP_MODE_HICAR) {
@@ -319,12 +352,14 @@ static int apply_service(void)
         /* 即使断开命令提交失败，也不能在旧手机仍在线时改写 SDP。
          * 保留主控的选择，等实际断开事件到达后由 br_down 恢复服务。 */
         cp_sdp_publish(CP_MODE_BT);
+        CAR_TRACE("[等待] 隐藏投屏服务，等旧连接 CP_BR_DOWN 后再发布\n");
         return 0;
     }
     cp_sdp_publish(link_state.mode);
     if (!link_state.br && !any_spp()) {
         set_scan(1);
     }
+    CAR_TRACE("[服务] apply_service 完成 SDP=%s\n", published_service());
     return 0;
 }
 
@@ -348,6 +383,7 @@ static void channel_down(unsigned char ch)
     stream->closing = 0;
     if (stream->up) {
         stream->up = 0;
+        CAR_TRACE("[事件] channel_down 本地通道 0x%02X 已断开\n", (unsigned int)cp_local_id(ch));
         link_state.last_ch = CP_CHANNELS; /* 旧版任一通道断开就清除 gx_iap2_id */
         cp_spp_bind(ch, NULL);
         /* AC695 每路断开各发一帧空 CF。不能给 CF 追加通道号或当作 BR 断开。 */
@@ -406,6 +442,7 @@ static void request_page(unsigned char reconnect)
     /* 主控重复开蓝牙时保留当前 iAP2 回连。若刚发了 03 或 CC，旧手机
      * 仍在断开，先登记新请求，等 HCI 确认断开后再寻呼。 */
     if (!link_state.dropping && (link_state.br || any_spp())) {
+        CAR_TRACE("[寻呼] request_page 手机已在线，跳过\n");
         return;
     }
     cancel_page();
@@ -413,6 +450,10 @@ static void request_page(unsigned char reconnect)
     if (valid_addr(link_state.saved.mac)) {
         link_state.requested = reconnect;
         link_state.page = PAGE_WANTED;
+        CAR_TRACE("[寻呼] request_page 已登记，ready=%u 正在断开=%u\n",
+                  (unsigned int)link_state.ready, (unsigned int)link_state.dropping);
+    } else {
+        CAR_TRACE("[寻呼] request_page 无有效历史地址，跳过\n");
     }
 }
 
@@ -457,6 +498,10 @@ static void run_timers(void)
         link_state.page = PAGE_LISTEN;
     } else if (link_state.page == PAGE_WANTED ||
                (link_state.page == PAGE_LISTEN && now - link_state.page_start >= CP_LISTEN_MS)) {
+        /* 只打印本轮请求的首次调用。后面的周期寻呼不重复打印。 */
+        if (link_state.page == PAGE_WANTED) {
+            CAR_TRACE("[寻呼] run_timers -> cp_page 发起经典蓝牙寻呼\n");
+        }
         cp_page(link_state.saved.mac);
         link_state.page_start = now;
         link_state.page = PAGE_ACTIVE;
@@ -622,6 +667,7 @@ static void br_up(const struct cp_message *msg)
         return;
     }
     link_state.br = 1;
+    CAR_TRACE("[事件] CP_BR_UP 经典蓝牙已连接，模式=%s\n", mode_name(link_state.mode));
     memcpy(link_state.peer, msg->addr, 6);
     link_state.page = PAGE_IDLE; /* 已成功，不能再投递取消命令打断新连接 */
     set_scan(0);
@@ -663,6 +709,7 @@ static void br_down(void)
         /* 08 切换后可能紧跟另一次 08，只发布现在选中的最后一种服务。 */
         cp_sdp_publish(link_state.mode);
         set_scan(1);
+        CAR_TRACE("[服务] br_down 完成 SDP=%s\n", published_service());
     }
 }
 
@@ -684,6 +731,8 @@ static void channel_up(const struct cp_message *msg)
         ((link_state.br || any_spp()) && !same_peer(addr)) ||
         (link_state.mode == CP_MODE_CARPLAY && link_state.company &&
          link_state.company != CP_IOS) || cp_spp_bind(ch, addr)) {
+        CAR_TRACE("[事件] CP_SPP_UP 拒绝通道 0x%02X，目标=%s 事件模式=%s\n",
+                  (unsigned int)cp_local_id(ch), mode_name(link_state.mode), mode_name(msg->mode));
         cp_spp_disconnect(ch, addr);
         return;
     }
@@ -691,6 +740,8 @@ static void channel_up(const struct cp_message *msg)
      * 同一手机，迟到的同址 BR_UP 不得重启查询或再次发送 C0。 */
     memcpy(link_state.peer, addr, 6);
     streams[ch].up = 1;
+    CAR_TRACE("[事件] CP_SPP_UP %s 本地通道 0x%02X 已连接\n",
+              mode_name(msg->mode), (unsigned int)cp_local_id(ch));
     link_state.last_ch = ch;
     link_state.page = PAGE_IDLE;
     cancel_retry();
@@ -719,12 +770,14 @@ static void consume(const struct cp_message *msg)
 {
     switch (msg->type) {
     case CP_READY:
+        CAR_TRACE("[事件] CP_READY 协议栈就绪，按最后一次选择更新服务\n");
         link_state.ready = 1;
         cp_sdp_install();
         flush_control();
         if (apply_service()) {
             /* 提前收到 08 后若栈资源不足，让主控重发相同选择仍能重试。 */
             link_state.mode = CP_MODE_BT;
+            CAR_TRACE("[服务] CP_READY 注册失败，目标退回普通蓝牙\n");
             cancel_page();
             cancel_retry();
         }
@@ -738,12 +791,14 @@ static void consume(const struct cp_message *msg)
     case CP_BR_DOWN:
         if ((link_state.br || any_spp() || link_state.dropping) &&
             (!valid_addr(msg->addr) || same_peer(msg->addr))) {
+            CAR_TRACE("[事件] CP_BR_DOWN 经典蓝牙已断开，进入 br_down\n");
             br_down();
         }
         break;
     case CP_PAGE_TIMEOUT:
         if (link_state.page != PAGE_IDLE &&
             (!valid_addr(msg->addr) || !memcmp(link_state.saved.mac, msg->addr, 6))) {
+            CAR_TRACE("[事件] CP_PAGE_TIMEOUT 寻呼超时，结束本轮请求\n");
             cancel_page();
             cancel_retry();
             set_scan(link_state.enabled);
@@ -911,6 +966,8 @@ static enum car_cmd_result hicar_request(const unsigned char *data, unsigned sho
         return CAR_CMD_WRONG_MODE;
     }
     ch = data[0] == 0 ? CP_CH_A : CP_CH_B;
+    CAR_TRACE("[通道] hicar_request 请求 %s，BR=%u SDP=%s\n",
+              ch == CP_CH_A ? "FE35" : "FE36", (unsigned int)link_state.br, published_service());
     if (!link_state.enabled || !link_state.ready || !link_state.br ||
         link_state.dropping || link_state.drop_pending || link_state.erase_pending ||
         cp_sdp_mode() != CP_MODE_HICAR || ch >= link_state.servers ||
@@ -921,6 +978,7 @@ static enum car_cmd_result hicar_request(const unsigned char *data, unsigned sho
     }
     if (result < 0) {
         /* 本地缺少有效链路或服务。不能用 VM 中的历史地址替代当前 BR 手机。 */
+        CAR_TRACE("[通道] 链路或服务不可用，未提交查询\n");
         reason = 0x05;
         car_app_reply(MY_CMD_ERR, &reason, 1);
         return CAR_CMD_MATCHED;
@@ -941,47 +999,60 @@ static enum car_cmd_result hicar_request(const unsigned char *data, unsigned sho
 enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, unsigned short len)
 {
     if (!initialized) {
+        CAR_TRACE("[拒绝] cp_command 车机模块尚未初始化\n");
         return unavailable();
     }
     switch (cmd) {
-    case GX_SET_BLE_ADV_DATA:
-    case GX_SET_HID_RADIO_FREQ_START:
-    case GX_SET_HID_RADIO_FREQ_STOP:
-    case GX_GET_HID_DEVICE_STATUS:
+    case GX_SET_BLE_ADV_DATA:            /* 0xAF 更新广播数据或扫描响应 */
+    case GX_SET_HID_RADIO_FREQ_START:    /* 0xB5 申请开播 */
+    case GX_SET_HID_RADIO_FREQ_STOP:     /* 0xB6 申请停播 */
+    case GX_GET_HID_DEVICE_STATUS:       /* 0xB7 查询 BLE 是否已连接 */
+        /* AF 只缓存数据，B5/B6 提交请求。实际开播、停播由 car_ble_poll 推进。 */
+        CAR_TRACE("[分发] cp_command -> car_ble_command\n");
         return car_ble_command(cmd, data, len);
-    case GX_BT_SET_RFCOMUUID_CONN:
-        /* 上层已检查至少一个参数。重复 08 按 AC695 静默，不能中断现有连接。 */
+    case GX_BT_SET_RFCOMUUID_CONN:       /* 0x08 主控切换投屏模式的实际入口 */
+        /* 1. car_cmd_dispatch 已检查 len >= 1。只看第一个字节：
+         * 00 普通蓝牙，01 CarPlay，02 Android Auto，03 CarLife，04 HiCar。 */
+        CAR_TRACE("[模式] 08 %02X 当前=%s 请求=%s\n",
+                  (unsigned int)data[0], mode_name(link_state.mode), mode_name(data[0]));
         if (data[0] > CP_MODE_HICAR) {
+            CAR_TRACE("[拒绝] 无效模式，保留原选择\n");
             return unavailable();
         }
         if (data[0] == link_state.mode) {
+            /* 比较主控目标，等 CP_READY 或 CP_BR_DOWN 时也算重复。03 后要用
+             * 02 重新开启蓝牙，重发相同的 08 不会再次执行 apply_service。 */
+            CAR_TRACE("[模式] 重复选择，跳过切换且不回包，SDP=%s\n", published_service());
             return CAR_CMD_MATCHED;
         }
-        /* 量产 carplay_bluetooth_init 切换时断开旧手机。先停止旧模式的
-         * 回连与转发，避免旧 C1 / C2 混到新会话。已有断开请求时只改目标，
-         * 没有手机时保留主控提前发来的 02 寻呼，避免丢失启动阶段回连。 */
+        /* 2. 清理上一轮连接。手机在线时先停转发、请求断开，已在断开就只改目标。
+         * 没有连接时，普通蓝牙切到单通道投屏保留之前的寻呼，切到 HiCar 则取消。 */
         if (link_state.br || any_spp()) {
             if (!link_state.dropping) {
+                CAR_TRACE("[模式] disconnect_phone 请求断开旧手机\n");
                 disconnect_phone();
             }
         } else if (link_state.mode != CP_MODE_BT || data[0] == CP_MODE_HICAR) {
-            /* HiCar 的 02 不自动寻呼，切入时也取消提前收到的普通模式寻呼。 */
+            CAR_TRACE("[模式] 清除旧模式的重试和寻呼请求\n");
             cancel_retry();
             cancel_page();
         }
-        /* 旧会话的 Nearby 包只能在 HiCar 下发送。即使同一批 UART 数据中
-         * 紧跟新模式的 AF / B5，也先撤销旧的开播请求，再按帧序处理新请求。 */
+        /* 3. 离开 HiCar 先撤销旧 Nearby 广播，再处理下一帧 AF / B5。 */
         if (link_state.mode == CP_MODE_HICAR) {
+            CAR_TRACE("[模式] car_ble_leave_hicar 撤销旧广播请求\n");
             car_ble_leave_hicar();
         }
+        /* 4. 记下目标并申请服务。分配失败必须回退，主控重发同一个 08 才能重试。
+         * 受理后走 switch 末尾的统一应答，即使还在等待蓝牙事件也会回 00。 */
         link_state.mode = data[0];
         link_state.enabled = 1;
         if (apply_service()) {
             link_state.mode = CP_MODE_BT;
+            CAR_TRACE("[模式] 注册失败，目标退回普通蓝牙\n");
             return unavailable();
         }
         break;
-    case MY_TURN_ON_BT:
+    case MY_TURN_ON_BT:                  /* 0x02 按已选模式开启蓝牙，不改变模式 */
         link_state.enabled = 1;
         if (apply_service()) {
             return unavailable();
@@ -994,9 +1065,11 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
          * 等待海奇发 FA，不能沿用苹果和 CarLife 的主动查询策略。 */
         if (link_state.mode != CP_MODE_HICAR) {
             request_page(link_state.saved.auto_connect);
+        } else {
+            CAR_TRACE("[寻呼] HiCar 的 02 只开蓝牙，不发起寻呼\n");
         }
         break;
-    case MY_TURN_OFF_BT:
+    case MY_TURN_OFF_BT:                 /* 0x03 断开手机并隐藏服务，保留选择 */
         link_state.enabled = 0;
         disconnect_phone();
         apply_service();
@@ -1005,9 +1078,9 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
             save_settings();
         }
         break;
-    case GX_SET_HICAR_RECONNECT:
+    case GX_SET_HICAR_RECONNECT:         /* 0xFA 只申请指定通道，成功以 0A 上报为准 */
         return hicar_request(data, len);
-    case MY_IAP_GET_DATA_NEW:
+    case MY_IAP_GET_DATA_NEW:            /* 0x0B HiCar 双通道透传 */
         /* 量产 hicar_uart_payload_valid 要求帧长至少 12，即一个 local_id
          * 加至少一个数据字节。短帧静默。正常帧只剥掉通道号，不检查业务内容。 */
         if (len < 2) {
@@ -1018,33 +1091,36 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
         }
         /* 与旧板相同，未知通道和离线通道不透传，完整命令仍回 00。 */
         break;
-    case MY_IAP_GET_DATA:
+    case MY_IAP_GET_DATA:                /* 0xC1 旧版单通道透传 */
         /* C1 保留旧实现的最近连接通道语义，不剥首字节。HiCar 正常用 0B。 */
         if (link_state.last_ch < CP_CHANNELS) {
             send_phone(link_state.last_ch, data, len);
         }
         break;
-    case MY_GET_PHONE_NAME:
+    case MY_GET_PHONE_NAME:              /* 0xC6 先回手机名称 C7，再回 00 */
         report(MY_SEND_PHONE_NAME, link_state.name, link_state.name_len);
         return CAR_CMD_MATCHED;
-    case MY_GET_PHONE_MAC:
+    case MY_GET_PHONE_MAC:               /* 0xCA 先回手机地址 CB，再回 00 */
         report(MY_SEND_PHONE_MAC, link_state.peer, 6);
         return CAR_CMD_MATCHED;
-    case MY_DISCONNECT_PHONE:
+    case MY_DISCONNECT_PHONE:            /* 0xCC 请求断开当前手机 */
         if (link_state.mode == CP_MODE_HICAR) {
             /* 旧机只撤销本地补连任务，静默且不断 HCI。海奇控制版没有这种任务。 */
+            CAR_TRACE("[断开] HiCar 忽略 CC，保留连接\n");
             return CAR_CMD_MATCHED;
         }
         disconnect_phone();
         break;
-    case MY_RECONNECT_PHONE:
-    case MY_CARPLAY_RECONN:
+    case MY_RECONNECT_PHONE:             /* 0xCD 按已保存的地址回连手机 */
+    case MY_CARPLAY_RECONN:              /* 0xD5 与 CD 共用经典蓝牙回连入口 */
         /* 显式回连不依赖自动回连许可，仍需有效 MAC 和栈的回连标志。 */
         if (link_state.enabled) {
             request_page(1);
+        } else {
+            CAR_TRACE("[寻呼] 蓝牙开关已关闭，跳过回连\n");
         }
         break;
-    case MY_DELETE_PHONE:
+    case MY_DELETE_PHONE:                /* 0xCE 清除配对记录和回连地址 */
         /* 如果蓝牙未初始化，清除请求保留到 CP_READY 后执行。 */
         link_state.erase_pending = 1;
         disconnect_phone();
@@ -1055,6 +1131,8 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
     default:
         return unavailable();
     }
+    /* 只有 break 才到这里。上面的 return 已分别处理查询、错误或静默。
+     * 先推进可以立即执行的请求，再回 00。蓝牙事件由后续 cp_poll 处理。 */
     run_timers();
     answer_ok();
     return CAR_CMD_MATCHED;
