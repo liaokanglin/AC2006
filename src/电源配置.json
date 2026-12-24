@@ -47,7 +47,7 @@
           ],
           "formId": 101,
           "renderKey": "1011784086843554",
-          "defaultValue": "SYS_CLOCK_INPUT_PLL_RCL",
+          "defaultValue": "SYS_CLOCK_INPUT_BT_OSC",
           "saveWay": "macro",
           "uuid": "TCFG_CLOCK_SYS_SRC",
           "eventField": [],
