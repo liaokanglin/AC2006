@@ -534,6 +534,69 @@ static void test_deadline(void)
     br_down();
 }
 
+/* 重放实机厂商通知与按地址查询不一致的情况。两种先后顺序下，
+ * iPhone 都要能被动接入。回连时还要在 1 秒后主动查询 FE。 */
+static void test_company_order(void)
+{
+    const unsigned char notice = 1, incoming = 0, reconnect = 1;
+    const unsigned char old[6] = {9, 8, 7, 6, 5, 4};
+    unsigned int before = local_closes, fe = queries;
+    company = 2;
+    for (int early = 0; early <= 1; ++early) {
+        if (early) {
+            event(CP_COMPANY, phone, &notice, 1);
+        }
+        event(CP_BR_UP, phone, &incoming, 1);
+        expect(0x06, (unsigned char[]){1}, 1);
+        if (!early) {
+            advance(37);
+            event(CP_COMPANY, phone, &notice, 1);
+        }
+        /* 已识别苹果后，模拟一次无地址通知和暂时读不到 VM 的情况。 */
+        company = 0;
+        event(CP_COMPANY, NULL, &notice, 1);
+        company = 2;
+        event(CP_COMPANY, old, &notice, 1);
+        advance(147);
+        event(CP_SPP_UP, phone, NULL, 0);
+        assert(local_closes == before && bound);
+        expect(0xc0, service_uuid, 16);
+        event(CP_SPP_DOWN, phone, NULL, 0);
+        expect(0xcf, NULL, 0);
+        br_down();
+    }
+    request(0xd5, NULL, 0);
+    expect_ok();
+    event(CP_BR_UP, phone, &reconnect, 1);
+    expect(0x06, (unsigned char[]){1}, 1);
+    event(CP_COMPANY, phone, &notice, 1);
+    advance(1000);
+    assert(queries == fe + 1);
+    br_down();
+
+    /* 连接初期厂商未知，事件到来时 VM 已更新，应重新读取并正常入连。 */
+    company = 0;
+    event(CP_BR_UP, phone, &incoming, 1);
+    expect(0x06, (unsigned char[]){1}, 1);
+    company = 2;
+    event(CP_COMPANY, phone, &notice, 1);
+    event(CP_SPP_UP, phone, NULL, 0);
+    expect(0xc0, service_uuid, 16);
+    event(CP_SPP_DOWN, phone, NULL, 0);
+    expect(0xcf, NULL, 0);
+    br_down();
+
+    /* 确保新的连接不会继承苹果判定。非苹果设备不能靠一条事件通过过滤。 */
+    company = 1;
+    event(CP_BR_UP, phone, &incoming, 1);
+    expect(0x06, (unsigned char[]){1}, 1);
+    event(CP_COMPANY, phone, (unsigned char[]){2}, 1);
+    event(CP_SPP_UP, phone, NULL, 0);
+    assert(!count && !bound && local_closes == before + 1);
+    br_down();
+    company = 2;
+}
+
 static void test_late_events(void)
 {
     /* 不同地址的旧连接可能迟到，不能更新名字、转发字节或断开当前手机。 */
@@ -1386,6 +1449,7 @@ int main(void)
     test_incoming();
     test_stream();
     test_first_tx_failure();
+    test_company_order();
     test_late_events();
     test_reconnect(0xcd, 2);
     test_reconnect(0xd5, 2);

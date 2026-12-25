@@ -161,7 +161,7 @@ void cp_init(void)
     }
     link_state.enabled = link_state.saved.opened && cp_soft_reset();
     initialized = 1;
-    CP_LOG("TRACE v1 saved_peer=%u auto=%u\n", (unsigned)valid_addr(link_state.saved.mac),
+    CP_LOG("TRACE v2 saved_peer=%u auto=%u\n", (unsigned)valid_addr(link_state.saved.mac),
            (unsigned)link_state.saved.auto_connect);
     CAR_TRACE("[启动] cp_init 完成 enabled=%u 等待 CP_READY\n", (unsigned int)link_state.enabled);
 }
@@ -566,6 +566,7 @@ static void run_timers(void)
     link_state.last_try = now;
     if (!link_state.company) {
         link_state.company = cp_company(link_state.peer);
+        CP_LOG("FE refresh vm=%u\n", (unsigned)link_state.company);
     }
     /* 量产代码每秒尝试一次。BR67 在 SDP 主通道忙或上一条 UUID 尚未
      * 处理完时自行拒绝重复提交。返回 0 也不能作为上报 C0 的依据。 */
@@ -771,6 +772,13 @@ static void channel_up(const struct cp_message *msg)
     if (streams[ch].up && same_peer(addr)) {
         return;
     }
+    /* 记录过滤前的状态，便于和 BIND、SPP_UP、C0 三处日志逐步比对。 */
+    if (link_state.mode == CP_MODE_CARPLAY) {
+        CP_LOG("SPP check local=0x%02X company=%u vendor_ok=%u br=%u same=%u servers=%u\n",
+               (unsigned)cp_local_id(ch), (unsigned)link_state.company,
+               (unsigned)(!link_state.company || link_state.company == CP_IOS),
+               (unsigned)link_state.br, (unsigned)same_peer(addr), (unsigned)link_state.servers);
+    }
     /* 通道 0x0A 本身不能区分投屏模式。必须核对事件入队时的发布状态。
      * 只在苹果模式沿用已验证的 iOS 厂商过滤，安卓设备厂商值并不统一。 */
     if (!link_state.enabled || !uuid || msg->mode != link_state.mode || ch >= link_state.servers ||
@@ -828,6 +836,34 @@ static void channel_up(const struct cp_message *msg)
     }
 }
 
+/* 仅处理 CarPlay 的厂商通知。实机上同一部 iPhone 曾先读到 VM=2，
+ * 37 ms 后又收到 event=1。直接用事件覆盖会拒绝 0x0A 入连，也会阻止 FE 查询。
+ * 在车机任务中只把事件当作重新查询的提示，按当前 BR 手机地址核对。 */
+static void refresh_apple_company(const struct cp_message *msg)
+{
+    unsigned char previous = link_state.company;
+    unsigned char vm;
+
+    if (!msg->len || !link_state.br) {
+        /* BR_UP 尚未到达时没有可核对的当前地址，稍后由 br_up 自行读取。 */
+        CP_LOG("COMPANY skip br=%u len=%u\n", (unsigned)link_state.br, (unsigned)msg->len);
+        return;
+    }
+    if (valid_addr(msg->addr) && !same_peer(msg->addr)) {
+        CP_LOG("COMPANY skip other_peer\n");
+        return;
+    }
+    /* 无地址通知也只读当前手机。VM 暂时未知时保留本次连接的判定，
+     * 从未识别过则仍为 0，后续由苹果回连定时器重查。br_down 会清零。 */
+    vm = cp_company(link_state.peer);
+    link_state.company = vm ? vm : previous;
+    CP_LOG("COMPANY event=%u prev=%u vm=%u use=%u conflict=%u retry=%u\n",
+           (unsigned)msg->info[0], (unsigned)previous, (unsigned)vm,
+           (unsigned)link_state.company,
+           (unsigned)(link_state.company && msg->info[0] != link_state.company),
+           (unsigned)link_state.retry);
+}
+
 static void consume(const struct cp_message *msg)
 {
     switch (msg->type) {
@@ -867,13 +903,10 @@ static void consume(const struct cp_message *msg)
         }
         break;
     case CP_COMPANY:
-        /* 厂商通知可能早于 BR_UP，需和后续按地址读取的 VM 值分开核对。 */
-        if (link_state.mode == CP_MODE_CARPLAY && msg->len) {
-            CP_LOG("COMPANY event=%u br=%u apply=%u\n", (unsigned)msg->info[0],
-                   (unsigned)link_state.br, (unsigned)(link_state.br &&
-                   (!valid_addr(msg->addr) || same_peer(msg->addr))));
-        }
-        if (link_state.br && msg->len && (!valid_addr(msg->addr) || same_peer(msg->addr))) {
+        if (link_state.mode == CP_MODE_CARPLAY) {
+            refresh_apple_company(msg);
+        } else if (link_state.br && msg->len && (!valid_addr(msg->addr) || same_peer(msg->addr))) {
+            /* 保持其他模式原有的事件处理。 */
             link_state.company = msg->info[0];
         }
         break;
