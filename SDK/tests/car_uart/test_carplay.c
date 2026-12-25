@@ -139,7 +139,8 @@ int cp_scan(unsigned char enabled)
     scanning = enabled;
     return 0;
 }
-void cp_page(const unsigned char *addr) { check_phone(addr); pages++; }
+static int page_rc;
+int cp_page(const unsigned char *addr) { check_phone(addr); pages++; return page_rc; }
 void cp_cancel_page(void) { cancels++; }
 /* 用一次性故障模拟命令队列满，只有真正提交成功时才累计次数。 */
 static int busy_drop, busy_erase;
@@ -481,17 +482,17 @@ static void test_reconnect(unsigned char cmd, unsigned char vendor)
     company = vendor;
     request(cmd, NULL, 0);
     expect_ok();
-    assert(pages == previous_pages + (vendor != 2));
-    assert(queries == previous_queries + (vendor == 2));
+    assert(pages == previous_pages + 1);
+    assert(queries == previous_queries);
     br_up(1);
     advance(999);
     advance(1);
     if (vendor == 2) {
-        assert(queries == previous_queries + 1);
+        assert(queries == previous_queries);
         event(CP_SPP_UP, phone, NULL, 0);
         expect(0xc0, service_uuid, 16);
         advance(2000);
-        assert(queries == previous_queries + 1);
+        assert(queries == previous_queries);
         event(CP_SPP_DOWN, phone, NULL, 0);
         expect(0xcf, NULL, 0);
     } else {
@@ -510,36 +511,33 @@ static void test_reconnect(unsigned char cmd, unsigned char vendor)
 
 static void test_deadline(void)
 {
-    /* 模拟 SDK 忙，等待监听窗口后只重发一次。跨毫秒计数翻转。 */
+    /* SDK 首次拒绝普通寻呼，跨计时翻转后自动重试，重复命令不打断。 */
     now_ms = UINT_MAX - 499u;
     unsigned int before = queries, plain = pages, cancelled = cancels;
     company = 2;
-    sdp_busy = 1;
+    page_rc = 5;
     request(0xd5, NULL, 0);
-    expect_ok();
-    request(0x02, NULL, 0);
     expect_ok();
     advance(9999);
-    assert(queries == before + 1 && pages == plain);
-    sdp_busy = 0;
+    assert(queries == before && pages == plain + 1 && cancels == cancelled);
+    page_rc = 0;
     advance(1);
-    assert(queries == before + 2);
     request(0x02, NULL, 0);
     expect_ok();
     request(0xd5, NULL, 0);
     expect_ok();
-    assert(queries == before + 2 && pages == plain && cancels == cancelled);
+    assert(queries == before && pages == plain + 2 && cancels == cancelled);
     br_up(1);
     event(CP_SDP_MISS, NULL, NULL, 0);
     for (unsigned int sec = 0; sec <= 60; ++sec) {
         advance(1000);
-        assert(!count && queries == before + 2 && pages == plain);
+        assert(!count && queries == before && pages == plain + 2);
     }
     br_down();
 }
 
 /* 重放实机厂商通知与按地址查询不一致的情况。两种先后顺序下，
- * iPhone 都要能被动接入。回连时在 BR 建链前提交 FE。 */
+ * iPhone 都要能被动接入。回连时只发普通寻呼。 */
 static void test_company_order(void)
 {
     const unsigned char notice = 1, incoming = 0, reconnect = 1;
@@ -575,7 +573,7 @@ static void test_company_order(void)
     expect(0x06, (unsigned char[]){1}, 1);
     event(CP_COMPANY, phone, &notice, 1);
     advance(1000);
-    assert(queries == fe + 1);
+    assert(queries == fe);
     br_down();
 
     /* 连接初期厂商未知，事件到来时 VM 已更新，应重新读取并正常入连。 */
@@ -631,20 +629,20 @@ static void test_late_events(void)
 }
 
 /* 重放 COM18 的开机 0x20，分别验证 BR 建链后识别出苹果和仍未命中缓存。
- * 两种情况都应只发一次 FE，等待实际 SPP_UP 后才上报 C0。 */
-static void test_fe_company_cache_miss(unsigned char after_br)
+ * 两种情况都应只发一次普通寻呼，等待实际 SPP_UP 后才上报 C0。 */
+static void test_br_company_cache_miss(unsigned char after_br)
 {
     unsigned int before = queries, plain = pages;
     company = 0x20;
     request(0x02, NULL, 0);
     expect_ok();
-    assert(queries == before + 1 && pages == plain);
+    assert(queries == before && pages == plain + 1);
     company = after_br;
     br_up(1);
     request(0xd5, NULL, 0);
     expect_ok();
     advance(5000);
-    assert(!count && queries == before + 1 && pages == plain);
+    assert(!count && queries == before && pages == plain + 1);
     event(CP_SPP_UP, phone, NULL, 0);
     expect(0xc0, service_uuid, 16);
     event(CP_SPP_DOWN, phone, NULL, 0);
@@ -652,26 +650,36 @@ static void test_fe_company_cache_miss(unsigned char after_br)
     br_down();
 }
 
-static void test_fe_boot_timeout(void)
+static void test_early_disconnect(void)
 {
-    /* 开机厂商缓存为空，历史 SPP 已成功。02 只发 FE，超时监听期间
-     * 重复 D5 不能抢跑。第二轮收到 HCI 超时后停止。 */
+    /* 重放 0x13 早断。先排除别的手机，再验证 D5 立即恢复、无需取消旧寻呼。
+     * 第二次断开没有 D5，监听 10 秒后自动重试。 */
     unsigned int before = queries, plain = pages, cancelled = cancels;
-    company = 0;
+    const unsigned char reason = 0x13, other[6] = {9, 8, 7, 6, 5, 4};
+    company = 0x20;
     request(0x02, NULL, 0);
     expect_ok();
-    assert(queries == before + 1 && pages == plain);
-    advance(6000);
-    assert(cancels == cancelled + 1 && scanning);
+    advance(4600);
+    event(CP_BR_DOWN, other, &reason, 1);
+    request(0x02, NULL, 0);
+    expect_ok();
+    assert(pages == plain + 1 && cancels == cancelled);
+    event(CP_BR_DOWN, phone, &reason, 1);
+    assert(!count && scanning && !cp_br_connected());
+    advance(1330);
     request(0xd5, NULL, 0);
     expect_ok();
+    assert(pages == plain + 2 && cancels == cancelled);
+    event(CP_BR_DOWN, phone, &reason, 1);
     advance(9999);
-    assert(queries == before + 1);
+    assert(!count && pages == plain + 2);
     advance(1);
-    assert(queries == before + 2);
-    event(CP_PAGE_TIMEOUT, phone, NULL, 0);
-    advance(20000);
-    assert(queries == before + 2 && pages == plain);
+    assert(pages == plain + 3 && queries == before && cancels == cancelled);
+    company = 2;
+    br_up(1);
+    event(CP_A2DP_UP, phone, NULL, 0);
+    assert(!count && cp_br_connected());
+    br_down();
 }
 
 static void test_page_schedule(void)
@@ -710,10 +718,10 @@ static void test_fast_reopen(void)
     expect_ok();
     assert(pages == previous && !scanning);
     br_down();
-    assert(pages == previous && queries == before + 1 && scanning);
+    assert(pages == previous + 1 && queries == before && scanning);
     br_up(1);
     advance(1000);
-    assert(queries == before + 1);
+    assert(queries == before);
     br_down();
 }
 
@@ -1505,9 +1513,9 @@ int main(void)
     test_reconnect(0xd5, 2);
     test_reconnect(0xd5, 1);
     test_deadline();
-    test_fe_company_cache_miss(2);
-    test_fe_company_cache_miss(0x20);
-    test_fe_boot_timeout();
+    test_br_company_cache_miss(2);
+    test_br_company_cache_miss(0x20);
+    test_early_disconnect();
     test_page_schedule();
     test_fast_reopen();
     test_overflow();

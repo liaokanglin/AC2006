@@ -89,10 +89,10 @@ int cp_scan(unsigned char enabled)
                           0, NULL) == CMD_PREPARE_ERR_CODE_OK ? 0 : -1;
 }
 
-void cp_page(const unsigned char *addr)
+int cp_page(const unsigned char *addr)
 {
     /* 只传已校验的 6 字节地址，不沿用旧工程传空指针模拟 HCI 超时的入口。 */
-    bt_cmd_prepare(USER_CTRL_START_CONNEC_VIA_ADDR, 6, (u8 *)addr);
+    return bt_cmd_prepare(USER_CTRL_START_CONNEC_VIA_ADDR, 6, (u8 *)addr);
 }
 
 void cp_cancel_page(void)

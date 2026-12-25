@@ -28,7 +28,7 @@ void cp_read_name(const unsigned char *addr);
 /* 扫描和寻呼是两件事。scan 同时设置可发现和可连接，page 按指定地址主动寻呼。 */
 /* 两个控制命令都入队才算成功。失败时业务层保留目标，稍后按原顺序重试。 */
 int cp_scan(unsigned char enabled);
-void cp_page(const unsigned char *addr);
+int cp_page(const unsigned char *addr);
 void cp_cancel_page(void);
 /* 断开及删除记录返回 1 表示命令队列暂忙，0 表示已提交，负数为其他错误。 */
 int cp_drop_br(void);

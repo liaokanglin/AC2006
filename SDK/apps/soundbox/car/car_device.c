@@ -9,6 +9,7 @@
 #include "car_device.h"
 #if TCFG_CARPLAY_ENABLE
 #include "carplay.h"
+#include "car_trace.h"
 #endif
 
 /*
@@ -49,6 +50,11 @@ static int car_stack_event(int *message)
             cp_post(CP_BR_UP, bt->args, &reconnect, 1);
         }
         break;
+    case BT_STATUS_CONN_HFP_CH:
+        if (cp_sdp_mode() == CP_MODE_CARPLAY) {
+            CP_LOG("HFP up\n");
+        }
+        break;
     case BT_STATUS_CONN_A2DP_CH:
         /* 与 AC695 的 bt.c 一致，A2DP 建链即通知，不必等手机开始播放音乐。
          * 复制事件本身的地址，交给业务任务核对当前手机和模式后再启动定时器。 */
@@ -74,6 +80,12 @@ static int car_stack_event(int *message)
 static int car_hci_event(int *message)
 {
     const struct bt_event *bt = (const struct bt_event *)message;
+#if TCFG_CARPLAY_ENABLE
+    /* app_core 只记录控制器事件，业务层仍等 BR_UP，避免提前通知主控。 */
+    if (cp_sdp_mode() == CP_MODE_CARPLAY && bt->event == HCI_EVENT_CONNECTION_COMPLETE) {
+        CP_LOG("HCI connection complete status=0x%02X\n", (unsigned)bt->value);
+    }
+#endif
     if (bt->event == HCI_EVENT_DISCONNECTION_COMPLETE) {
         /* 当前产品只连一台手机。仅 RFCOMM 断开不能清除 BR 连接状态。 */
 #if !TCFG_CARPLAY_ENABLE
@@ -81,7 +93,8 @@ static int car_hci_event(int *message)
 #endif
         sco_connected = 0;
 #if TCFG_CARPLAY_ENABLE
-        cp_post(CP_BR_DOWN, bt->args, NULL, 0);
+        unsigned char reason = (unsigned char)bt->value;
+        cp_post(CP_BR_DOWN, bt->args, &reason, 1);
     } else if ((bt->event == HCI_EVENT_CONNECTION_COMPLETE ||
                 bt->event == BTSTACK_EVENT_HCI_CONNECTIONS_DELETE) &&
                bt->value == ERROR_CODE_PAGE_TIMEOUT) {
