@@ -218,7 +218,7 @@ int cp_spp_connect(unsigned char ch, const unsigned char *addr, unsigned char mo
         carlife_queries++;
         return sdp_busy ? -1 : 0;
     }
-    assert(mode == CP_MODE_CARPLAY && (company == 2 || !company));
+    assert(mode == CP_MODE_CARPLAY && (company == 2 || !company || company == 0x20));
     assert(!memcmp(cp_phone_uuid, local_uuid, 15) && cp_phone_uuid[15] == 0xfe);
     assert(!cp_br_connected());
     queries++;
@@ -628,6 +628,28 @@ static void test_late_events(void)
     count = 0;
     event(CP_SPP_DOWN, phone, NULL, 0);
     assert(!count);
+}
+
+/* 重放 COM18 的开机 0x20，分别验证 BR 建链后识别出苹果和仍未命中缓存。
+ * 两种情况都应只发一次 FE，等待实际 SPP_UP 后才上报 C0。 */
+static void test_fe_company_cache_miss(unsigned char after_br)
+{
+    unsigned int before = queries, plain = pages;
+    company = 0x20;
+    request(0x02, NULL, 0);
+    expect_ok();
+    assert(queries == before + 1 && pages == plain);
+    company = after_br;
+    br_up(1);
+    request(0xd5, NULL, 0);
+    expect_ok();
+    advance(5000);
+    assert(!count && queries == before + 1 && pages == plain);
+    event(CP_SPP_UP, phone, NULL, 0);
+    expect(0xc0, service_uuid, 16);
+    event(CP_SPP_DOWN, phone, NULL, 0);
+    expect(0xcf, NULL, 0);
+    br_down();
 }
 
 static void test_fe_boot_timeout(void)
@@ -1483,6 +1505,8 @@ int main(void)
     test_reconnect(0xd5, 2);
     test_reconnect(0xd5, 1);
     test_deadline();
+    test_fe_company_cache_miss(2);
+    test_fe_company_cache_miss(0x20);
     test_fe_boot_timeout();
     test_page_schedule();
     test_fast_reopen();

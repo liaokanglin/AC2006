@@ -160,7 +160,7 @@ void cp_init(void)
     }
     link_state.enabled = link_state.saved.opened && cp_soft_reset();
     initialized = 1;
-    CP_LOG("TRACE v4 saved_peer=%u auto=%u\n", (unsigned)valid_addr(link_state.saved.mac),
+    CP_LOG("TRACE v5 saved_peer=%u auto=%u\n", (unsigned)valid_addr(link_state.saved.mac),
            (unsigned)link_state.saved.auto_connect);
     CAR_TRACE("[启动] cp_init 完成 enabled=%u 等待 CP_READY\n", (unsigned int)link_state.enabled);
 }
@@ -510,6 +510,18 @@ static void start_carlife_retry(const struct cp_message *msg)
              "A2DP up, retry 1500ms" : "SPP down, retry 1500ms");
 }
 
+/* BR67 按地址查不到厂商记录时可能返回 0x20。它和 0 都表示暂时未知，
+ * 不能当成非苹果拒绝 SPP，也不能直接认定为苹果。只处理 CarPlay 的查询结果。 */
+static unsigned char read_carplay_company(const unsigned char *addr, const char *stage)
+{
+    unsigned char raw = cp_company(addr);
+    unsigned char vendor = raw == 0x20 ? 0 : raw;
+    (void)stage; /* 关闭调试打印时仍能通过未使用参数检查。 */
+    CP_LOG("COMPANY read stage=%s raw=0x%02X use=%u\n",
+           stage, (unsigned)raw, (unsigned)vendor);
+    return vendor;
+}
+
 /* BR67 的带 UUID 连接命令本身就会建立 BR。普通寻呼先连上后，
  * 再补发 FE 会在蓝牙任务中命中连接数或同地址检查，留下未完成的 UUID。
  * 每轮只选一条路径，SDK 忙时不再追加普通寻呼。 */
@@ -517,7 +529,7 @@ static void start_page(unsigned int now)
 {
     link_state.page_start = now;
     if (link_state.mode == CP_MODE_CARPLAY) {
-        unsigned char vendor = cp_company(link_state.saved.mac);
+        unsigned char vendor = read_carplay_company(link_state.saved.mac, "page");
         /* 上电时 SDK 的厂商缓存可能为空。只有当前选中 CarPlay、历史地址
          * 曾经建立 SPP 且允许回连，才对未知厂商尝试 FE。明确非苹果仍走普通寻呼。 */
         int history = !vendor && link_state.saved.auto_connect;
@@ -525,6 +537,7 @@ static void start_page(unsigned int now)
                (unsigned)link_state.requested, (unsigned)vendor, (unsigned)history,
                (unsigned)link_state.servers);
         if (link_state.requested && (vendor == CP_IOS || history) && link_state.servers) {
+            CP_LOG("FE page start reason=%s\n", history ? "saved_spp" : "ios");
             int rc = cp_spp_connect(CP_CH_A, link_state.saved.mac, CP_MODE_CARPLAY);
             if (rc) {
                 cp_stats.sdp_busy++;
@@ -537,7 +550,9 @@ static void start_page(unsigned int now)
             }
             return;
         }
-        CP_LOG("PAGE plain BR, wait incoming SPP\n");
+        CP_LOG("PAGE plain BR, wait incoming SPP reason=%s\n",
+               !link_state.requested ? "not_requested" : !link_state.servers ? "no_server" :
+               vendor ? "non_ios" : "no_spp_history");
     }
     CAR_TRACE("[寻呼] run_timers -> cp_page 发起经典蓝牙寻呼\n");
     cp_page(link_state.saved.mac);
@@ -600,7 +615,7 @@ static void run_timers(void)
         } else if (now - link_state.last_try >= 5000u) {
             link_state.last_try = now;
             if (!link_state.company) {
-                link_state.company = cp_company(link_state.peer);
+                link_state.company = read_carplay_company(link_state.peer, "wait_spp");
             }
             CP_LOG("FE wait SPP elapsed=%u ms company=%u\n", elapsed, (unsigned)link_state.company);
         }
@@ -751,7 +766,8 @@ static void br_up(const struct cp_message *msg)
         link_state.retry = 1;
         link_state.retry_start = link_state.last_try = cp_now();
     }
-    link_state.company = cp_company(msg->addr);
+    link_state.company = link_state.mode == CP_MODE_CARPLAY ?
+                         read_carplay_company(msg->addr, "br_up") : cp_company(msg->addr);
     /* 在清请求、更新历史地址之前记录判定输入，不打印地址本身。 */
     if (link_state.mode == CP_MODE_CARPLAY) {
         CP_LOG("BR_UP reconn=%u requested=%u same=%u spp=%u vm_company=%u retry=%u\n",
@@ -887,7 +903,7 @@ static void refresh_apple_company(const struct cp_message *msg)
     }
     /* 无地址通知也只读当前手机。VM 暂时未知时保留本次连接的判定，
      * 从未识别过则仍为 0，后续由苹果回连定时器重查。br_down 会清零。 */
-    vm = cp_company(link_state.peer);
+    vm = read_carplay_company(link_state.peer, "event");
     link_state.company = vm ? vm : previous;
     CP_LOG("COMPANY event=%u prev=%u vm=%u use=%u conflict=%u retry=%u\n",
            (unsigned)msg->info[0], (unsigned)previous, (unsigned)vm,
