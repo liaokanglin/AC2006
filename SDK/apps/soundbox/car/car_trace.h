@@ -22,4 +22,8 @@
 #define CAR_TRACE(...) ((void)0)
 #endif
 
+/* 部分串口工具会过滤中文，苹果专项日志统一用 ASCII，搜索 [CP] 即可。
+ * 仍由 TCFG_CAR_CMD_TRACE 和板级调试开关控制，绝不输出地址或认证内容。 */
+#define CP_LOG(...) CAR_TRACE("[CP] " __VA_ARGS__)
+
 #endif /* CAR_TRACE_H */

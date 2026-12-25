@@ -1,4 +1,4 @@
-#include "app_config.h"
+#include "car_trace.h"
 
 #if TCFG_CARPLAY_ENABLE
 
@@ -80,9 +80,29 @@ static void spp_wakeup(void *hdl)
  * 调用了 multi_spp_connect_channel，不能重复发起连接或提前上报连通。
  * 查询失败时 SDK 不提供地址，重试周期和截止时间由业务任务管理。
  */
+#if CAR_TRACE_ENABLED
+/* SDK 回调可能持锁，只由回调递增计数。车机任务读取快照后再打印，
+ * 不向业务队列追加调试事件。查询命中与 RFCOMM 真正连上要分开看。 */
+static volatile unsigned int apple_sdp_hits;
+void cp_spp_trace_poll(void)
+{
+    static unsigned int reported;
+    unsigned int hits = apple_sdp_hits;
+    if (reported != hits) {
+        reported = hits;
+        CP_LOG("SDP hit flag=0 total=%u, check SPP_UP\n", hits);
+    }
+}
+#endif
+
 /* 禁止链接期内联，便于离线检查最终使用的回调及上板时下断点。 */
 __attribute__((noinline)) u8 user_sdp_uuid_connect_result(u8 flag)
 {
+#if CAR_TRACE_ENABLED
+    if (!flag && handles[CP_CH_A] && cp_sdp_mode() == CP_MODE_CARPLAY) {
+        apple_sdp_hits++;
+    }
+#endif
     if (flag && handles[CP_CH_A]) {
         cp_post(CP_SDP_MISS, NULL, NULL, 0);
     }
@@ -139,6 +159,13 @@ void cp_spp_stop(void)
     app_spp_exit();
 }
 
+#if CAR_TRACE_ENABLED
+/* 车机任务独占。每次重新绑定时重置，只打首个发送结果和后续状态变化。
+ * 同一分片在协议栈忙时可能每个节拍重试，不能每次都打印。 */
+static unsigned char tx_seen;
+static u32 last_tx_result;
+#endif
+
 int cp_spp_bind(unsigned char ch, const unsigned char *addr)
 {
     u8 remote[6];
@@ -154,7 +181,14 @@ int cp_spp_bind(unsigned char ch, const unsigned char *addr)
 
     /* 只有业务任务验过地址后才绑定。SDK 立即复制地址，不持有 remote。 */
     memcpy(remote, addr, sizeof(remote));
-    return app_spp_set_filter_remote_addr(handles[ch], remote);
+    int result = app_spp_set_filter_remote_addr(handles[ch], remote);
+#if CAR_TRACE_ENABLED
+    if (cp_sdp_mode() == CP_MODE_CARPLAY) {
+        tx_seen = 0;
+        CP_LOG("BIND local=0x%02X rc=%d\n", (unsigned)cp_local_id(ch), result);
+    }
+#endif
+    return result;
 }
 
 int cp_spp_connect(unsigned char ch, const unsigned char *addr, unsigned char mode)
@@ -184,7 +218,12 @@ int cp_spp_connect(unsigned char ch, const unsigned char *addr, unsigned char mo
     /* SDK 在本次调用中复制 UUID，寻呼地址由命令队列复制。返回 0 也可能
      * 是内部命令提交失败，必须等待建链事件，由业务任务控制重试和超时。 */
     memcpy(remote, addr, sizeof(remote));
-    return user_rfcomm_uuid_connect(remote, uuid, sizeof(uuid), cp_local_id(ch)) ? 1 : 0;
+    u8 result = user_rfcomm_uuid_connect(remote, uuid, sizeof(uuid), cp_local_id(ch));
+    if (mode == CP_MODE_CARPLAY) {
+        /* 0 只表示 SDK 未报忙，后面仍要看查询失败回调或 SPP 建链。 */
+        CP_LOG("FE submit local=0x%02X sdk=%u\n", (unsigned)cp_local_id(ch), (unsigned)result);
+    }
+    return result ? 1 : 0;
 }
 
 int cp_spp_send(unsigned char ch, const unsigned char *addr, const unsigned char *data, unsigned short len)
@@ -193,12 +232,18 @@ int cp_spp_send(unsigned char ch, const unsigned char *addr, const unsigned char
     u32 result;
 
     if (ch >= CP_CHANNELS || !handles[ch] || !addr || !data || !len) {
+        if (cp_sdp_mode() == CP_MODE_CARPLAY) {
+            CP_LOG("TX invalid ch=%u len=%u\n", (unsigned)ch, (unsigned)len);
+        }
         return -1;
     }
     /* 断链回调可能已到协议栈，业务任务尚未消费。拒绝对已失效的绑定或
      * 另一部手机发送，防止旧会话残留数据进入新连接。 */
     bound = app_spp_get_hdl_remote_addr(handles[ch]);
     if (!bound || memcmp(bound, addr, 6) != 0) {
+        if (cp_sdp_mode() == CP_MODE_CARPLAY) {
+            CP_LOG("TX binding=%s\n", bound ? "peer_mismatch" : "missing");
+        }
         return -1;
     }
 
@@ -209,6 +254,14 @@ int cp_spp_send(unsigned char ch, const unsigned char *addr, const unsigned char
                                      ch == CP_CH_A ? USER_CTRL_SPP_SEND_DATA_ID_A :
                                                      USER_CTRL_SPP_SEND_DATA_ID_B,
                                      len, (u8 *)data);
+#if CAR_TRACE_ENABLED
+    if (cp_sdp_mode() == CP_MODE_CARPLAY && (!tx_seen || last_tx_result != result)) {
+        CP_LOG("TX local=0x%02X len=%u sdk=%u\n", (unsigned)cp_local_id(ch),
+               (unsigned)len, (unsigned)result);
+        last_tx_result = result;
+        tx_seen = 1;
+    }
+#endif
     switch (result) {
     case CMD_PREPARE_ERR_CODE_OK:
         return 0;

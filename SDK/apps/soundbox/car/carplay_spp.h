@@ -14,6 +14,9 @@
 int cp_spp_start(unsigned char ch);
 void cp_spp_stop(void);
 
+/* 仅开启诊断时从车机任务调用，读取成功回调计数，失败仍走 CP_SDP_MISS。 */
+void cp_spp_trace_poll(void);
+
 /* 建链后绑定已选手机。处理该手机的断链事件时传 NULL 清除地址过滤。 */
 int cp_spp_bind(unsigned char ch, const unsigned char *addr);
 

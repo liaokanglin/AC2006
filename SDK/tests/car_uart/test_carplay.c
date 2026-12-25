@@ -167,12 +167,16 @@ int cp_delete_bonds(void)
 static unsigned char accepted[2 * CAR_FRAME_MAX_PAYLOAD];
 static unsigned int accepted_len, busy_count;
 static int busy_after_first;
+static int fail_first_tx;
+static unsigned int local_closes;
 
 /* A/B 两个测试句柄共用手机地址，分别保存绑定状态和实际发出的字节。
  * 故意让 B 初始化失败一次，以确认只有 A 时不会发布不完整的 HiCar 服务。 */
 static unsigned char accepted_b[2 * CAR_FRAME_MAX_PAYLOAD];
 static unsigned int accepted_b_len, hicar_queries[2];
 static int bound_b, fail_b;
+/* 真实的 SDP 命中回调由 test_spp 单测覆盖。这里验证轮询不会在锁内调用。 */
+void cp_spp_trace_poll(void) { assert(!locked); }
 int cp_spp_start(unsigned char ch)
 {
     assert(!locked && ch == started && ch < 2);
@@ -230,6 +234,9 @@ int cp_spp_send(unsigned char ch, const unsigned char *addr, const unsigned char
         return 0;
     }
     assert(bound);
+    if (fail_first_tx) {
+        return -1;
+    }
     if (busy_after_first && accepted_len) {
         busy_count++;
         return 1;
@@ -242,6 +249,7 @@ int cp_spp_send(unsigned char ch, const unsigned char *addr, const unsigned char
 void cp_spp_disconnect(unsigned char ch, const unsigned char *addr)
 {
     assert(!locked && ch < started);
+    local_closes++;
     check_phone(addr);
 }
 
@@ -443,6 +451,27 @@ static void test_stream(void)
     br_down();
     request(0xd0, NULL, 0);
     expect(0xd1, (unsigned char[]){3}, 1);
+}
+
+/* 故障注入只验证诊断路径。首包不可重试时，本地先请求关闭，仍按协议
+ * 回 00。直到真正收到 SPP_DOWN 才上报 CF，经典蓝牙继续保持。 */
+static void test_first_tx_failure(void)
+{
+    unsigned int before = local_closes;
+    br_up(0);
+    event(CP_SPP_UP, phone, NULL, 0);
+    expect(0xc0, service_uuid, 16);
+    advance(302);
+    fail_first_tx = 1;
+    request(0xc1, (unsigned char[6]){0}, 6);
+    fail_first_tx = 0;
+    expect_ok();
+    assert(local_closes == before + 1);
+    advance(4);
+    event(CP_SPP_DOWN, phone, NULL, 0);
+    expect(0xcf, NULL, 0);
+    assert(cp_br_connected());
+    br_down();
 }
 
 static void test_reconnect(unsigned char cmd, unsigned char vendor)
@@ -1356,6 +1385,7 @@ int main(void)
     test_select_and_discovery();
     test_incoming();
     test_stream();
+    test_first_tx_failure();
     test_late_events();
     test_reconnect(0xcd, 2);
     test_reconnect(0xd5, 2);

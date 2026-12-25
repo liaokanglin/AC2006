@@ -5,6 +5,7 @@
  */
 #include "app_ble_spp_api.h"
 #include "carplay.h"
+#include "car_trace.h"
 #include "carplay_port.h"
 #include "carplay_spp.h"
 #include <assert.h>
@@ -402,9 +403,16 @@ int main(void)
         bytes[i] = (u8)i;
     }
     test_start();
+    /* 让适配层按实际发布的 CarPlay 模式记录 SDK 返回码和查询命中。 */
+    cp_sdp_publish(CP_MODE_CARPLAY);
     test_connect();
+#if CAR_TRACE_ENABLED
+    cp_spp_trace_poll();
+    cp_spp_trace_poll(); /* 同一命中只能打印一次 */
+#endif
     test_data();
     test_stop();
+    cp_sdp_publish(CP_MODE_HICAR);
     test_hicar_handles();
     puts("PASS: BR67 SPP callbacks, FE/CarLife UUID, passive AA, HiCar A/B, flow control, cleanup");
     return 0;

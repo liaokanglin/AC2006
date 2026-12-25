@@ -77,6 +77,13 @@ static struct {
 } link_state;
 
 #if CAR_TRACE_ENABLED
+/* 仅由 car_uart 任务更新。每条苹果 SPP 连接从零计数，断开前汇总。
+ * C1 是主控交来的帧，TX 是底层分片，C2 是手机数据回传主控的帧。 */
+static struct {
+    unsigned int start, c1, c2, wakes;
+    unsigned char active;
+} apple_diag;
+
 /* 模式号和串口 08 的首字节一致。收到非法值时也要能打印，不能直接拿它查表。 */
 static const char *mode_name(unsigned char mode)
 {
@@ -154,6 +161,8 @@ void cp_init(void)
     }
     link_state.enabled = link_state.saved.opened && cp_soft_reset();
     initialized = 1;
+    CP_LOG("TRACE v1 saved_peer=%u auto=%u\n", (unsigned)valid_addr(link_state.saved.mac),
+           (unsigned)link_state.saved.auto_connect);
     CAR_TRACE("[启动] cp_init 完成 enabled=%u 等待 CP_READY\n", (unsigned int)link_state.enabled);
 }
 
@@ -365,20 +374,37 @@ static int apply_service(void)
 
 /* 只停止指定通道的转发。另一条连接的缓冲与唤醒额度完全保留。
  * 主控切模式或关机时由 disconnect_phone 遍历所有已连通道。 */
-static void close_channel(unsigned char ch)
+static void close_channel(unsigned char ch, const char *reason)
 {
+    (void)reason; /* 关闭调试时不使用原因文本 */
     struct cp_stream *stream = &streams[ch];
     stream->count = 0;
     if (stream->up && !stream->closing) {
         stream->closing = 1;
+#if CAR_TRACE_ENABLED
+        if (ch == CP_CH_A && apple_diag.active) {
+            CP_LOG("LOCAL_CLOSE reason=%s pending=%u\n", reason, (unsigned)stream->pending);
+        }
+#endif
         cp_spp_disconnect(ch, link_state.peer);
     }
 }
 
-static void channel_down(unsigned char ch)
+static void channel_down(unsigned char ch, const char *source)
 {
+    (void)source;
     struct cp_stream *stream = &streams[ch];
     stream->count = 0;
+#if CAR_TRACE_ENABLED
+    /* 必须先读 closing 再清零。local=0 只说明本通道未走本地 close_channel，
+     * 无法凭回调判断手机、协议栈或底层链路中哪一方先断开。 */
+    if (ch == CP_CH_A && apple_diag.active) {
+        CP_LOG("DOWN source=%s local=%u ms=%u C1=%u C2=%u wake=%u pending=%u\n",
+               source, (unsigned)stream->closing, cp_now() - apple_diag.start,
+               apple_diag.c1, apple_diag.c2, apple_diag.wakes, (unsigned)stream->pending);
+        apple_diag.active = 0;
+    }
+#endif
     stream->pending = 0;
     stream->closing = 0;
     if (stream->up) {
@@ -421,12 +447,12 @@ static void flush_control(void)
     }
 }
 
-static void disconnect_phone(void)
+static void disconnect_phone(const char *reason)
 {
     cancel_retry();
     cancel_page();
     for (unsigned char ch = 0; ch < CP_CHANNELS; ++ch) {
-        close_channel(ch);
+        close_channel(ch, reason);
     }
     if (link_state.ready) {
         link_state.dropping = link_state.br || any_spp();
@@ -442,6 +468,9 @@ static void request_page(unsigned char reconnect)
     /* 主控重复开蓝牙时保留当前 iAP2 回连。若刚发了 03 或 CC，旧手机
      * 仍在断开，先登记新请求，等 HCI 确认断开后再寻呼。 */
     if (!link_state.dropping && (link_state.br || any_spp())) {
+        if (link_state.mode == CP_MODE_CARPLAY) {
+            CP_LOG("PAGE skip online retry=%u spp=%u\n", (unsigned)link_state.retry, (unsigned)any_spp());
+        }
         CAR_TRACE("[寻呼] request_page 手机已在线，跳过\n");
         return;
     }
@@ -527,6 +556,7 @@ static void run_timers(void)
         return;
     }
     if (now - link_state.retry_start >= CP_RETRY_LIMIT_MS) {
+        CP_LOG("FE stop timeout company=%u\n", (unsigned)link_state.company);
         cancel_retry();
         return;
     }
@@ -539,7 +569,11 @@ static void run_timers(void)
     }
     /* 量产代码每秒尝试一次。BR67 在 SDP 主通道忙或上一条 UUID 尚未
      * 处理完时自行拒绝重复提交。返回 0 也不能作为上报 C0 的依据。 */
-    if (link_state.company == CP_IOS && cp_spp_connect(CP_CH_A, link_state.peer, link_state.mode)) {
+    /* 此处已经过 1 秒节流。未进入 SDK 时也要能看到被厂商条件拦截。 */
+    if (link_state.company != CP_IOS) {
+        CP_LOG("FE skip company=%u expected=2\n", (unsigned)link_state.company);
+    } else if (cp_spp_connect(CP_CH_A, link_state.peer, link_state.mode)) {
+        CP_LOG("FE submit busy_or_invalid\n");
         cp_stats.sdp_busy++;
     }
 }
@@ -556,7 +590,7 @@ static void pump_channel(unsigned char ch)
             (link_state.mode == CP_MODE_HICAR && tx->pending >= 2)) {
             if (cp_now() - tx->progress >= CP_SEND_MS) {
                 cp_stats.send_errors++;
-                close_channel(ch);
+                close_channel(ch, "tx_window_timeout");
             }
             return;
         }
@@ -572,7 +606,7 @@ static void pump_channel(unsigned char ch)
         }
         if (result) {
             cp_stats.send_errors++;
-            close_channel(ch);
+            close_channel(ch, result == 1 ? "tx_busy_timeout" : "tx_error");
             return;
         }
         tx->head = (tx->head + n) % sizeof(tx->bytes);
@@ -594,7 +628,7 @@ static void send_phone(unsigned char ch, const unsigned char *data, unsigned sho
     if (len > sizeof(tx->bytes) - tx->count) {
         /* 空间不足时整帧拒收，关闭已失去连续性的这一路，断开后再发 CF。 */
         cp_stats.send_errors++;
-        close_channel(ch);
+        close_channel(ch, "tx_buffer_full");
         return;
     }
     if (!tx->count) {
@@ -633,9 +667,15 @@ static void receive_phone(const struct cp_message *msg)
         }
         if (car_app_reply(prefix ? MY_IAP_SEND_DATA_NEW : MY_IAP_SEND_DATA, payload, n + prefix)) {
             cp_stats.send_errors++;
-            close_channel(msg->ch);
+            close_channel(msg->ch, "uart_C2_failed");
             return;
         }
+#if CAR_TRACE_ENABLED
+        if (msg->mode == CP_MODE_CARPLAY && ++apple_diag.c2 <= 3) {
+            CP_LOG("C2 uart_ok n=%u len=%u ms=%u\n", apple_diag.c2,
+                   (unsigned)n, cp_now() - apple_diag.start);
+        }
+#endif
         offset += n;
     }
 }
@@ -678,8 +718,15 @@ static void br_up(const struct cp_message *msg)
         link_state.retry = 1;
         link_state.retry_start = link_state.last_try = cp_now();
     }
-    link_state.requested = 0;
     link_state.company = cp_company(msg->addr);
+    /* 在清请求、更新历史地址之前记录判定输入，不打印地址本身。 */
+    if (link_state.mode == CP_MODE_CARPLAY) {
+        CP_LOG("BR_UP reconn=%u requested=%u same=%u spp=%u vm_company=%u retry=%u\n",
+               (unsigned)(msg->len && msg->info[0]), (unsigned)link_state.requested,
+               (unsigned)!memcmp(link_state.saved.mac, msg->addr, 6), (unsigned)any_spp(),
+               (unsigned)link_state.company, (unsigned)link_state.retry);
+    }
+    link_state.requested = 0;
     remember_peer(msg->addr, 0);
     cp_read_name(msg->addr);
 }
@@ -692,7 +739,7 @@ static void br_down(void)
     unsigned char next = link_state.page == PAGE_WANTED && link_state.requested;
     /* HCI 先断时通道也已失效。若随后再来 SPP_DOWN，不重复发 CF。 */
     for (unsigned char ch = 0; ch < CP_CHANNELS; ++ch) {
-        channel_down(ch);
+        channel_down(ch, "BR_cleanup");
     }
     cancel_retry();
     link_state.requested = next;
@@ -733,6 +780,10 @@ static void channel_up(const struct cp_message *msg)
          link_state.company != CP_IOS) || cp_spp_bind(ch, addr)) {
         CAR_TRACE("[事件] CP_SPP_UP 拒绝通道 0x%02X，目标=%s 事件模式=%s\n",
                   (unsigned int)cp_local_id(ch), mode_name(link_state.mode), mode_name(msg->mode));
+        if (link_state.mode == CP_MODE_CARPLAY) {
+            CP_LOG("SPP reject company=%u event_mode=%u dropping=%u\n",
+                   (unsigned)link_state.company, (unsigned)msg->mode, (unsigned)link_state.dropping);
+        }
         cp_spp_disconnect(ch, addr);
         return;
     }
@@ -740,6 +791,14 @@ static void channel_up(const struct cp_message *msg)
      * 同一手机，迟到的同址 BR_UP 不得重启查询或再次发送 C0。 */
     memcpy(link_state.peer, addr, 6);
     streams[ch].up = 1;
+#if CAR_TRACE_ENABLED
+    if (msg->mode == CP_MODE_CARPLAY) {
+        memset(&apple_diag, 0, sizeof(apple_diag));
+        apple_diag.start = cp_now();
+        apple_diag.active = 1;
+        CP_LOG("SPP_UP local=0x0A company=%u\n", (unsigned)link_state.company);
+    }
+#endif
     CAR_TRACE("[事件] CP_SPP_UP %s 本地通道 0x%02X 已连接\n",
               mode_name(msg->mode), (unsigned int)cp_local_id(ch));
     link_state.last_ch = ch;
@@ -754,14 +813,17 @@ static void channel_up(const struct cp_message *msg)
         memcpy(report_data + 1, uuid, 16);
         if (car_app_reply(MY_IAP_CONNECT_SUCCESS_NEW, report_data, sizeof(report_data))) {
             cp_stats.send_errors++;
-            close_channel(ch);
+            close_channel(ch, "uart_0A_failed");
         } else {
             cp_trace(link_state.mode, ch == CP_CH_A ? "FE35 up, 0A sent" : "FE36 up, 0A sent");
         }
     } else if (car_app_reply(MY_IAP_CONNECT_SUCCESS, uuid, sizeof(cp_service_uuid))) {
         cp_stats.send_errors++;
-        close_channel(ch);
+        close_channel(ch, "uart_C0_failed");
     } else {
+        if (msg->mode == CP_MODE_CARPLAY) {
+            CP_LOG("C0 uart_ok len=16\n");
+        }
         cp_trace(link_state.mode, "SPP up, C0 sent");
     }
 }
@@ -805,6 +867,12 @@ static void consume(const struct cp_message *msg)
         }
         break;
     case CP_COMPANY:
+        /* 厂商通知可能早于 BR_UP，需和后续按地址读取的 VM 值分开核对。 */
+        if (link_state.mode == CP_MODE_CARPLAY && msg->len) {
+            CP_LOG("COMPANY event=%u br=%u apply=%u\n", (unsigned)msg->info[0],
+                   (unsigned)link_state.br, (unsigned)(link_state.br &&
+                   (!valid_addr(msg->addr) || same_peer(msg->addr))));
+        }
         if (link_state.br && msg->len && (!valid_addr(msg->addr) || same_peer(msg->addr))) {
             link_state.company = msg->info[0];
         }
@@ -825,7 +893,7 @@ static void consume(const struct cp_message *msg)
         break;
     case CP_SPP_DOWN:
         if (streams[msg->ch].up && same_peer(msg->addr)) {
-            channel_down(msg->ch);
+            channel_down(msg->ch, "SPP_DOWN");
             /* 这里是单独的 RFCOMM 断开。HCI 断开的兜底路径只清理，不补连。 */
             start_carlife_retry(msg);
             if (!link_state.br && !any_spp() && !link_state.dropping) {
@@ -843,6 +911,9 @@ static void consume(const struct cp_message *msg)
         /* 失败回调没有地址和通道号。即使最近下发的是 FA 01，也不能据此
          * 推断就是 FE36 的失败，更不能在这里替海奇重新提交或切换通道。 */
         cp_stats.sdp_misses++;
+        if (msg->mode == CP_MODE_CARPLAY) {
+            CP_LOG("SDP miss retry=%u\n", (unsigned)link_state.retry);
+        }
         if (msg->mode == CP_MODE_HICAR && link_state.mode == CP_MODE_HICAR) {
             cp_trace(CP_MODE_HICAR, "SDP miss, wait FA");
         }
@@ -850,6 +921,12 @@ static void consume(const struct cp_message *msg)
     case CP_SPP_WAKE:
         if (streams[msg->ch].up && streams[msg->ch].pending) {
             streams[msg->ch].pending--;
+#if CAR_TRACE_ENABLED
+            /* 唤醒只代表发送窗口归还额度，不能当作手机已经收到数据。 */
+            if (msg->ch == CP_CH_A && apple_diag.active && ++apple_diag.wakes == 1) {
+                CP_LOG("TX first_wake ms=%u\n", cp_now() - apple_diag.start);
+            }
+#endif
             streams[msg->ch].progress = cp_now();
         }
         break;
@@ -890,6 +967,9 @@ void cp_poll(void)
     if (!initialized) {
         return;
     }
+#if CAR_TRACE_ENABLED
+    cp_spp_trace_poll();
+#endif
     for (;;) {
         const struct cp_message *msg;
         cp_lock();
@@ -903,7 +983,7 @@ void cp_poll(void)
              * 此时才能判断应断开哪个通道，避免首批数据丢包后继续透传。 */
             inbox.overflow = 0;
             cp_unlock();
-            disconnect_phone();
+            disconnect_phone("event_overflow");
             return;
         }
         if (!inbox.count) {
@@ -1030,7 +1110,7 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
         if (link_state.br || any_spp()) {
             if (!link_state.dropping) {
                 CAR_TRACE("[模式] disconnect_phone 请求断开旧手机\n");
-                disconnect_phone();
+                disconnect_phone("08_mode_change");
             }
         } else if (link_state.mode != CP_MODE_BT || data[0] == CP_MODE_HICAR) {
             CAR_TRACE("[模式] 清除旧模式的重试和寻呼请求\n");
@@ -1071,7 +1151,7 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
         break;
     case MY_TURN_OFF_BT:                 /* 0x03 断开手机并隐藏服务，保留选择 */
         link_state.enabled = 0;
-        disconnect_phone();
+        disconnect_phone("03_BT_off");
         apply_service();
         if (link_state.saved.opened) {
             link_state.saved.opened = 0;
@@ -1093,6 +1173,15 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
         break;
     case MY_IAP_GET_DATA:                /* 0xC1 旧版单通道透传 */
         /* C1 保留旧实现的最近连接通道语义，不剥首字节。HiCar 正常用 0B。 */
+#if CAR_TRACE_ENABLED
+        /* 只观察最初三帧的长度和时序，不输出 iAP2 内容。 */
+        if (link_state.mode == CP_MODE_CARPLAY && ++apple_diag.c1 <= 3) {
+            CP_LOG("C1 rx n=%u len=%u ch_index=%u up=%u closing=%u ms=%u\n",
+                   apple_diag.c1, (unsigned)len, (unsigned)link_state.last_ch,
+                   (unsigned)streams[CP_CH_A].up, (unsigned)streams[CP_CH_A].closing,
+                   apple_diag.active ? cp_now() - apple_diag.start : 0u);
+        }
+#endif
         if (link_state.last_ch < CP_CHANNELS) {
             send_phone(link_state.last_ch, data, len);
         }
@@ -1109,10 +1198,15 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
             CAR_TRACE("[断开] HiCar 忽略 CC，保留连接\n");
             return CAR_CMD_MATCHED;
         }
-        disconnect_phone();
+        disconnect_phone("CC_disconnect");
         break;
     case MY_RECONNECT_PHONE:             /* 0xCD 按已保存的地址回连手机 */
     case MY_CARPLAY_RECONN:              /* 0xD5 与 CD 共用经典蓝牙回连入口 */
+        if (link_state.mode == CP_MODE_CARPLAY) {
+            CP_LOG("cmd=%02X enabled=%u br=%u spp=%u retry=%u company=%u\n",
+                   (unsigned)cmd, (unsigned)link_state.enabled, (unsigned)link_state.br,
+                   (unsigned)any_spp(), (unsigned)link_state.retry, (unsigned)link_state.company);
+        }
         /* 显式回连不依赖自动回连许可，仍需有效 MAC 和栈的回连标志。 */
         if (link_state.enabled) {
             request_page(1);
@@ -1123,7 +1217,7 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
     case MY_DELETE_PHONE:                /* 0xCE 清除配对记录和回连地址 */
         /* 如果蓝牙未初始化，清除请求保留到 CP_READY 后执行。 */
         link_state.erase_pending = 1;
-        disconnect_phone();
+        disconnect_phone("CE_delete");
         memset(link_state.saved.mac, 0, 6);
         link_state.saved.auto_connect = 0;
         save_settings();
