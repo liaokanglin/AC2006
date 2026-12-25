@@ -218,10 +218,11 @@ int cp_spp_connect(unsigned char ch, const unsigned char *addr, unsigned char mo
         carlife_queries++;
         return sdp_busy ? -1 : 0;
     }
-    assert(mode == CP_MODE_CARPLAY && company == 2);
+    assert(mode == CP_MODE_CARPLAY && (company == 2 || !company));
     assert(!memcmp(cp_phone_uuid, local_uuid, 15) && cp_phone_uuid[15] == 0xfe);
+    assert(!cp_br_connected());
     queries++;
-    return 0;
+    return sdp_busy;
 }
 int cp_spp_send(unsigned char ch, const unsigned char *addr, const unsigned char *data, unsigned short len)
 {
@@ -480,10 +481,10 @@ static void test_reconnect(unsigned char cmd, unsigned char vendor)
     company = vendor;
     request(cmd, NULL, 0);
     expect_ok();
-    assert(pages == previous_pages + 1);
+    assert(pages == previous_pages + (vendor != 2));
+    assert(queries == previous_queries + (vendor == 2));
     br_up(1);
     advance(999);
-    assert(queries == previous_queries);
     advance(1);
     if (vendor == 2) {
         assert(queries == previous_queries + 1);
@@ -509,33 +510,36 @@ static void test_reconnect(unsigned char cmd, unsigned char vendor)
 
 static void test_deadline(void)
 {
-    /* 让 32 位毫秒钟在第一次查询前翻转，分别核验 999 ms 与 1000 ms。
-     * SDP 失败只记次数，不能立刻再次连接，也不能延长 60 秒的总预算。 */
+    /* 模拟 SDK 忙，等待监听窗口后只重发一次。跨毫秒计数翻转。 */
     now_ms = UINT_MAX - 499u;
-    unsigned int before = queries;
+    unsigned int before = queries, plain = pages, cancelled = cancels;
     company = 2;
+    sdp_busy = 1;
     request(0xd5, NULL, 0);
     expect_ok();
+    request(0x02, NULL, 0);
+    expect_ok();
+    advance(9999);
+    assert(queries == before + 1 && pages == plain);
+    sdp_busy = 0;
+    advance(1);
+    assert(queries == before + 2);
+    request(0x02, NULL, 0);
+    expect_ok();
+    request(0xd5, NULL, 0);
+    expect_ok();
+    assert(queries == before + 2 && pages == plain && cancels == cancelled);
     br_up(1);
-    for (unsigned int s = 1; s < 60; ++s) {
-        advance(999);
-        assert(queries == before + s - 1);
-        advance(1);
-        assert(queries == before + s);
-        if (s % 2) {
-            event(CP_SDP_MISS, NULL, NULL, 0);
-            assert(!count && queries == before + s);
-        }
-    }
-    advance(1000);
     event(CP_SDP_MISS, NULL, NULL, 0);
-    advance(1000);
-    assert(queries == before + 59);
+    for (unsigned int sec = 0; sec <= 60; ++sec) {
+        advance(1000);
+        assert(!count && queries == before + 2 && pages == plain);
+    }
     br_down();
 }
 
 /* 重放实机厂商通知与按地址查询不一致的情况。两种先后顺序下，
- * iPhone 都要能被动接入。回连时还要在 1 秒后主动查询 FE。 */
+ * iPhone 都要能被动接入。回连时在 BR 建链前提交 FE。 */
 static void test_company_order(void)
 {
     const unsigned char notice = 1, incoming = 0, reconnect = 1;
@@ -626,10 +630,33 @@ static void test_late_events(void)
     assert(!count);
 }
 
+static void test_fe_boot_timeout(void)
+{
+    /* 开机厂商缓存为空，历史 SPP 已成功。02 只发 FE，超时监听期间
+     * 重复 D5 不能抢跑。第二轮收到 HCI 超时后停止。 */
+    unsigned int before = queries, plain = pages, cancelled = cancels;
+    company = 0;
+    request(0x02, NULL, 0);
+    expect_ok();
+    assert(queries == before + 1 && pages == plain);
+    advance(6000);
+    assert(cancels == cancelled + 1 && scanning);
+    request(0xd5, NULL, 0);
+    expect_ok();
+    advance(9999);
+    assert(queries == before + 1);
+    advance(1);
+    assert(queries == before + 2);
+    event(CP_PAGE_TIMEOUT, phone, NULL, 0);
+    advance(20000);
+    assert(queries == before + 2 && pages == plain);
+}
+
 static void test_page_schedule(void)
 {
     /* 02 读出已存手机，等待 6 秒未连接后取消寻呼，让手机主动连 10 秒。
      * 验证 HCI 明确报告寻呼超时会停止整个循环，保留可发现状态。 */
+    company = 1; /* 非苹果手机保留普通寻呼 */
     unsigned int before = pages, previous = cancels;
     request(0x02, NULL, 0);
     expect_ok();
@@ -653,6 +680,7 @@ static void test_fast_reopen(void)
     /* 旧 BR 尚未断开时主控紧接着发 02。不能对仍在线的手机重复寻呼，
      * 也不能因为随后收到旧的 DOWN，丢掉新一轮主动回连许可。 */
     unsigned int previous = pages, before = queries;
+    company = 2;
     br_up(0);
     request(0x03, NULL, 0);
     expect_ok();
@@ -660,7 +688,7 @@ static void test_fast_reopen(void)
     expect_ok();
     assert(pages == previous && !scanning);
     br_down();
-    assert(pages == previous + 1 && scanning);
+    assert(pages == previous && queries == before + 1 && scanning);
     br_up(1);
     advance(1000);
     assert(queries == before + 1);
@@ -1455,6 +1483,7 @@ int main(void)
     test_reconnect(0xd5, 2);
     test_reconnect(0xd5, 1);
     test_deadline();
+    test_fe_boot_timeout();
     test_page_schedule();
     test_fast_reopen();
     test_overflow();

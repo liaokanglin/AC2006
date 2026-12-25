@@ -205,41 +205,23 @@ static u8 submit_carplay_fe(u8 *remote, u8 *uuid, u8 local)
 {
     u8 count = bt_get_total_connect_dev();
     u8 full = is_1t2_connection();
-    u8 adjust = 0;
-
-#if !TCFG_BT_DUAL_CONN_ENABLE
-    /* 单机版在 soundbox.c 中固定设置为 1。已有经典蓝牙连接时，给同一
-     * 手机补建 SPP 也会经过连接数检查。仅为这一次同步提交临时调整，
-     * 不改变控制器连接数、自动回连台数或可发现设置。 */
-    if (count == 1 && full) {
-        const u8 *current = bt_get_current_remote_addr();
-        adjust = current && !memcmp(current, remote, 6);
+    CP_LOG("FE begin before_BR count=%u full=%u local=0x%02X\n",
+           (unsigned)count, (unsigned)full, (unsigned)local);
+    /* BR_UP 回调可能还在队列中，提交前再查一次实际连接数。 */
+    if (count || full) {
+        CP_LOG("FE skip stack already connected or full\n");
+        return 1;
     }
-#endif
-    CP_LOG("FE begin count=%u full=%u adjust=%u\n",
-           (unsigned)count, (unsigned)full, (unsigned)adjust);
 #if CAR_TRACE_ENABLED
     /* SDK 会吞掉 bt_cmd_prepare 的错误，打开位 7 才会打印 cmd error。
      * 只在本次调用期间打开，结束后保留原有的调试配置。 */
     u8 debug = l2cap_debug_enable;
     l2cap_debug_enable = debug | 0x80;
 #endif
-    /* 上限是协议栈全局值。这里不等待回调、不打印、不提前返回。 */
-    if (adjust) {
-        bt_set_user_ctrl_conn_num(2);
-    }
-#if CAR_TRACE_ENABLED
-    u8 submit_full = is_1t2_connection();
-#endif
     u8 result = user_rfcomm_uuid_connect(remote, uuid, sizeof(cp_phone_uuid), local);
-    if (adjust) {
-        bt_set_user_ctrl_conn_num(1);
-    }
 #if CAR_TRACE_ENABLED
     l2cap_debug_enable = debug;
-    CP_LOG("FE submit local=0x%02X sdk=%u submit_full=%u after_full=%u\n",
-           (unsigned)local, (unsigned)result, (unsigned)submit_full,
-           (unsigned)is_1t2_connection());
+    CP_LOG("FE submit local=0x%02X sdk=%u\n", (unsigned)local, (unsigned)result);
 #endif
     return result;
 }

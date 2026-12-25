@@ -169,21 +169,11 @@ int app_spp_disconnect(void *hdl)
     return 0;
 }
 
-/* 模拟单手机已在线。检查调用 SDK 时和返回后的两个不同时间点。 */
+/* 模拟 BR_UP 仍在队列中时，SDK 已经有连接的情况。 */
 u8 l2cap_debug_enable = 0x12;
-static u8 limit = 1, online = 1;
-static u8 *current_phone = phone;
-static unsigned changes;
-
+static u8 online, full;
 u8 bt_get_total_connect_dev(void) { return online; }
-u8 *bt_get_current_remote_addr(void) { return current_phone; }
-u8 is_1t2_connection(void) { return online == limit; }
-void bt_set_user_ctrl_conn_num(u8 num)
-{
-    assert(num == (limit == 1 ? 2 : 1));
-    limit = num;
-    changes++;
-}
+u8 is_1t2_connection(void) { return full; }
 
 u8 user_rfcomm_uuid_connect(u8 *addr, u8 *uuid, u8 len, u8 id)
 {
@@ -197,7 +187,7 @@ u8 user_rfcomm_uuid_connect(u8 *addr, u8 *uuid, u8 len, u8 id)
     };
     assert(!in_callback && allocated && !memcmp(addr, phone, 6));
     int apple = !allocated_b && queries != 2;
-    assert(limit == (apple && online && current_phone == phone ? 2 : 1));
+    assert(!apple || (!online && !full));
     assert(l2cap_debug_enable == (apple && CAR_TRACE_ENABLED ? 0x92 : 0x12));
     if (allocated_b) {
         /* 直接核对 SDK 的 local_cid、UUID 完整长度和 16 字节字面值。 */
@@ -274,25 +264,22 @@ static void test_connect(void)
     assert(cp_spp_connect(CP_CH_A, NULL, CP_MODE_CARPLAY) < 0);
     result = 1;
     assert(cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY) == 1);
-    assert(limit == 1 && changes == 2 && l2cap_debug_enable == 0x12);
+    assert(l2cap_debug_enable == 0x12);
     result = 0;
     assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY) && queries == 2);
-    assert(limit == 1 && changes == 4 && l2cap_debug_enable == 0x12);
+    assert(l2cap_debug_enable == 0x12);
     assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_CARLIFE) && queries == 3);
     /* 普通蓝牙和 Android Auto 都不能进入主动查询命令队列。 */
     assert(cp_spp_connect(CP_CH_A, phone, CP_MODE_ANDROID_AUTO) < 0);
     assert(cp_spp_connect(CP_CH_A, phone, CP_MODE_BT) < 0 && queries == 3);
 
-    /* 地址不同、当前地址不可用或已离线时，不能放宽连接上限。 */
-    current_phone = other;
-    assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY));
-    current_phone = NULL;
-    assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY));
-    current_phone = phone;
-    online = 0;
-    assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY));
     online = 1;
-    assert(queries == 6 && changes == 4 && limit == 1 && l2cap_debug_enable == 0x12);
+    assert(cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY) == 1);
+    online = 0;
+    full = 1;
+    assert(cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY) == 1);
+    full = 0;
+    assert(queries == 3 && l2cap_debug_enable == 0x12);
 
     /* SDP 成功不能提前上报连通。错误句柄、空地址和无关状态也应忽略。 */
     in_callback = 1;
@@ -390,8 +377,8 @@ static void test_hicar_handles(void)
     expected_ch = 1;
     assert(!cp_spp_connect(CP_CH_B, phone, CP_MODE_HICAR));
     expected_ch = 0;
-    assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_HICAR) && queries == 8);
-    assert(changes == 4 && limit == 1 && l2cap_debug_enable == 0x12);
+    assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_HICAR) && queries == 5);
+    assert(l2cap_debug_enable == 0x12);
     unsigned previous = posts;
     for (int ch = 1; ch >= 0; --ch) {
         void *hdl = ch ? &handle_b : &handle;

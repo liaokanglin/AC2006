@@ -17,7 +17,6 @@
 #define CP_VM_VERSION          1
 #define CP_PAGE_MS          6000u   /* 每轮主动寻呼的时长 */
 #define CP_LISTEN_MS       10000u   /* 取消寻呼后给手机主动连接的时长 */
-#define CP_RETRY_MS         1000u   /* 苹果从 BR 回连成功后每秒检查一次 */
 #define CP_RETRY_LIMIT_MS  60000u   /* 仅苹果使用 60 秒截止时间 */
 #define CARLIFE_RETRY_MS    1500u   /* 对齐 AC695 carlife.c 中的 sys_timer_add */
 #define CP_SEND_MS          3000u   /* 协议栈持续忙时终止本次字节流，禁止跨连接补发 */
@@ -60,7 +59,7 @@ static volatile struct {
  * mode 是主控选中的目标，cp_sdp_mode() 才是手机当前能查询的投屏服务。
  * enabled 是主控是否允许开蓝牙，ready 是协议栈是否已初始化。
  * 03 只关闭蓝牙，保留 mode。只有 02/03 把开关 opened 写入 VM。 */
-enum page_state { PAGE_IDLE, PAGE_WANTED, PAGE_ACTIVE, PAGE_LISTEN };
+enum page_state { PAGE_IDLE, PAGE_WANTED, PAGE_ACTIVE, PAGE_FE, PAGE_FE_LISTEN, PAGE_LISTEN };
 static struct {
     struct cp_settings saved;
     unsigned char enabled, mode, ready, servers; /* 已注册的句柄数，先 A 后 B */
@@ -161,7 +160,7 @@ void cp_init(void)
     }
     link_state.enabled = link_state.saved.opened && cp_soft_reset();
     initialized = 1;
-    CP_LOG("TRACE v3 saved_peer=%u auto=%u\n", (unsigned)valid_addr(link_state.saved.mac),
+    CP_LOG("TRACE v4 saved_peer=%u auto=%u\n", (unsigned)valid_addr(link_state.saved.mac),
            (unsigned)link_state.saved.auto_connect);
     CAR_TRACE("[启动] cp_init 完成 enabled=%u 等待 CP_READY\n", (unsigned int)link_state.enabled);
 }
@@ -279,7 +278,11 @@ static void cancel_retry(void)
 
 static void cancel_page(void)
 {
-    if (link_state.ready && link_state.page == PAGE_ACTIVE) {
+    if (link_state.page == PAGE_FE || link_state.page == PAGE_FE_LISTEN) {
+        CP_LOG("FE page stop active=%u elapsed=%u ms\n", (unsigned)(link_state.page == PAGE_FE),
+               (unsigned)(cp_now() - link_state.page_start));
+    }
+    if (link_state.ready && (link_state.page == PAGE_ACTIVE || link_state.page == PAGE_FE)) {
         cp_cancel_page();
     }
     link_state.page = PAGE_IDLE;
@@ -461,8 +464,7 @@ static void disconnect_phone(const char *reason)
     }
 }
 
-/* BR 寻呼和 iAP2 的 SDP 查询是两个阶段。只有厂商为苹果、栈判定为回连
- * 并且主控要求回连时，才主动查询 FE。首次配对只等手机访问本地 FF。 */
+/* 首配等手机访问本地 FF。回连已知苹果手机时，直接带 FE 发起寻呼。 */
 static void request_page(unsigned char reconnect)
 {
     /* 主控重复开蓝牙时保留当前 iAP2 回连。若刚发了 03 或 CC，旧手机
@@ -472,6 +474,11 @@ static void request_page(unsigned char reconnect)
             CP_LOG("PAGE skip online retry=%u spp=%u\n", (unsigned)link_state.retry, (unsigned)any_spp());
         }
         CAR_TRACE("[寻呼] request_page 手机已在线，跳过\n");
+        return;
+    }
+    if (link_state.page == PAGE_FE || link_state.page == PAGE_FE_LISTEN) {
+        CP_LOG("FE page keep active=%u elapsed=%u ms\n", (unsigned)(link_state.page == PAGE_FE),
+               (unsigned)(cp_now() - link_state.page_start));
         return;
     }
     cancel_page();
@@ -503,6 +510,40 @@ static void start_carlife_retry(const struct cp_message *msg)
              "A2DP up, retry 1500ms" : "SPP down, retry 1500ms");
 }
 
+/* BR67 的带 UUID 连接命令本身就会建立 BR。普通寻呼先连上后，
+ * 再补发 FE 会在蓝牙任务中命中连接数或同地址检查，留下未完成的 UUID。
+ * 每轮只选一条路径，SDK 忙时不再追加普通寻呼。 */
+static void start_page(unsigned int now)
+{
+    link_state.page_start = now;
+    if (link_state.mode == CP_MODE_CARPLAY) {
+        unsigned char vendor = cp_company(link_state.saved.mac);
+        /* 上电时 SDK 的厂商缓存可能为空。只有当前选中 CarPlay、历史地址
+         * 曾经建立 SPP 且允许回连，才对未知厂商尝试 FE。明确非苹果仍走普通寻呼。 */
+        int history = !vendor && link_state.saved.auto_connect;
+        CP_LOG("PAGE select requested=%u company=%u history_fallback=%u servers=%u\n",
+               (unsigned)link_state.requested, (unsigned)vendor, (unsigned)history,
+               (unsigned)link_state.servers);
+        if (link_state.requested && (vendor == CP_IOS || history) && link_state.servers) {
+            int rc = cp_spp_connect(CP_CH_A, link_state.saved.mac, CP_MODE_CARPLAY);
+            if (rc) {
+                cp_stats.sdp_busy++;
+                link_state.page = PAGE_FE_LISTEN;
+                CP_LOG("FE page deferred rc=%d busy_total=%u listen_ms=%u\n",
+                       rc, (unsigned)cp_stats.sdp_busy, (unsigned)CP_LISTEN_MS);
+            } else {
+                link_state.page = PAGE_FE;
+                CP_LOG("FE page wait BR/SPP timeout_ms=%u\n", (unsigned)CP_PAGE_MS);
+            }
+            return;
+        }
+        CP_LOG("PAGE plain BR, wait incoming SPP\n");
+    }
+    CAR_TRACE("[寻呼] run_timers -> cp_page 发起经典蓝牙寻呼\n");
+    cp_page(link_state.saved.mac);
+    link_state.page = PAGE_ACTIVE;
+}
+
 static void run_timers(void)
 {
     unsigned int now = cp_now();
@@ -520,20 +561,19 @@ static void run_timers(void)
         return;
     }
     /* 使用无符号时间差，毫秒计数翻转前后仍可判断短间隔。 */
-    if (link_state.page == PAGE_ACTIVE && now - link_state.page_start >= CP_PAGE_MS) {
+    if ((link_state.page == PAGE_ACTIVE || link_state.page == PAGE_FE) &&
+        now - link_state.page_start >= CP_PAGE_MS) {
+        if (link_state.page == PAGE_FE) {
+            CP_LOG("FE page timeout, cancel and listen_ms=%u\n", (unsigned)CP_LISTEN_MS);
+        }
         cp_cancel_page();
         set_scan(1);
         link_state.page_start = now;
-        link_state.page = PAGE_LISTEN;
+        link_state.page = link_state.page == PAGE_FE ? PAGE_FE_LISTEN : PAGE_LISTEN;
     } else if (link_state.page == PAGE_WANTED ||
-               (link_state.page == PAGE_LISTEN && now - link_state.page_start >= CP_LISTEN_MS)) {
-        /* 只打印本轮请求的首次调用。后面的周期寻呼不重复打印。 */
-        if (link_state.page == PAGE_WANTED) {
-            CAR_TRACE("[寻呼] run_timers -> cp_page 发起经典蓝牙寻呼\n");
-        }
-        cp_page(link_state.saved.mac);
-        link_state.page_start = now;
-        link_state.page = PAGE_ACTIVE;
+               ((link_state.page == PAGE_LISTEN || link_state.page == PAGE_FE_LISTEN) &&
+                now - link_state.page_start >= CP_LISTEN_MS)) {
+        start_page(now);
     }
 
     if (!link_state.retry || !link_state.br || any_spp() || !link_state.servers) {
@@ -551,31 +591,19 @@ static void run_timers(void)
         }
         return;
     }
-    /* Android Auto 由手机访问本地服务，不能复用苹果的 FE 反连。 */
-    if (link_state.mode != CP_MODE_CARPLAY) {
-        return;
-    }
-    if (now - link_state.retry_start >= CP_RETRY_LIMIT_MS) {
-        CP_LOG("FE stop timeout company=%u\n", (unsigned)link_state.company);
-        cancel_retry();
-        return;
-    }
-    if (now - link_state.last_try < CP_RETRY_MS) {
-        return;
-    }
-    link_state.last_try = now;
-    if (!link_state.company) {
-        link_state.company = cp_company(link_state.peer);
-        CP_LOG("FE refresh vm=%u\n", (unsigned)link_state.company);
-    }
-    /* 量产代码每秒尝试一次。BR67 在 SDP 主通道忙或上一条 UUID 尚未
-     * 处理完时自行拒绝重复提交。返回 0 也不能作为上报 C0 的依据。 */
-    /* 此处已经过 1 秒节流。未进入 SDK 时也要能看到被厂商条件拦截。 */
-    if (link_state.company != CP_IOS) {
-        CP_LOG("FE skip company=%u expected=2\n", (unsigned)link_state.company);
-    } else if (cp_spp_connect(CP_CH_A, link_state.peer, link_state.mode)) {
-        CP_LOG("FE submit busy_or_invalid\n");
-        cp_stats.sdp_busy++;
+    /* BR 已在线时只观察回调，不能重复发起带 UUID 的新连接。 */
+    if (link_state.mode == CP_MODE_CARPLAY) {
+        unsigned int elapsed = now - link_state.retry_start;
+        if (elapsed >= CP_RETRY_LIMIT_MS) {
+            CP_LOG("FE wait SPP timeout company=%u\n", (unsigned)link_state.company);
+            cancel_retry();
+        } else if (now - link_state.last_try >= 5000u) {
+            link_state.last_try = now;
+            if (!link_state.company) {
+                link_state.company = cp_company(link_state.peer);
+            }
+            CP_LOG("FE wait SPP elapsed=%u ms company=%u\n", elapsed, (unsigned)link_state.company);
+        }
     }
 }
 
@@ -710,10 +738,14 @@ static void br_up(const struct cp_message *msg)
     link_state.br = 1;
     CAR_TRACE("[事件] CP_BR_UP 经典蓝牙已连接，模式=%s\n", mode_name(link_state.mode));
     memcpy(link_state.peer, msg->addr, 6);
+    unsigned char fe_page = link_state.page == PAGE_FE;
+    if (fe_page) {
+        CP_LOG("FE page BR connected elapsed=%u ms\n", (unsigned)(cp_now() - link_state.page_start));
+    }
     link_state.page = PAGE_IDLE; /* 已成功，不能再投递取消命令打断新连接 */
     set_scan(0);
     car_app_reply(MY_BT_CONN_STATUS, &up, 1);
-    if (link_state.mode == CP_MODE_CARPLAY && msg->len && msg->info[0] &&
+    if (link_state.mode == CP_MODE_CARPLAY && (fe_page || (msg->len && msg->info[0])) &&
         link_state.requested && !any_spp() &&
         !memcmp(link_state.saved.mac, msg->addr, 6)) {
         link_state.retry = 1;
@@ -837,7 +869,7 @@ static void channel_up(const struct cp_message *msg)
 }
 
 /* 仅处理 CarPlay 的厂商通知。实机上同一部 iPhone 曾先读到 VM=2，
- * 37 ms 后又收到 event=1。直接用事件覆盖会拒绝 0x0A 入连，也会阻止 FE 查询。
+ * 37 ms 后又收到 event=1。直接用事件覆盖会拒绝 0x0A 入连，也会影响回连判断。
  * 在车机任务中只把事件当作重新查询的提示，按当前 BR 手机地址核对。 */
 static void refresh_apple_company(const struct cp_message *msg)
 {
@@ -1240,7 +1272,7 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
                    (unsigned)cmd, (unsigned)link_state.enabled, (unsigned)link_state.br,
                    (unsigned)any_spp(), (unsigned)link_state.retry, (unsigned)link_state.company);
         }
-        /* 显式回连不依赖自动回连许可，仍需有效 MAC 和栈的回连标志。 */
+        /* 显式回连不依赖自动回连许可，仍需有效 MAC。 */
         if (link_state.enabled) {
             request_page(1);
         } else {
