@@ -2,6 +2,9 @@
 
 #if TCFG_CARPLAY_ENABLE
 
+#ifndef CARPLAY_HOST_TEST
+#include "btstack/avctp_user.h"
+#endif
 #include "app_ble_spp_api.h"
 #include "carplay.h"
 #include "carplay_spp.h"
@@ -191,6 +194,56 @@ int cp_spp_bind(unsigned char ch, const unsigned char *addr)
     return result;
 }
 
+/* BR67 的 avctp_user 用此函数判断连接数是否已满。它和调试字节均由
+ * 当前 btstack_sdk.a 导出，升级库时需复核。 */
+extern u8 is_1t2_connection(void);
+#if CAR_TRACE_ENABLED
+extern u8 l2cap_debug_enable;
+#endif
+
+static u8 submit_carplay_fe(u8 *remote, u8 *uuid, u8 local)
+{
+    u8 count = bt_get_total_connect_dev();
+    u8 full = is_1t2_connection();
+    u8 adjust = 0;
+
+#if !TCFG_BT_DUAL_CONN_ENABLE
+    /* 单机版在 soundbox.c 中固定设置为 1。已有经典蓝牙连接时，给同一
+     * 手机补建 SPP 也会经过连接数检查。仅为这一次同步提交临时调整，
+     * 不改变控制器连接数、自动回连台数或可发现设置。 */
+    if (count == 1 && full) {
+        const u8 *current = bt_get_current_remote_addr();
+        adjust = current && !memcmp(current, remote, 6);
+    }
+#endif
+    CP_LOG("FE begin count=%u full=%u adjust=%u\n",
+           (unsigned)count, (unsigned)full, (unsigned)adjust);
+#if CAR_TRACE_ENABLED
+    /* SDK 会吞掉 bt_cmd_prepare 的错误，打开位 7 才会打印 cmd error。
+     * 只在本次调用期间打开，结束后保留原有的调试配置。 */
+    u8 debug = l2cap_debug_enable;
+    l2cap_debug_enable = debug | 0x80;
+#endif
+    /* 上限是协议栈全局值。这里不等待回调、不打印、不提前返回。 */
+    if (adjust) {
+        bt_set_user_ctrl_conn_num(2);
+    }
+#if CAR_TRACE_ENABLED
+    u8 submit_full = is_1t2_connection();
+#endif
+    u8 result = user_rfcomm_uuid_connect(remote, uuid, sizeof(cp_phone_uuid), local);
+    if (adjust) {
+        bt_set_user_ctrl_conn_num(1);
+    }
+#if CAR_TRACE_ENABLED
+    l2cap_debug_enable = debug;
+    CP_LOG("FE submit local=0x%02X sdk=%u submit_full=%u after_full=%u\n",
+           (unsigned)local, (unsigned)result, (unsigned)submit_full,
+           (unsigned)is_1t2_connection());
+#endif
+    return result;
+}
+
 int cp_spp_connect(unsigned char ch, const unsigned char *addr, unsigned char mode)
 {
     u8 remote[6];
@@ -218,11 +271,10 @@ int cp_spp_connect(unsigned char ch, const unsigned char *addr, unsigned char mo
     /* SDK 在本次调用中复制 UUID，寻呼地址由命令队列复制。返回 0 也可能
      * 是内部命令提交失败，必须等待建链事件，由业务任务控制重试和超时。 */
     memcpy(remote, addr, sizeof(remote));
-    u8 result = user_rfcomm_uuid_connect(remote, uuid, sizeof(uuid), cp_local_id(ch));
     if (mode == CP_MODE_CARPLAY) {
-        /* 0 只表示 SDK 未报忙，后面仍要看查询失败回调或 SPP 建链。 */
-        CP_LOG("FE submit local=0x%02X sdk=%u\n", (unsigned)cp_local_id(ch), (unsigned)result);
+        return submit_carplay_fe(remote, uuid, cp_local_id(ch)) ? 1 : 0;
     }
+    u8 result = user_rfcomm_uuid_connect(remote, uuid, sizeof(uuid), cp_local_id(ch));
     return result ? 1 : 0;
 }
 

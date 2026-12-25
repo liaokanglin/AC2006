@@ -161,7 +161,7 @@ void cp_init(void)
     }
     link_state.enabled = link_state.saved.opened && cp_soft_reset();
     initialized = 1;
-    CP_LOG("TRACE v2 saved_peer=%u auto=%u\n", (unsigned)valid_addr(link_state.saved.mac),
+    CP_LOG("TRACE v3 saved_peer=%u auto=%u\n", (unsigned)valid_addr(link_state.saved.mac),
            (unsigned)link_state.saved.auto_connect);
     CAR_TRACE("[启动] cp_init 完成 enabled=%u 等待 CP_READY\n", (unsigned int)link_state.enabled);
 }

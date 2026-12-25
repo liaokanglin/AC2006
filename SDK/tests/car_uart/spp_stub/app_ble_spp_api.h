@@ -9,6 +9,10 @@ typedef uint8_t u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
 
+u8 bt_get_total_connect_dev(void);
+u8 *bt_get_current_remote_addr(void);
+void bt_set_user_ctrl_conn_num(u8 num);
+
 enum {
     SPP_USER_ST_CONNECT = 1,
     SPP_USER_ST_DISCONN = 2,
