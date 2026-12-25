@@ -163,7 +163,7 @@ void cp_init(void)
     }
     link_state.enabled = link_state.saved.opened && cp_soft_reset();
     initialized = 1;
-    CP_LOG("TRACE v6 saved_peer=%u auto=%u\n", (unsigned)valid_addr(link_state.saved.mac),
+    CP_LOG("TRACE v7 saved_peer=%u auto=%u\n", (unsigned)valid_addr(link_state.saved.mac),
            (unsigned)link_state.saved.auto_connect);
     CAR_TRACE("[启动] cp_init 完成 enabled=%u 等待 CP_READY\n", (unsigned int)link_state.enabled);
 }
@@ -275,6 +275,7 @@ static enum car_cmd_result unavailable(void)
 
 static void cancel_retry(void)
 {
+    cp_cancel_fe();
     link_state.requested = 0;
     link_state.retry = 0;
 }
@@ -463,7 +464,7 @@ static void disconnect_phone(const char *reason)
     }
 }
 
-/* 首配等手机访问本地 FF。回连先建立普通蓝牙，等待手机访问本地 FF。 */
+/* 首配等手机访问本地 FF。回连先建立普通蓝牙，再查询手机的 FE。 */
 static void request_page(unsigned char reconnect)
 {
     /* 主控重复开蓝牙时保留当前 iAP2 回连。若刚发了 03 或 CC，旧手机
@@ -524,12 +525,12 @@ static unsigned char read_carplay_company(const unsigned char *addr, const char 
 }
 
 /* V5 带 FE 的连接在 HCI 成功后、BR_UP 前断开。这里恢复普通寻呼，
- * 保留本地 SDP 服务等手机建立 RFCOMM，不向已在线的地址再提交新连接。 */
+ * BR_UP 后在现有连接上查询 FE，不向已在线的地址再提交新连接。 */
 static void start_page(unsigned int now)
 {
     link_state.page_start = now;
     if (link_state.mode == CP_MODE_CARPLAY) {
-        CP_LOG("BR page start requested=%u servers=%u active_FE=0 n=%u sdp_mode=%u\n",
+        CP_LOG("BR page start requested=%u servers=%u FE_after_BR=1 n=%u sdp_mode=%u\n",
                (unsigned)link_state.requested, (unsigned)link_state.servers,
                ++link_state.page_total, (unsigned)cp_sdp_mode());
     }
@@ -593,18 +594,27 @@ static void run_timers(void)
         }
         return;
     }
-    /* BR 已在线时只观察回调，不能重复发起带 UUID 的新连接。 */
+    /* 对齐 695 的 stu_rfcomm_reconn_handle。仅匹配回连地址且已识别
+     * 为 iPhone 才主动查 FE。重复 02/D5 不重置 60 秒截止时间。 */
     if (link_state.mode == CP_MODE_CARPLAY) {
         unsigned int elapsed = now - link_state.retry_start;
         if (elapsed >= CP_RETRY_LIMIT_MS) {
-            CP_LOG("RFCOMM wait incoming SPP timeout company=%u\n", (unsigned)link_state.company);
+            CP_LOG("FE stop timeout company=%u\n", (unsigned)link_state.company);
             cancel_retry();
-        } else if (now - link_state.last_try >= 5000u) {
+        } else if (now - link_state.last_try >= 1000u) {
             link_state.last_try = now;
             if (!link_state.company) {
-                link_state.company = read_carplay_company(link_state.peer, "wait_spp");
+                link_state.company = read_carplay_company(link_state.peer, "retry");
             }
-            CP_LOG("RFCOMM wait incoming SPP elapsed=%u ms company=%u\n", elapsed, (unsigned)link_state.company);
+            CP_LOG("FE tick elapsed=%u ms company=%u\n", elapsed, (unsigned)link_state.company);
+            if (link_state.company == CP_IOS) {
+                if (cp_spp_connect(CP_CH_A, link_state.peer, CP_MODE_CARPLAY)) {
+                    cp_stats.sdp_busy++;
+                    CP_LOG("FE queue failed, retry in 1s\n");
+                }
+            } else {
+                CP_LOG("FE skip, iOS not confirmed\n");
+            }
         }
     }
 }

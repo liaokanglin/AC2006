@@ -7,6 +7,7 @@
 #endif
 #include "app_ble_spp_api.h"
 #include "carplay.h"
+#include "carplay_port.h"
 #include "carplay_spp.h"
 
 /*
@@ -83,13 +84,23 @@ static void spp_wakeup(void *hdl)
  * 调用了 multi_spp_connect_channel，不能重复发起连接或提前上报连通。
  * 查询失败时 SDK 不提供地址，重试周期和截止时间由业务任务管理。
  */
+static volatile unsigned int apple_sdp_hits;
+static volatile unsigned int fe_generation;
+static volatile unsigned int seen_hits;
+static unsigned int fe_hold_ticks;
 #if CAR_TRACE_ENABLED
+static volatile unsigned int fe_done, fe_channels, fe_busy, fe_pending;
+static volatile int fe_result;
 /* SDK 回调可能持锁，只由回调递增计数。车机任务读取快照后再打印，
  * 不向业务队列追加调试事件。查询命中与 RFCOMM 真正连上要分开看。 */
-static volatile unsigned int apple_sdp_hits;
 void cp_spp_trace_poll(void)
 {
-    static unsigned int reported;
+    static unsigned int reported, last_done;
+    if (last_done != fe_done) {
+        last_done = fe_done;
+        CP_LOG("FE stack id=%u channels=0x%04X busy=%u pending=%u rc=%d\n",
+               last_done, fe_channels, fe_busy, fe_pending, fe_result);
+    }
     unsigned int hits = apple_sdp_hits;
     if (reported != hits) {
         reported = hits;
@@ -101,11 +112,9 @@ void cp_spp_trace_poll(void)
 /* 禁止链接期内联，便于离线检查最终使用的回调及上板时下断点。 */
 __attribute__((noinline)) u8 user_sdp_uuid_connect_result(u8 flag)
 {
-#if CAR_TRACE_ENABLED
     if (!flag && handles[CP_CH_A] && cp_sdp_mode() == CP_MODE_CARPLAY) {
         apple_sdp_hits++;
     }
-#endif
     if (flag && handles[CP_CH_A]) {
         cp_post(CP_SDP_MISS, NULL, NULL, 0);
     }
@@ -144,6 +153,7 @@ int cp_spp_start(unsigned char ch)
 
 void cp_spp_stop(void)
 {
+    cp_cancel_fe();
     if (!handles[CP_CH_A]) {
         return;
     }
@@ -194,36 +204,82 @@ int cp_spp_bind(unsigned char ch, const unsigned char *addr)
     return result;
 }
 
-/* BR67 的 avctp_user 用此函数判断连接数是否已满。它和调试字节均由
- * 当前 btstack_sdk.a 导出，升级库时需复核。 */
-extern u8 is_1t2_connection(void);
-#if CAR_TRACE_ENABLED
-extern u8 l2cap_debug_enable;
-#endif
+/* AC695 的 user_send_cmd_prepare(3) 发现地址已连接时直接调用 SDP。
+ * BR67 的同名上层接口却要求新建连接，单机已在线时会被连接数检查拒绝。
+ * 以下符号来自 BR67 avctp_user.c.o 和 maskrom_stubs.ld，升级 SDK 要复核。
+ * 0xF7D9 是 BR67 start_connection 传给 SDP 的自定义 UUID 选择值，
+ * 线上查询的仍是 16 字节 FE。get_cid_to_connect 负责连远端 RFCOMM。 */
+#define BR67_SDP_CUSTOM_UUID 0xf7d9
+extern u8 user_sdp_uuid[16], user_sdp_uuid_len, user_sdp_local_cid;
+extern u8 check_sdp_master_channel_state(void);
+extern int sdp_send_cmd_iotl(u8 *addr, int cmd, int service);
 
-static u8 submit_carplay_fe(u8 *remote, u8 *uuid, u8 local)
+void cp_cancel_fe(void)
 {
-    u8 count = bt_get_total_connect_dev();
-    u8 full = is_1t2_connection();
-    CP_LOG("FE begin before_BR count=%u full=%u local=0x%02X\n",
-           (unsigned)count, (unsigned)full, (unsigned)local);
-    /* BR_UP 回调可能还在队列中，提交前再查一次实际连接数。 */
-    if (count || full) {
-        CP_LOG("FE skip stack already connected or full\n");
-        return 1;
+    ++fe_generation;
+    seen_hits = apple_sdp_hits;
+    fe_hold_ticks = 0;
+}
+
+/* 只在 btstack 任务触碰 SDK 的共享查询参数。执行前重新核对手机、模式和
+ * 已建通道，不占用其他 SDP 请求，也不在此处直接打印或发送串口帧。 */
+static void query_online_fe(unsigned int id, unsigned int lo, unsigned int hi)
+{
+    u8 addr[6];
+    memcpy(addr, &lo, 4);
+    memcpy(addr + 4, &hi, 2);
+    if (id != fe_generation || cp_sdp_mode() != CP_MODE_CARPLAY || !handles[CP_CH_A]) {
+        return;
+    }
+    u16 channels = bt_get_curr_channel_state_for_addr(addr);
+    u8 busy = check_sdp_master_channel_state();
+    u8 pending = user_sdp_uuid_len;
+    int rc = !channels ? -10 : -11; /* -10 已离线或通道未就绪，-11 SDP 忙 */
+    /* 排队期间上一轮 SDP 可能刚命中，SDK 已经开始连接 RFCOMM。 */
+    if (apple_sdp_hits != seen_hits) {
+        rc = -12;
+    } else if (channels && !busy && !pending) {
+        u8 previous = user_sdp_local_cid;
+        memcpy(user_sdp_uuid, cp_phone_uuid, sizeof(cp_phone_uuid));
+        user_sdp_local_cid = CP_LOCAL_ID;
+        user_sdp_uuid_len = sizeof(cp_phone_uuid);
+        rc = sdp_send_cmd_iotl(addr, 0, BR67_SDP_CUSTOM_UUID);
+        if (rc) {
+            /* 同步拒绝才回滚。成功提交后的清理由协议栈完成。 */
+            user_sdp_uuid_len = 0;
+            user_sdp_local_cid = previous;
+            memset(user_sdp_uuid, 0, sizeof(user_sdp_uuid));
+        }
     }
 #if CAR_TRACE_ENABLED
-    /* SDK 会吞掉 bt_cmd_prepare 的错误，打开位 7 才会打印 cmd error。
-     * 只在本次调用期间打开，结束后保留原有的调试配置。 */
-    u8 debug = l2cap_debug_enable;
-    l2cap_debug_enable = debug | 0x80;
+    fe_channels = channels;
+    fe_busy = busy;
+    fe_pending = pending;
+    fe_result = rc;
+    fe_done = id;
 #endif
-    u8 result = user_rfcomm_uuid_connect(remote, uuid, sizeof(cp_phone_uuid), local);
-#if CAR_TRACE_ENABLED
-    l2cap_debug_enable = debug;
-    CP_LOG("FE submit local=0x%02X sdk=%u\n", (unsigned)local, (unsigned)result);
-#endif
-    return result;
+}
+
+static int submit_carplay_fe(const u8 *remote)
+{
+    unsigned int lo, hi = 0;
+    /* 命中后 SDK 已调用 multi_spp_connect_channel，留出建链时间。
+     * 仍未收到 SPP_UP 时再继续，避免一次命中后永久停在等待状态。 */
+    if (seen_hits != apple_sdp_hits) {
+        seen_hits = apple_sdp_hits;
+        fe_hold_ticks = 2;
+    }
+    if (fe_hold_ticks) {
+        --fe_hold_ticks;
+        CP_LOG("FE hit, wait RFCOMM\n");
+        return 0;
+    }
+    memcpy(&lo, remote, 4);
+    memcpy(&hi, remote + 4, 2);
+    unsigned int id = ++fe_generation;
+    int rc = cp_queue_bt(query_online_fe, id, lo, hi);
+    CP_LOG("FE queue id=%u local=0x0A rc=%d\n", id, rc);
+    return rc ? 1 : 0;
 }
 
 int cp_spp_connect(unsigned char ch, const unsigned char *addr, unsigned char mode)
@@ -243,7 +299,7 @@ int cp_spp_connect(unsigned char ch, const unsigned char *addr, unsigned char mo
         return -1;
     }
     if (mode == CP_MODE_CARPLAY) {
-        memcpy(uuid, cp_phone_uuid, sizeof(uuid));
+        return submit_carplay_fe(addr);
     } else if (mode == CP_MODE_CARLIFE || mode == CP_MODE_HICAR) {
         /* HiCar 本地与远端 UUID 相同。通道和 UUID 由同一个 ch 选择。 */
         memcpy(uuid, service, sizeof(uuid));
@@ -253,9 +309,6 @@ int cp_spp_connect(unsigned char ch, const unsigned char *addr, unsigned char mo
     /* SDK 在本次调用中复制 UUID，寻呼地址由命令队列复制。返回 0 也可能
      * 是内部命令提交失败，必须等待建链事件，由业务任务控制重试和超时。 */
     memcpy(remote, addr, sizeof(remote));
-    if (mode == CP_MODE_CARPLAY) {
-        return submit_carplay_fe(remote, uuid, cp_local_id(ch)) ? 1 : 0;
-    }
     u8 result = user_rfcomm_uuid_connect(remote, uuid, sizeof(uuid), cp_local_id(ch));
     return result ? 1 : 0;
 }

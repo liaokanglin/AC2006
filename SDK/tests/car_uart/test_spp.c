@@ -169,26 +169,62 @@ int app_spp_disconnect(void *hdl)
     return 0;
 }
 
-/* 模拟 BR_UP 仍在队列中时，SDK 已经有连接的情况。 */
-u8 l2cap_debug_enable = 0x12;
-static u8 online, full;
-u8 bt_get_total_connect_dev(void) { return online; }
-u8 is_1t2_connection(void) { return full; }
+/* 用独立的队列和 SDP 入口模拟实际的异步提交，不能复用新建 BR 的接口。 */
+u8 user_sdp_uuid[16], user_sdp_uuid_len, user_sdp_local_cid;
+static u8 busy;
+static int queue_rc, sdp_rc;
+static u16 channels;
+static cp_bt_callback queued;
+static unsigned int token, low, high;
 
-u8 user_rfcomm_uuid_connect(u8 *addr, u8 *uuid, u8 len, u8 id)
+int cp_queue_bt(cp_bt_callback callback, unsigned int id, unsigned int lo, unsigned int hi)
 {
-    /* 固定期望值来自 AC695，以便同时发现误用 FF 或改错产品字节表。 */
+    assert(!queued);
+    if (!queue_rc) {
+        queued = callback;
+        token = id;
+        low = lo;
+        high = hi;
+    }
+    return queue_rc;
+}
+
+static void run_stack(void)
+{
+    assert(queued);
+    queued(token, low, high);
+    queued = NULL;
+#if CAR_TRACE_ENABLED
+    cp_spp_trace_poll();
+#endif
+}
+
+u16 bt_get_curr_channel_state_for_addr(u8 *addr)
+{
+    assert(!memcmp(addr, phone, 6));
+    return channels;
+}
+u8 check_sdp_master_channel_state(void) { return busy; }
+
+int sdp_send_cmd_iotl(u8 *addr, int cmd, int service)
+{
     static const u8 fe[16] = {
         0, 0, 0, 0, 0xde, 0xca, 0xfa, 0xde, 0xde, 0xca, 0xde, 0xaf, 0xde, 0xca, 0xca, 0xfe
     };
+    assert(channels && !busy && !memcmp(addr, phone, 6));
+    assert(cmd == 0 && service == 0xf7d9 && user_sdp_local_cid == 0x0a);
+    assert(user_sdp_uuid_len == 16 && !memcmp(user_sdp_uuid, fe, 16));
+    queries++;
+    return sdp_rc;
+}
+
+u8 user_rfcomm_uuid_connect(u8 *addr, u8 *uuid, u8 len, u8 id)
+{
     static const u8 carlife[16] = {
         0xa4, 0x5b, 0xc7, 0xe5, 0xbb, 0x50, 0x49, 0x49,
         0x9d, 0xe1, 0xf7, 0x82, 0x99, 0xcf, 0x6d, 0x78
     };
     assert(!in_callback && allocated && !memcmp(addr, phone, 6));
-    int apple = !allocated_b && queries != 2;
-    assert(!apple || (!online && !full));
-    assert(l2cap_debug_enable == (apple && CAR_TRACE_ENABLED ? 0x92 : 0x12));
     if (allocated_b) {
         /* 直接核对 SDK 的 local_cid、UUID 完整长度和 16 字节字面值。 */
         const u8 hicar[16] = {0, 0, 0xfe, expected_ch ? 0x36 : 0x35, 0, 0, 0x10, 0,
@@ -198,8 +234,7 @@ u8 user_rfcomm_uuid_connect(u8 *addr, u8 *uuid, u8 len, u8 id)
         return result;
     }
     assert(id == 0x0a);
-    /* 前两次是 iAP2 的忙与成功，第三次才是 CarLife。核对实际到库边界的字节。 */
-    assert(len == sizeof(fe) && !memcmp(uuid, queries == 2 ? carlife : fe, len));
+    assert(len == sizeof(carlife) && !memcmp(uuid, carlife, len));
     queries++;
     return result;
 }
@@ -262,24 +297,47 @@ static void test_start(void)
 static void test_connect(void)
 {
     assert(cp_spp_connect(CP_CH_A, NULL, CP_MODE_CARPLAY) < 0);
-    result = 1;
-    assert(cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY) == 1);
-    assert(l2cap_debug_enable == 0x12);
-    result = 0;
-    assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY) && queries == 2);
-    assert(l2cap_debug_enable == 0x12);
+    queue_rc = -1;
+    assert(cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY) == 1 && !queued);
+    queue_rc = 0;
+    assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY));
+    run_stack(); /* 已离线 */
+    channels = 3;
+    busy = 1;
+    assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY));
+    run_stack();
+    busy = 0;
+    user_sdp_uuid_len = 2;
+    assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY));
+    run_stack();
+    assert(user_sdp_uuid_len == 2);
+    user_sdp_uuid_len = 0;
+    assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY));
+    cp_cancel_fe();
+    run_stack();
+    /* 回调入队后切换服务，或上一次查询刚好命中，均不得再碰 SDK 查询区。 */
+    assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY));
+    cp_sdp_publish(CP_MODE_CARLIFE);
+    run_stack();
+    cp_sdp_publish(CP_MODE_CARPLAY);
+    assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY));
+    assert(!user_sdp_uuid_connect_result(0));
+    run_stack();
+    assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY) && !queued);
+    assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY) && !queued);
+    assert(!queries && !user_sdp_uuid_len && !posts);
+    sdp_rc = -2;
+    assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY));
+    run_stack();
+    assert(queries == 1 && !user_sdp_uuid_len && !user_sdp_local_cid);
+    sdp_rc = 0;
+    assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY));
+    run_stack();
+    assert(queries == 2 && user_sdp_uuid_len == 16 && !posts);
+    user_sdp_uuid_len = 0; /* 模拟 SDK 清除查询状态 */
     assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_CARLIFE) && queries == 3);
-    /* 普通蓝牙和 Android Auto 都不能进入主动查询命令队列。 */
     assert(cp_spp_connect(CP_CH_A, phone, CP_MODE_ANDROID_AUTO) < 0);
     assert(cp_spp_connect(CP_CH_A, phone, CP_MODE_BT) < 0 && queries == 3);
-
-    online = 1;
-    assert(cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY) == 1);
-    online = 0;
-    full = 1;
-    assert(cp_spp_connect(CP_CH_A, phone, CP_MODE_CARPLAY) == 1);
-    full = 0;
-    assert(queries == 3 && l2cap_debug_enable == 0x12);
 
     /* SDP 成功不能提前上报连通。错误句柄、空地址和无关状态也应忽略。 */
     in_callback = 1;
@@ -378,7 +436,6 @@ static void test_hicar_handles(void)
     assert(!cp_spp_connect(CP_CH_B, phone, CP_MODE_HICAR));
     expected_ch = 0;
     assert(!cp_spp_connect(CP_CH_A, phone, CP_MODE_HICAR) && queries == 5);
-    assert(l2cap_debug_enable == 0x12);
     unsigned previous = posts;
     for (int ch = 1; ch >= 0; --ch) {
         void *hdl = ch ? &handle_b : &handle;

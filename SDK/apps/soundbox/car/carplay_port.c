@@ -89,6 +89,13 @@ int cp_scan(unsigned char enabled)
                           0, NULL) == CMD_PREPARE_ERR_CODE_OK ? 0 : -1;
 }
 
+int cp_queue_bt(cp_bt_callback callback, unsigned int generation, unsigned int lo, unsigned int hi)
+{
+    /* BR67 的 Q_CALLBACK 消息依次为函数地址、参数个数、参数值。 */
+    int msg[] = { (int)callback, 3, (int)generation, (int)lo, (int)hi };
+    return os_taskq_post_type("btstack", Q_CALLBACK, 5, msg);
+}
+
 int cp_page(const unsigned char *addr)
 {
     /* 只传已校验的 6 字节地址，不沿用旧工程传空指针模拟 HCI 超时的入口。 */

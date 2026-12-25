@@ -9,7 +9,7 @@ typedef uint8_t u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
 
-u8 bt_get_total_connect_dev(void);
+u16 bt_get_curr_channel_state_for_addr(u8 *addr);
 
 enum {
     SPP_USER_ST_CONNECT = 1,

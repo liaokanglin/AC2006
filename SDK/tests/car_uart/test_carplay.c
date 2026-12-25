@@ -177,6 +177,7 @@ static unsigned char accepted_b[2 * CAR_FRAME_MAX_PAYLOAD];
 static unsigned int accepted_b_len, hicar_queries[2];
 static int bound_b, fail_b;
 /* 真实的 SDP 命中回调由 test_spp 单测覆盖。这里验证轮询不会在锁内调用。 */
+void cp_cancel_fe(void) { assert(!locked); }
 void cp_spp_trace_poll(void) { assert(!locked); }
 int cp_spp_start(unsigned char ch)
 {
@@ -219,9 +220,9 @@ int cp_spp_connect(unsigned char ch, const unsigned char *addr, unsigned char mo
         carlife_queries++;
         return sdp_busy ? -1 : 0;
     }
-    assert(mode == CP_MODE_CARPLAY && (company == 2 || !company || company == 0x20));
+    assert(mode == CP_MODE_CARPLAY && company == 2);
     assert(!memcmp(cp_phone_uuid, local_uuid, 15) && cp_phone_uuid[15] == 0xfe);
-    assert(!cp_br_connected());
+    assert(cp_br_connected());
     queries++;
     return sdp_busy;
 }
@@ -486,8 +487,10 @@ static void test_reconnect(unsigned char cmd, unsigned char vendor)
     assert(queries == previous_queries);
     br_up(1);
     advance(999);
+    assert(queries == previous_queries);
     advance(1);
     if (vendor == 2) {
+        previous_queries++;
         assert(queries == previous_queries);
         event(CP_SPP_UP, phone, NULL, 0);
         expect(0xc0, service_uuid, 16);
@@ -531,7 +534,7 @@ static void test_deadline(void)
     event(CP_SDP_MISS, NULL, NULL, 0);
     for (unsigned int sec = 0; sec <= 60; ++sec) {
         advance(1000);
-        assert(!count && queries == before && pages == plain + 2);
+        assert(!count && queries == before + (sec < 59 ? sec + 1 : 59) && pages == plain + 2);
     }
     br_down();
 }
@@ -573,7 +576,7 @@ static void test_company_order(void)
     expect(0x06, (unsigned char[]){1}, 1);
     event(CP_COMPANY, phone, &notice, 1);
     advance(1000);
-    assert(queries == fe);
+    assert(queries == fe + 1);
     br_down();
 
     /* 连接初期厂商未知，事件到来时 VM 已更新，应重新读取并正常入连。 */
@@ -642,7 +645,7 @@ static void test_br_company_cache_miss(unsigned char after_br)
     request(0xd5, NULL, 0);
     expect_ok();
     advance(5000);
-    assert(!count && queries == before && pages == plain + 1);
+    assert(!count && queries == before + (after_br == 2) && pages == plain + 1);
     event(CP_SPP_UP, phone, NULL, 0);
     expect(0xc0, service_uuid, 16);
     event(CP_SPP_DOWN, phone, NULL, 0);
@@ -721,7 +724,7 @@ static void test_fast_reopen(void)
     assert(pages == previous + 1 && queries == before && scanning);
     br_up(1);
     advance(1000);
-    assert(queries == before);
+    assert(queries == before + 1);
     br_down();
 }
 

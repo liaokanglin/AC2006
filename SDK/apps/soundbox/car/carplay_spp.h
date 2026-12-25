@@ -13,6 +13,8 @@
 /* 先启动共用的 A，进入 HiCar 时再注册 B。重复调用不替换活动句柄。 */
 int cp_spp_start(unsigned char ch);
 void cp_spp_stop(void);
+/* 使已排队但尚未执行的苹果查询失效，不改动栈内正在使用的 UUID。 */
+void cp_cancel_fe(void);
 
 /* 仅开启诊断时从车机任务调用，读取成功回调计数，失败仍走 CP_SDP_MISS。 */
 void cp_spp_trace_poll(void);
@@ -21,7 +23,7 @@ void cp_spp_trace_poll(void);
 int cp_spp_bind(unsigned char ch, const unsigned char *addr);
 
 /* iPhone FE、CarLife 走各自的定时策略。HiCar 只能由 FA 调用一次。
- * 负数为本地无效，1 为 SDK 查询口忙，0 只表示库未报忙。最终以 CP_SPP_UP 为准。 */
+ * 负数为本地无效，1 为暂忙，苹果返回 0 仅表示已投递蓝牙任务。最终以 CP_SPP_UP 为准。 */
 int cp_spp_connect(unsigned char ch, const unsigned char *addr, unsigned char mode);
 
 /* 0 表示数据已入栈，1 表示暂时忙且未入栈，负数表示失败。
