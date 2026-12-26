@@ -171,13 +171,13 @@ def check_ble_config(work, compiler_bin):
         ("apps/common/config/bt_profile_config.c", {"config_stack_modules": 5}),
         ("apps/soundbox/log_config/lib_btctrler_config.c", {"config_btctler_le_roles": 6, "config_btctler_modules": 3}),
         ("apps/soundbox/log_config/lib_btstack_config.c",
-         {"config_le_hci_connection_num": 1, "config_le_gatt_server_num": 1}),
+         {"config_le_hci_connection_num": 1, "config_le_gatt_server_num": 1, "config_le_sm_support_enable": 1}),
     ):
         ir = read_object_ir(work, compiler_bin, source)
         for symbol, value in flags.items():
             if not re.search(rf"^@{symbol} = .*?(?:global|constant) i32 {value}\b", ir, re.M):
                 raise SystemExit(f"BLE 配置不符，预期 {symbol}={value}")
-    print("PASS: BR67 CLASSIC + LE, ADV_IND, one LE connection and GATT server")
+    print("PASS: BR67 CLASSIC + LE, ADV_IND, one LE connection, SMP and GATT server")
 
 
 def check_debug_uart(work, compiler_bin):

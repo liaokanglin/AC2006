@@ -145,7 +145,9 @@ const int config_third_party_protocols_num = 0;
 
 const int config_le_hci_connection_num = config_le_bass_connection_num + config_third_party_protocols_num;//支持同时连接个数
 
-#if (defined TCFG_AURACAST_ENCRYPT_ENABLE && TCFG_AURACAST_ENCRYPT_ENABLE) || (defined TCFG_AURACAST_SOURCE_ENCRYPT_ENABLE && TCFG_AURACAST_SOURCE_ENCRYPT_ENABLE)
+/* BLE HID 需要 SMP 配对与断电后的加密恢复。仅注册 SM 回调还不够，
+ * BR67 的 sm 和 remote_device_list 也检查此常量，关闭时 BC 无法清表。 */
+#if TCFG_CARPLAY_ENABLE || (defined TCFG_AURACAST_ENCRYPT_ENABLE && TCFG_AURACAST_ENCRYPT_ENABLE) || (defined TCFG_AURACAST_SOURCE_ENCRYPT_ENABLE && TCFG_AURACAST_SOURCE_ENCRYPT_ENABLE)
 const int config_le_sm_support_enable = 1; //是否支持加密配对
 #else
 const int config_le_sm_support_enable = 0;

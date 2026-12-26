@@ -1488,10 +1488,87 @@ static int phase, adv_len, rsp_len, busy_param, busy_off, queue_busy, fail_addr;
 static unsigned int starts, stops, le_drops;
 void le_device_db_init(void) {}
 void hci_event_callback_set(test_hci_cb handler) { ble_callback = handler; }
-void att_server_init(const unsigned char *db, test_read_cb read, void *write)
+static test_write_cb gap_write;
+static test_hci_cb sm_cb, att_cb;
+static unsigned char ccc[0x46], vm[4][512];
+static unsigned short vm_len[4];
+static unsigned int clear_calls, reports, last_attr, last_len, mtu_payload;
+static int fail_vm;
+
+int syscfg_read(unsigned short id, void *dst, unsigned short len)
 {
-    assert(db && read && !write);
+    assert(!locked && id >= 37 && id <= 40);
+    unsigned int i = id - 37;
+    assert(len >= vm_len[i]);
+    memcpy(dst, vm[i], vm_len[i]);
+    return vm_len[i];
+}
+int syscfg_write(unsigned short id, const void *src, unsigned short len)
+{
+    assert(!locked && id >= 37 && id <= 40 && len <= 512);
+    if (fail_vm) {
+        return -1;
+    }
+    memcpy(vm[id - 37], src, len);
+    vm_len[id - 37] = len;
+    return len;
+}
+unsigned char get_vbat_percent(void) { return 67; }
+static unsigned int accepts;
+int ble_list_pair_accept(unsigned char enable)
+{
+    assert(!locked && enable && clear_calls == accepts + 1);
+    accepts++;
+    return 1;
+}
+int ble_list_clear_all(void) { assert(!locked); ++clear_calls; return 1; }
+void sm_init(void) {}
+void sm_set_io_capabilities(int io) { assert(io == 3); }
+void sm_set_authentication_requirements(int auth) { assert(auth == 1); }
+void sm_set_encryption_key_size_range(int min, int max) { assert(min == 7 && max == 16); }
+void sm_event_callback_set(test_hci_cb cb) { sm_cb = cb; }
+void sm_just_works_confirm(unsigned short handle) { assert(!handle); }
+void att_server_register_packet_handler(test_hci_cb cb) { att_cb = cb; }
+unsigned short ble_vendor_set_default_att_mtu(unsigned short mtu) { return mtu; }
+int ble_op_att_send_init(unsigned short handle, unsigned char *ram, int size, int mtu)
+{
+    assert(!handle && ((!ram && !size && !mtu) || (ram && mtu == 200 && size >= 388)));
+    memset(ccc, 0, sizeof(ccc));
+    return 0;
+}
+int ble_op_att_set_send_mtu(unsigned short len) { mtu_payload = len; return 0; }
+unsigned short att_get_ccc_config(unsigned short attr) { assert(attr < sizeof(ccc)); return ccc[attr]; }
+void att_set_ccc_config(unsigned short attr, unsigned short cfg)
+{
+    assert(attr < sizeof(ccc));
+    ccc[attr] = cfg;
+}
+int ble_op_att_send_data(unsigned short attr, unsigned char *data, unsigned short len, int type)
+{
+    assert(!locked && ccc[attr + 1] && type == 0 && (!len || data[0] == 0xab));
+    ++reports;
+    last_attr = attr;
+    last_len = len;
+    return 0;
+}
+void att_server_init(const unsigned char *db, test_read_cb read, test_write_cb write)
+{
+    assert(db && read && write);
+    /* 直接沿 ATT 条目长度遍历，确认六个输入引用与一个输出引用均在表中。 */
+    int inputs = 0, outputs = 0;
+    for (; db[0]; db += db[0]) {
+        assert(db[0] >= 8 && db[1] == 0);
+        if (db[6] == 8 && db[7] == 0x29) {
+            if (db[9] == 1) {
+                assert(db[8] == ++inputs);
+            } else {
+                ++outputs;
+            }
+        }
+    }
+    assert(inputs == 6 && outputs == 1);
     gap_read = read;
+    gap_write = write;
 }
 int le_controller_get_mac(void *addr)
 {
@@ -1598,8 +1675,8 @@ static void test_ble_discovery(void)
     expect_ok();
     assert(!phase && !starts);
     ble_profile_init();
-    assert(ble_callback && gap_read(0, 3, 0, NULL, 0) == 8);
-    assert(gap_read(0, 3, 1, name, 2) == 2 && !memcmp(name, "AR", 2));
+    assert(ble_callback && gap_read(0, 3, 0, NULL, 0) == 20);
+    assert(gap_read(0, 3, 1, name, 2) == 2 && !memcmp(name, "l_", 2));
     busy_param = 1;
     event(CP_READY, NULL, NULL, 0);
     assert(phase == 1 && !starts && !memcmp(ble_mac, car_device_mac(), 6));
@@ -1651,6 +1728,9 @@ static void test_ble_discovery(void)
     /* 连接句柄可以为零。B6 断开已有 LE 链路且不重开，B8 不带额外 ACK。 */
     phase = 0;
     ble_callback(4, 0, connect, sizeof(connect));
+    assert(!count);
+    cp_poll();
+    expect(0xb8, (unsigned char[]){1}, 1);
     request(0xb7, NULL, 0);
     expect(0xb8, (unsigned char[]){1}, 1);
     request(0xb5, NULL, 0);
@@ -1661,6 +1741,9 @@ static void test_ble_discovery(void)
     advance(10);
     assert(le_drops == 1);
     ble_callback(4, 0, down, sizeof(down));
+    assert(!count);
+    cp_poll();
+    expect(0xb8, (unsigned char[]){0}, 1);
     advance(30);
     request(0xb7, NULL, 0);
     expect(0xb8, (unsigned char[]){0}, 1);
@@ -1692,8 +1775,8 @@ static void test_ble_discovery(void)
     expect_ok();
     assert(starts == 4 && phase == 5);
     /* 未收到 AF 01 时生成默认扫描响应，切模式后不能继承上一次的空响应。 */
-    assert(rsp_len == 10 && rsp_ptr[0] == 9 && rsp_ptr[1] == 9);
-    assert(!memcmp(rsp_ptr + 2, "CAR(BLE)", 8));
+    assert(rsp_len == 22 && rsp_ptr[0] == 21 && rsp_ptr[1] == 9);
+    assert(!memcmp(rsp_ptr + 2, "jl_soundbox_ble(BLE)", 20));
     /* 模拟桌面重新进入 HiCar 时快速关开经典蓝牙，尚未停稳不能抢先开播。
      * B6 没有发出，故 SDP 恢复后继续使用之前 B5 对应的发现包。 */
     request(0x03, NULL, 0);
@@ -1709,6 +1792,110 @@ static void test_ble_discovery(void)
     advance(20);
     assert(!cp_stop_pending() && !phase && !started && !memcmp(ble_mac, original_mac, 6));
     assert(before == hicar_queries[0] + hicar_queries[1]);
+}
+
+static void test_ble_hid(void)
+{
+    unsigned char map[513] = {5, 1, 9, 2}, out[32], report[257] = {5, 0xab, 0xcd};
+    unsigned char up[] = {0x3e, 4, 1, 0, 0, 0}, down[] = {5, 4, 0, 0, 0, 0x13};
+    unsigned char encrypt[] = {8, 4, 0, 0, 0, 1}, pair[] = {0xd0, 2, 0, 0};
+    unsigned char mtu[] = {0xb5, 4, 0, 0, 100, 0};
+    unsigned int old_deletes = deletions, old_drops = le_drops;
+    select_mode(1);
+    ble_profile_init();
+    event(CP_READY, NULL, NULL, 0);
+    assert(gap_read(0, 0x42, 0, NULL, 0) == 146);
+    request(0xbd, NULL, 0);
+    expect_then_ok(0xbe, (unsigned char[]){67}, 1);
+    assert(gap_read(0, 0x21, 0, out, 1) == 1 && out[0] == 67);
+    request(0xb2, (unsigned char[]){1, 0, 2}, 3);
+    expect(1, (unsigned char[]){5}, 1);
+    request(0xb2, (unsigned char *)"PAD\0", 5);
+    expect_ok();
+    fail_vm = 1;
+    request(0xb2, (unsigned char *)"PAD", 3);
+    expect_ok();
+    request(0xb2, (unsigned char *)"FAIL", 4);
+    expect(1, (unsigned char[]){5}, 1);
+    fail_vm = 0;
+    request(0xb3, NULL, 0);
+    expect_then_ok(0xb4, (unsigned char *)"PAD", 3);
+    assert(gap_read(0, 3, 0, out, 32) == 8 && !memcmp(out, "PAD(BLE)", 8));
+    request(0xb0, map, 513);
+    expect(1, (unsigned char[]){5}, 1);
+    map[511] = 0xc0;
+    request(0xb0, map, 512);
+    assert(!count && vm_len[0] == 512 && vm[2][0] == 1 && clear_calls == 1);
+    assert(gap_read(0, 0x42, 511, out, 32) == 1 && out[0] == 0xc0);
+    assert(!gap_read(0, 0x42, 512, out, 32));
+    request(0xb0, map, 512);
+    expect_ok();
+    request(0xb1, report, 257);
+    expect(1, (unsigned char[]){5}, 1);
+    request(0xb1, (unsigned char[]){7}, 1);
+    expect(1, (unsigned char[]){5}, 1);
+    request(0xb1, report, 256);
+    expect_ok();
+    assert(!reports);
+    request(0xb5, NULL, 0);
+    expect_ok();
+    assert(phase == 5 && vm[3][0] && adv_len == 11 && adv_ptr[5] == 0x12);
+    request(0xb2, (unsigned char *)"HID", 3);
+    expect_ok();
+    advance(20);
+    assert(phase == 5 && rsp_len == 10 && !memcmp(rsp_ptr + 2, "HID(BLE)", 8));
+
+    /* 初次配对需订阅；重连加密后恢复报告。ID 5 对应 0x3a，通知中不带 ID。 */
+    phase = 0;
+    ble_callback(4, 0, up, sizeof(up));
+    cp_poll();
+    expect(0xb8, (unsigned char[]){1}, 1);
+    sm_cb(4, 0, pair, sizeof(pair));
+    ble_callback(4, 0, encrypt, sizeof(encrypt));
+    att_cb(4, 0, mtu, sizeof(mtu));
+    assert(mtu_payload == 97);
+    request(0xb1, report, 3);
+    expect_ok();
+    assert(!reports);
+    assert(gap_write(0, 0x3b, 0, 0, (unsigned char[]){1}, 1));
+    assert(!gap_write(0, 0x3b, 0, 0, (unsigned char[]){1, 0}, 2));
+    request(0xb1, report, 3);
+    expect_ok();
+    assert(reports == 1 && last_attr == 0x3a && last_len == 2);
+    request(0xbf, NULL, 0);
+    expect_ok();
+    assert(le_drops == old_drops + 1 && clear_calls == 1);
+    ble_callback(4, 0, down, sizeof(down));
+    cp_poll();
+    expect(0xb8, (unsigned char[]){0}, 1);
+    assert(phase == 5);
+    phase = 0;
+    ble_callback(4, 0, up, sizeof(up));
+    ble_callback(4, 0, encrypt, sizeof(encrypt));
+    cp_poll();
+    expect(0xb8, (unsigned char[]){1}, 1);
+    request(0xb1, report, 3);
+    expect_ok();
+    assert(reports == 2);
+    request(0xbc, NULL, 0);
+    expect_ok();
+    assert(le_drops == old_drops + 2 && clear_calls == 2 && accepts == 2 && deletions == old_deletes);
+    ble_callback(4, 0, down, sizeof(down));
+    cp_poll();
+    expect(0xb8, (unsigned char[]){0}, 1);
+    request(0xb6, NULL, 0);
+    expect_ok();
+    advance(20);
+    assert(!phase && !vm[3][0]);
+    /* HID 正在广播时直接进入 HiCar，不能在 BR 地址继续发键盘广播。 */
+    request(0xb5, NULL, 0);
+    expect_ok();
+    assert(phase == 5);
+    unsigned int before = starts;
+    select_mode(4);
+    advance(20);
+    assert(!phase && starts == before && !memcmp(ble_mac, original_mac, 6));
+    puts("PASS: BLE HID B0/B1/B2/B3/B4, CCC, MTU, BC/BD/BE/BF, B8 events");
 }
 
 int main(void)
@@ -1744,6 +1931,7 @@ int main(void)
     test_hicar_checksum();
     test_android_before_ready();
     test_ble_discovery();
+    test_ble_hid();
     puts("PASS: B6/AF/B5, raw ADV/RSP, public address, B7/B8, burst, busy and shutdown");
     puts("PASS: CarPlay, Android Auto, CarLife, HiCar FA 00/01, FE35/FE36, 0A/0B/0C/CF, switching");
     return 0;

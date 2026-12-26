@@ -6,6 +6,7 @@
 #include "car_frame.h"
 #if TCFG_CARPLAY_ENABLE
 #include "carplay.h"
+#include "car_ble.h"
 #endif
 #include <string.h>
 
@@ -178,6 +179,14 @@ enum car_cmd_result car_cmd_dispatch(unsigned char cmd, const unsigned char *dat
     case GX_SET_BT_FMRX_DAC_EQ_MODE:     /* EC 音效预设或十段自定义增益 */
         return car_board_command(cmd, data, len);
 #if TCFG_CARPLAY_ENABLE
+    case GX_SET_HID_DESCRIPTOR:         /* B0 修改 HID 报告描述符 */
+    case GX_SET_HID_MESSAGE:            /* B1 首字节为 Report ID */
+    case GX_SET_HID_DEVICE_NAME:        /* B2 独立 BLE 名称 */
+    case GX_GET_HID_DEVICE_NAME:        /* B3 返回 B4 后回 00 */
+    case GX_SET_HID_DELETE_DEVICE:      /* BC 清 BLE 配对，保留经典蓝牙配对 */
+    case GX_GET_HID_BATTERY_LEVEL:      /* BD 返回 BE 后回 00 */
+    case GX_SET_HID_DEVICE_DISCONNECT: /* BF 仅断 BLE */
+        return car_ble_command(cmd, data, len);
     case GX_BT_SET_RFCOMUUID_CONN:       /* 0x08 选择投屏模式，发布对应 RFCOMM 服务 */
         /* 调试 08 在这里下断点，跟进 cp_command 的同名 case 看模式切换。 */
         CAR_TRACE("[CMD] 08 -> cp_command\n");

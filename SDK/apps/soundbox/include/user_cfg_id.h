@@ -57,6 +57,10 @@
 
 #define     CFG_VBG_I_TRIM                   35//保存VBG电流配置参数id
 #define     CFG_CARPLAY_SETTINGS             36//车机开关、回连许可及上次手机地址，布局见 cp_settings
+#define     CFG_CAR_HID_MAP                  37//BLE HID 报告描述符
+#define     CFG_CAR_BLE_NAME                 38//独立 BLE 名称
+#define     CFG_CAR_HID_RESET                39//下次启动时返回 B0 结果
+#define     CFG_CAR_BLE_OPEN                 40//软件复位前 BLE 广播开关
 
 #define     VM_WATCH_SELECT                  41
 
