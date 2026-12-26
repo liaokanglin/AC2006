@@ -33,11 +33,11 @@ static volatile struct {
  * NULL 表示当前没有跟踪命令，后来的蓝牙主动上报不能算成上一条命令的回包。 */
 static const char *trace_reply;
 static const char *const trace_result[] = {
-    [CAR_CMD_MATCHED]      = "已处理",
-    [CAR_CMD_BAD_ARGUMENT] = "参数错误",
-    [CAR_CMD_WRONG_MODE]   = "模式不符",
-    [CAR_CMD_PENDING]      = "暂不可用",
-    [CAR_CMD_UNKNOWN]      = "未知命令",
+    [CAR_CMD_MATCHED]      = "handled",
+    [CAR_CMD_BAD_ARGUMENT] = "bad_arg",
+    [CAR_CMD_WRONG_MODE]   = "wrong_mode",
+    [CAR_CMD_PENDING]      = "unavailable",
+    [CAR_CMD_UNKNOWN]      = "unknown",
 };
 #endif
 
@@ -73,7 +73,7 @@ static int car_on_bad_checksum(unsigned short size, unsigned short payload_len)
 int car_app_init(void)
 {
     /* 静态对象上电清零。重复调用不清空正在接收的数据，驱动会检查是否已打开。 */
-    CAR_TRACE("[启动] car_app_init TCFG_CARPLAY_ENABLE=%u\n", (unsigned int)TCFG_CARPLAY_ENABLE);
+    CAR_TRACE("[BOOT] car_app_init TCFG_CARPLAY_ENABLE=%u\n", (unsigned int)TCFG_CARPLAY_ENABLE);
 #if TCFG_CARPLAY_ENABLE
     /* 先建队列再启动任务，避免上电首帧早于初始化。此时主任务尚未启动蓝牙。
      * UART 失败时拒收后续蓝牙事件，不能唤醒已回收的信号量。 */
@@ -102,9 +102,9 @@ int car_app_reply(unsigned char cmd, const unsigned char *payload, unsigned shor
         car_cmd_stats.reply_errors++;
 #if CAR_TRACE_ENABLED
         if (trace_reply) {
-            trace_reply = "发送失败";
+            trace_reply = "tx_failed";
         }
-        CAR_TRACE("[发送失败] cmd=0x%02X len=%u\n", (unsigned int)cmd, (unsigned int)len);
+        CAR_TRACE("[TX] FAIL cmd=0x%02X len=%u\n", (unsigned int)cmd, (unsigned int)len);
 #endif
         return -1;
     }
@@ -112,13 +112,13 @@ int car_app_reply(unsigned char cmd, const unsigned char *payload, unsigned shor
     /* 发送完成后才记回包。只解读固定的错误码，查询结果只记命令号和长度。 */
     if (trace_reply) {
         if (cmd == MY_CMD_ERR && len == 1) {
-            trace_reply = "已回错误帧";
-            CAR_TRACE("[回包] 0x01 原因=0x%02X\n", (unsigned int)payload[0]);
+            trace_reply = "error_reply";
+            CAR_TRACE("[TX] 0x01 reason=0x%02X\n", (unsigned int)payload[0]);
         } else if (cmd == MY_CMD_OK) {
-            trace_reply = "已回0x00";
+            trace_reply = "ack";
         } else {
-            trace_reply = "已回数据";
-            CAR_TRACE("[回包] cmd=0x%02X len=%u\n", (unsigned int)cmd, (unsigned int)len);
+            trace_reply = "data";
+            CAR_TRACE("[TX] cmd=0x%02X len=%u\n", (unsigned int)cmd, (unsigned int)len);
         }
     }
 #endif
@@ -134,15 +134,15 @@ static void car_on_frame(unsigned char cmd, const unsigned char *payload, unsign
 #if CAR_TRACE_ENABLED
     /* 透传和 HID 报告可能连续到达，省略逐帧打印，继续按原协议处理和回包。 */
     if (cmd != MY_IAP_GET_DATA_NEW && cmd != MY_IAP_GET_DATA && cmd != GX_SET_HID_MESSAGE) {
-        trace_reply = "无回包";
-        CAR_TRACE("[开始] car_on_frame cmd=0x%02X len=%u\n", (unsigned int)cmd, (unsigned int)len);
+        trace_reply = "silent";
+        CAR_TRACE("[BEGIN] car_on_frame cmd=0x%02X len=%u\n", (unsigned int)cmd, (unsigned int)len);
     }
 #endif
     car_cmd_stats.last_cmd = cmd;
     result = car_cmd_dispatch(cmd, payload, len);
 #if CAR_TRACE_ENABLED
     if (trace_reply) {
-        CAR_TRACE("[结束] cmd=0x%02X %s %s\n", (unsigned int)cmd, trace_result[result], trace_reply);
+        CAR_TRACE("[END] cmd=0x%02X %s %s\n", (unsigned int)cmd, trace_result[result], trace_reply);
         trace_reply = NULL;
     }
 #endif
@@ -169,7 +169,7 @@ void car_app_receive(const unsigned char *data, unsigned short len)
 {
     if (data == NULL && len == 0) {
         /* DMA 溢出或读取出错，不能把旧半包与新数据拼在一起。 */
-        CAR_TRACE("[接收] UART1 溢出或读错，丢弃半帧 %u 字节\n", (unsigned int)parser.used);
+        CAR_TRACE("[RX] UART1 reset partial=%u\n", (unsigned int)parser.used);
         parser.used = 0;
         car_cmd_stats.interrupted++;
         return;
@@ -183,7 +183,7 @@ void car_app_receive(const unsigned char *data, unsigned short len)
     unsigned int frames = parser.frames_ok;
     if (!received && data && len) {
         received = 1;
-        CAR_TRACE("[接收] car_app_receive UART1 首批 %u 字节\n", (unsigned int)len);
+        CAR_TRACE("[RX] UART1 first len=%u\n", (unsigned int)len);
     }
 #endif
     car_frame_feed(&parser, data, len, car_on_frame);
@@ -192,7 +192,7 @@ void car_app_receive(const unsigned char *data, unsigned short len)
      * 连续失步只提示一次，收到好帧后才允许再提示，避免噪声占满调试口。 */
     if (!warned && (skipped != parser.resync_bytes || bad_payloads != parser.bad_payload_lengths)) {
         warned = 1;
-        CAR_TRACE("[接收] 异常累计 整帧长度错=%u 校验错=%u 载荷长度错=%u 跳过字节=%u\n",
+        CAR_TRACE("[RX] totals frame=%u checksum=%u payload=%u skip=%u\n",
                   parser.bad_lengths, parser.bad_checksums, parser.bad_payload_lengths, parser.resync_bytes);
     }
     if (frames != parser.frames_ok) {

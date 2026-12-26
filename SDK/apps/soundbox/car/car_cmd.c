@@ -156,7 +156,7 @@ enum car_cmd_result car_cmd_dispatch(unsigned char cmd, const unsigned char *dat
     /* 第二步，先检查载荷长度，再读参数。08 至少要有 1 字节，缺少模式时
      * 在这里直接回 01 05，下面的 switch 和 cp_command 都不会执行。 */
     if ((len && !data) || len < rule->minimum || len > CAR_FRAME_MAX_PAYLOAD) {
-        CAR_TRACE("[拒绝] car_cmd_dispatch cmd=0x%02X 参数无效，最少 %u 字节\n",
+        CAR_TRACE("[REJECT] cmd=0x%02X min=%u\n",
                   (unsigned int)cmd, (unsigned int)rule->minimum);
         return reject(CAR_CMD_BAD_ARGUMENT, 0x05);
     }
@@ -167,7 +167,7 @@ enum car_cmd_result car_cmd_dispatch(unsigned char cmd, const unsigned char *dat
 #if TCFG_CARPLAY_ENABLE
     case GX_BT_SET_RFCOMUUID_CONN:       /* 0x08 选择投屏模式，发布对应 RFCOMM 服务 */
         /* 调试 08 在这里下断点，跟进 cp_command 的同名 case 看模式切换。 */
-        CAR_TRACE("[分发] car_cmd_dispatch -> cp_command GX_BT_SET_RFCOMUUID_CONN\n");
+        CAR_TRACE("[CMD] 08 -> cp_command\n");
         return cp_command(cmd, data, len);
 
     /* 以下命令共用最后一行 return。连接控制和透传在同一任务中按帧序执行。 */
@@ -191,7 +191,7 @@ enum car_cmd_result car_cmd_dispatch(unsigned char cmd, const unsigned char *dat
     case GX_BT_SET_RFCOMUUID_CONN:       /* 0x08 仅在编译时关闭投屏的版本中生效 */
         /* 这个版本没有 cp_command。上电只支持普通蓝牙，08 00 按重复命令静默，
          * 其他值每次都回 01 02，不能缓存未执行的模式。 */
-        CAR_TRACE("[分发] car_cmd_dispatch 投屏未编译，08 参数=%u\n", (unsigned int)data[0]);
+        CAR_TRACE("[CMD] 08 disabled mode=%u\n", (unsigned int)data[0]);
         if (data[0] != 0) {
             return reject(CAR_CMD_PENDING, 0x02);
         }

@@ -117,7 +117,6 @@ void phone_second_call_ring_play_start(void *priv)
     u8 *other_addr = NULL;
     if (priv) {
         other_addr = btstack_get_other_dev_addr(priv) ;
-        put_buf(priv, 6);
         printf("bt_get_call_status_for_addr=%d,%d\n", bt_get_call_status_for_addr(priv), bt_get_call_status_for_addr(other_addr));
     }
     if (bt_stack_get_incoming_call_num() > 1 || (priv && bt_get_call_status_for_addr(priv) == BT_CALL_INCOMING && bt_get_call_status_for_addr(other_addr) != BT_CALL_OUTGOING)) {
@@ -145,7 +144,6 @@ int bt_phone_income(u8 after_conn, u8 *bt_addr)
     tone_ring_player_stop();
 
     memcpy(g_bt_hdl.phone_ring_addr, bt_addr, 6);
-    put_buf(g_bt_hdl.phone_ring_addr, 6);
 
     void *device = btstack_get_conn_device(bt_addr);
     if (!device || BT_CALL_HANGUP == btstack_bt_get_call_status(device)) {
@@ -481,7 +479,6 @@ static int bt_phone_num_to_file_list(const char *file_list[], int max_file_num)
     int i;
     char *num = (char *)(g_bt_hdl.income_phone_num);
 
-    printf("phone_num: %s\n", num);
 
     for (i = 0; i < max_file_num && num[i] != '\0'; i++) {
         file_list[i] = get_tone_files()->num[num[i] - '0'];
@@ -554,7 +551,6 @@ static int bt_phone_status_event_handler(int *msg)
             mix_recorder_stop();
         }
 #endif
-        put_buf(bt->args, 6);
         esco_dump_packet = ESCO_DUMP_PACKET_CALL;
         u8 tmp_bd_addr[6];
         memcpy(tmp_bd_addr, bt->args, 6);
@@ -574,7 +570,6 @@ static int bt_phone_status_event_handler(int *msg)
             mix_recorder_stop();
         }
 #endif
-        put_buf(bt->args, 6);
         /* bt_phone_out(bt->args); */
         phone_call_send_cmd(CMD_PHONE_OUT, bt->args, 0, 0);
         bt_cmd_prepare(USER_CTRL_HFP_CALL_CURRENT, 0, NULL); //发命令获取电话号码
@@ -593,7 +588,6 @@ static int bt_phone_status_event_handler(int *msg)
             mix_recorder_stop();
         }
 #endif
-        put_buf(bt->args, 6);
         phone_call_send_cmd(CMD_PHONE_HANGUP, bt->args, 0, 1);
 
         break;

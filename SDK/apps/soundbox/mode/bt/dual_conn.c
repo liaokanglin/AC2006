@@ -170,7 +170,6 @@ static int add_device_2_page_list(u8 *mac_addr, u32 timeout)
     struct page_device_info *info;
 
     printf("add_device_2_page_list: %d\n", timeout);
-    put_buf(mac_addr, 6);
 
     if (!g_dual_conn.page_head_inited) {
         return 0;
@@ -220,7 +219,6 @@ static void del_device_from_page_list(u8 *mac_addr)
     list_for_each_entry(info, &g_dual_conn.page_head, entry) {
         if (memcmp(info->mac_addr, mac_addr, 6) == 0) {
             puts("del_device\n");
-            put_buf(mac_addr, 6);
             __list_del_entry(&info->entry);
             if (info->timer) {
                 sys_timeout_del(info->timer);
@@ -385,7 +383,6 @@ void dual_conn_page_device()
                 return;
             }
             printf("start_page_device: %lu, %d\n", jiffies, info->timeout);
-            put_buf(info->mac_addr, 6);
             info->timer = sys_timeout_add(info, dual_conn_page_device_timeout,
                                           TCFG_BT_PAGE_TIMEOUT * 1000);
             bt_cmd_prepare(USER_CTRL_START_CONNEC_VIA_ADDR, 6, info->mac_addr);
@@ -571,7 +568,6 @@ static int dual_conn_hci_event_handler(int *_event)
         if (event->value == ERROR_CODE_CONNECTION_TIMEOUT || event->value == ERROR_CODE_ROLE_CHANGE_NOT_ALLOWED \
             || event->value == ERROR_CODE_REPEATED_ATTEMPTS) {
             printf("dual_conn ERROR_CODE_CONNECTION_TIMEOUT");
-            put_buf(event->args, 7);
             if (is_remote_test == 0) {
                 dual_conn_bt_connect_timeout(event);
             }
@@ -627,7 +623,6 @@ static int dual_conn_hci_event_handler(int *_event)
             break;
         case ERROR_CODE_CONNECTION_TIMEOUT:
             printf("dual_conn ERROR_CODE_CONNECTION_TIMEOUT 2");
-            put_buf(event->args, 7);
             dual_conn_bt_connect_timeout(event);
             break;
         case ERROR_CODE_ACL_CONNECTION_ALREADY_EXISTS  :

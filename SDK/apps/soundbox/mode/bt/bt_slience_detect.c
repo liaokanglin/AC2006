@@ -249,7 +249,6 @@ void bt_start_a2dp_slience_detect(u8 *bt_addr, int ingore_packet_num)
 
     detect->slience_timer = sys_timer_add(detect, a2dp_slience_detect, 80);
     g_printf("bt_start_a2dp_slience_detect:");
-    put_buf(bt_addr,  6);
 }
 
 void bt_stop_a2dp_slience_detect(u8 *bt_addr)

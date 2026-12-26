@@ -27,12 +27,12 @@ def check_trace(lines):
     active = None
     completed = 0
     for line in lines:
-        if line.startswith("[CAR][开始]"):
+        if line.startswith("[CAR][BEGIN]"):
             cmd = re.search(r"cmd=0x([0-9A-F]{2})", line)
             if active or not cmd or cmd[1] in ("0B", "C1", "B1"):
                 raise SystemExit(f"命令跟踪入口异常，上一条为 {active}，当前为 {line}")
             active = cmd[1]
-        elif line.startswith("[CAR][结束]"):
+        elif line.startswith("[CAR][END]"):
             if not active or f"cmd=0x{active} " not in line:
                 raise SystemExit(f"命令跟踪结束不匹配，期望 {active}，当前为 {line}")
             active = None

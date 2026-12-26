@@ -6,6 +6,7 @@
 #include "power/power_reset.h"
 #include "user_cfg_id.h"
 #include "car_uart.h"
+#include "car_trace.h"
 #include "carplay_port.h"
 
 /* 只有蓝牙回调、应用消息处理和 UART 任务访问事件队列，均在任务上下文。
@@ -36,9 +37,9 @@ void cp_trace(unsigned char mode, const char *event)
 {
     /* 使用板级 DP 调试口，UART1 始终只发送 AC 69 帧。周期重试和每个数据包
      * 均不打印，避免手机尚未准备好时反复刷屏，或给透传路径增加额外延迟。 */
-#if TCFG_DEBUG_UART_ENABLE
-    printf("[CAR] mode=%u %s\n", (unsigned int)mode, event);
-#endif
+    (void)mode;
+    (void)event;
+    CAR_TRACE("[LINK] mode=%u %s\n", (unsigned int)mode, event);
 }
 
 unsigned int cp_now(void)

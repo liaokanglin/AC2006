@@ -196,8 +196,6 @@ void cfg_file_parse(u8 idx)
     read_le_audio_pair_name();
 #endif
 
-    /* g_printf("bt name config:%s", bt_cfg.edr_name); */
-    log_info("bt name config:%s", bt_cfg.edr_name);
 
     //-----------------------------CFG_TWS_PAIR_CODE_ID----------------------------//
     ret = syscfg_read(CFG_TWS_PAIR_CODE_ID, &bt_cfg.tws_device_indicate, 2);
@@ -206,8 +204,6 @@ void cfg_file_parse(u8 idx)
         bt_cfg.tws_device_indicate = 0x8888;
     }
     /* g_printf("tws pair code config:"); */
-    log_info("tws pair code config:");
-    put_buf((void *)&bt_cfg.tws_device_indicate, 2);
 
 #if TCFG_APP_BT_EN
     //-----------------------------CFG_BT_RF_POWER_ID----------------------------//
@@ -389,8 +385,6 @@ void cfg_file_parse(u8 idx)
         get_random_number(bt_cfg.tws_local_addr, 6);
         syscfg_write(CFG_TWS_LOCAL_ADDR, bt_cfg.tws_local_addr, 6);
     }
-    log_info("tws_local_mac:");
-    put_buf(bt_cfg.tws_local_addr, sizeof(bt_cfg.tws_local_addr));
 
 #if CONFIG_TWS_USE_COMMMON_ADDR
     ret = syscfg_read(CFG_TWS_COMMON_ADDR, mac_buf, 6);
@@ -413,8 +407,6 @@ void cfg_file_parse(u8 idx)
         log_info(">>>init mac addr!!!\n");
     }
 
-    log_info("mac:");
-    put_buf(mac_buf, sizeof(mac_buf));
     memcpy(bt_cfg.mac_addr, mac_buf, 6);
 
 #if (CONFIG_BT_MODE != BT_NORMAL)

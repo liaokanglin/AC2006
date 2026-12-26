@@ -137,7 +137,6 @@ bool g_play_addr_vaild(void)
 void a2dp_play_close(u8 *bt_addr)
 {
     puts("a2dp_player_close\n");
-    put_buf(bt_addr, 6);
     a2dp_player_close(bt_addr);
     bt_stop_a2dp_slience_detect(bt_addr);
     a2dp_media_unmute(bt_addr);
@@ -169,7 +168,6 @@ static void tws_a2dp_play_in_task(u8 *data)
     switch (data[0]) {
     case CMD_A2DP_SLIENCE_DETECT:
         puts("CMD_A2DP_SLIENCT_DETECE\n");
-        put_buf(bt_addr, 6);
         a2dp_player_close(bt_addr);
         bt_start_a2dp_slience_detect(bt_addr, 50);    //丢掉50包(约1s)之后才开始能量检测,过滤掉提示音，避免提示音引起抢占
         memset(g_slience_addr, 0xff, 6);
@@ -177,7 +175,6 @@ static void tws_a2dp_play_in_task(u8 *data)
     case CMD_A2DP_PLAY:
         g_printf("app_msg_bt_a2dp_play:%d\n", data[8]);
         app_set_a2dp_play_status(bt_addr, 1);        //从机播歌过程中加入链接需要置上播放标志
-        put_buf(bt_addr, 6);
         dev_vol = data[8];
 #if (TCFG_BT_BACKGROUND_ENABLE)
         if (bt_background_active()) {
@@ -369,7 +366,6 @@ static int a2dp_bt_status_event_handler(int *event)
     switch (bt->event) {
     case BT_STATUS_A2DP_MEDIA_START:
         puts("BT_STATUS_A2DP_MEDIA_START\n");
-        put_buf(bt->args, 6);
         if (app_var.goto_poweroff_flag || btstack_get_conn_device(bt->args) == NULL) {
             break;
         }
@@ -484,7 +480,6 @@ static int a2dp_app_msg_handler(int *msg)
         break;
     case APP_MSG_BT_A2DP_PLAY:
         puts("app_msg_bt_a2dp_play1\n");
-        put_buf(bt_addr, 6);
         memcpy(g_play_addr, bt_addr, 6);
         bt_stop_a2dp_slience_detect(bt_addr);
 #if (TCFG_LE_AUDIO_APP_CONFIG)
@@ -563,7 +558,6 @@ static int a2dp_tws_msg_handler(int *msg)
                 //地址有效才去播
                 u8 buf[7];
                 memcpy(buf, g_play_addr, 6);
-                put_buf(g_play_addr, 6);
                 buf[6] = bt_get_music_volume(g_play_addr);
                 tws_a2dp_play_send_cmd(CMD_A2DP_PLAY, buf, 7, 1);
             }
@@ -596,7 +590,6 @@ static int get_a2dp_play_status(void)
 #else
     r_printf("a2dp_play_status:%d %d %d %d\n", get_le_audio_app_mode_exit_flag(), app_get_a2dp_play_status_with_addr(get_g_play_addr()), get_a2dp_decoder_status(), a2dp_player_runing());
 #endif
-    put_buf(get_g_play_addr(), 6);
     if (get_le_audio_app_mode_exit_flag()) {
         g_printf("%s %d\n", __func__, __LINE__);
         return LOCAL_AUDIO_PLAYER_STATUS_ERR;
@@ -684,7 +677,6 @@ static void *a2dp_tx_le_audio_open(void *args)
             }
         }
         r_printf("create_le_audio_a2dp_recorder\n");
-        put_buf(get_g_play_addr(), 6);
         a2dp_media_unmute(get_g_play_addr());
         err = le_audio_a2dp_recorder_open(get_g_play_addr(), (void *)&params->fmt, le_audio);
         if (err != 0) {
