@@ -41,6 +41,35 @@ static const char *const trace_result[] = {
 };
 #endif
 
+#if TCFG_CARPLAY_ENABLE
+/* 对齐 6951 gx_uart.c 的 process_queue。只看主控已选模式，不能用坏帧
+ * 的命令号或通道号判断。03 关闭蓝牙和等待 READY 时，08 的选择仍保留。 */
+static int car_on_bad_checksum(unsigned short size, unsigned short payload_len)
+{
+    const unsigned char reason = 0x01; /* ACK_ERR_CHECKSUM */
+    if (cp_selected_mode() != CP_MODE_HICAR) {
+        return 0; /* 其他模式不报错，沿用逐字节找头。 */
+    }
+
+    /* 先回 01 01。即使写失败也不补发、不回 00，更不能因此放行坏载荷。
+     * 两个长度一致才整帧跳过，防止把载荷中的 AC 69 误当成新命令。 */
+    int drop_frame = payload_len == size - CAR_FRAME_OVERHEAD;
+    int rc = car_app_reply(MY_CMD_ERR, &reason, 1);
+    (void)rc;
+#if CAR_TRACE_ENABLED
+    /* 连续坏帧打印首条和累计 64 的倍数，不限制实际错误应答。 */
+    static unsigned int last_good = ~0u;
+    if (last_good != parser.frames_ok || parser.bad_checksums % 64u == 0) {
+        last_good = parser.frames_ok;
+        CAR_TRACE("[RX] BAD_SUM mode=4 len=%u payload=%u match=%d ack=01/01 rc=%d skip=%u total=%u\n",
+                  (unsigned)size, (unsigned)payload_len, drop_frame, rc,
+                  drop_frame ? (unsigned)size : 1u, parser.bad_checksums);
+    }
+#endif
+    return drop_frame;
+}
+#endif
+
 int car_app_init(void)
 {
     /* 静态对象上电清零。重复调用不清空正在接收的数据，驱动会检查是否已打开。 */
@@ -49,6 +78,10 @@ int car_app_init(void)
     /* 先建队列再启动任务，避免上电首帧早于初始化。此时主任务尚未启动蓝牙。
      * UART 失败时拒收后续蓝牙事件，不能唤醒已回收的信号量。 */
     int result;
+    /* 启动任务前绑定一次，重复初始化时不改运行中解析器的回调。 */
+    if (!parser.on_bad_checksum) {
+        parser.on_bad_checksum = car_on_bad_checksum;
+    }
     cp_init();
     result = car_uart_start();
     if (result < 0) {
@@ -155,7 +188,7 @@ void car_app_receive(const unsigned char *data, unsigned short len)
 #endif
     car_frame_feed(&parser, data, len, car_on_frame);
 #if CAR_TRACE_ENABLED
-    /* 长度越界、校验错误都会触发重新找帧头。载荷长度冲突则跳过整帧。
+    /* 长度越界或需逐字节恢复时统计失步，HiCar 整帧丢弃由 BAD_SUM 单独记录。
      * 连续失步只提示一次，收到好帧后才允许再提示，避免噪声占满调试口。 */
     if (!warned && (skipped != parser.resync_bytes || bad_payloads != parser.bad_payload_lengths)) {
         warned = 1;

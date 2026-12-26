@@ -33,6 +33,9 @@ struct car_frame_parser {
     unsigned int bad_checksums;              /* 已收完整帧但累加和不符的次数 */
     unsigned int bad_payload_lengths;        /* 校验正确，但 N 与整帧长度不符的次数 */
     unsigned int resync_bytes;               /* 为寻找新帧头逐字节跳过的总字节数 */
+    /* 完整帧校验错时同步通知业务层，只传长度，不传损坏的命令或载荷。
+     * 返回非零丢整帧，返回 0 或未设置回调则逐字节重新找帧头。 */
+    int (*on_bad_checksum)(unsigned short size, unsigned short payload_len);
 };
 
 /*
@@ -46,7 +49,7 @@ typedef void (*car_frame_handler)(unsigned char cmd, const unsigned char *payloa
 /*
  * 输入本次 UART 实际读到的 len 字节，允许半帧、多帧或大于缓冲区的批次。
  * 每个完整合法帧按线上的先后顺序回调一次，残余字节留到下次继续解析。
- * 无返回值。空指针或空输入不改变解析器状态，坏帧仅计数，不产生应答。
+ * 无返回值。空指针或空输入不改变解析器状态，坏帧不会交给 on_frame。
  */
 void car_frame_feed(struct car_frame_parser *parser, const unsigned char *data,
                     unsigned short len, car_frame_handler on_frame);

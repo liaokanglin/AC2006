@@ -65,6 +65,8 @@ void cp_post_channel(unsigned char ch, enum cp_event type, const unsigned char *
 void cp_poll(void);
 /* D0 与 06 按同一份已核对手机地址的 BR 状态作答，仅在 UART 任务读取。 */
 unsigned char cp_br_connected(void);
+/* 仅供车机 UART 任务读取 08 选定的模式，和手机当前可见的 SDP 服务分开。 */
+unsigned char cp_selected_mode(void);
 enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, unsigned short len);
 
 /* 蓝牙退出前由 app_core 请求释放句柄。返回非零表示 UART 任务还在处理。

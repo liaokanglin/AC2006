@@ -147,7 +147,7 @@ static void test_stream(void)
 
 /*
  * 错帧恢复的判据来自 AC695 的 process_queue / process_frame。
- * 总长或校验错时逐字节寻找下一帧，只有载荷长度错时直接丢弃整个外层帧。
+ * 普通模式总长或校验错时逐字节找头。HiCar 的错误应答与整帧丢弃见 test_carplay.c。
  */
 static void test_resync(void)
 {

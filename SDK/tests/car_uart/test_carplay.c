@@ -50,6 +50,7 @@ static struct {
     unsigned char data[CAR_FRAME_MAX_PAYLOAD];
 } replies[4];
 static unsigned int count;
+static int fail_checksum_reply;
 
 int car_uart_start(void) { return 0; }
 void car_uart_wake(void) {}
@@ -65,6 +66,12 @@ int car_uart_send(const unsigned char *f, unsigned short size)
         sum += f[i];
     }
     assert(f[size - 2] == (unsigned char)sum && f[size - 1] == (unsigned char)(sum >> 8));
+    /* 模拟校验错误帧只写出一部分。不能补 00、重发或改变丢帧策略。 */
+    if (fail_checksum_reply) {
+        assert(size == 11 && f[5] == 1 && f[8] == 1);
+        fail_checksum_reply = 0;
+        return size - 1;
+    }
     replies[count].cmd = f[5];
     replies[count].len = size - 10;
     memcpy(replies[count].data, f + 8, size - 10);
@@ -1035,7 +1042,8 @@ static void test_hicar_control(void)
     frame[size - 1] ^= 1;
     car_app_receive(frame, size);
     cp_poll();
-    assert(!count && !hicar_queries[0]);
+    expect(0x01, (unsigned char[]){0x01}, 1);
+    assert(!hicar_queries[0] && !hicar_queries[1]);
     request(0xfa, (unsigned char[]){0}, 1);
     expect_ok();
     assert(hicar_queries[0] == 1 && !hicar_queries[1] && !bound);
@@ -1247,6 +1255,93 @@ static void test_shutdown(void)
     cp_poll();
     assert(!cp_stop_pending() && !started && !add_data_2_eir(eir));
     assert(!count && !locked);
+}
+
+/* P-001 对照 6951 gx_uart.c 的 process_queue。外层 0B 的数据里恰好有
+ * 完整的 A4，后面另接 B7。逐个核对回复才能区分整帧丢弃和逐字节找头。 */
+static void test_hicar_checksum(void)
+{
+    const unsigned char bad[] = {
+        0xac, 0x69, 21, 0, 0, 0x0b, 11, 0, 0x0a,
+        0xac, 0x69, 10, 0, 0, 0xa4, 0, 0, 0xc3, 1,
+        0xd1, 2, /* 正确尾和为 D1 03 */
+        0xac, 0x69, 10, 0, 0, 0xb7, 0, 0, 0xd6, 1
+    };
+    unsigned char burst[11 + sizeof(bad)];
+    unsigned char *frame = burst + 11;
+    const unsigned char error = 1, offline = 0;
+
+    /* 同一批先收到 08 04，尚未 READY 也应按刚选的模式检查下一帧。 */
+    assert(!count && !cp_sdp_mode());
+    assert(car_frame_pack(burst, 11, 0x08, (unsigned char[]){4}, 1) == 11);
+    memcpy(frame, bad, sizeof(bad));
+    car_app_receive(burst, sizeof(burst));
+    assert(count == 3);
+    check(0, 0, NULL, 0);
+    check(1, 1, &error, 1);
+    check(2, 0xb8, &offline, 1);
+    count = 0;
+
+    /* 半帧不报错。收齐后只回一次错误，不执行内嵌查询，B7 照常处理。 */
+    for (unsigned int split = 1; split < 21; ++split) {
+        car_app_receive(frame, split);
+        assert(!count);
+        car_app_receive(frame + split, sizeof(bad) - split);
+        assert(count == 2);
+        check(0, 1, &error, 1);
+        check(1, 0xb8, &offline, 1);
+        count = 0;
+    }
+    fail_checksum_reply = 1;
+    car_app_receive(frame, sizeof(bad));
+    assert(!fail_checksum_reply);
+    expect(0xb8, &offline, 1);
+
+    /* 两长度冲突且校验错，报错后逐字节找回 A4，再处理 B7。 */
+    frame[6] = 10;
+    car_app_receive(frame, sizeof(bad));
+    assert(count == 4);
+    check(0, 1, &error, 1);
+    assert(replies[1].cmd == 0xa5 && replies[1].len);
+    check(2, 0, NULL, 0);
+    check(3, 0xb8, &offline, 1);
+    count = 0;
+
+    /* 仅长度冲突、校验正确：静默丢整帧。合法外层：只回 0B 的 OK。 */
+    frame[19] = 0xd0;
+    frame[20] = 3;
+    car_app_receive(frame, sizeof(bad));
+    expect(0xb8, &offline, 1);
+    frame[6] = 11;
+    frame[19] = 0xd1;
+    car_app_receive(frame, sizeof(bad));
+    assert(count == 2);
+    check(0, 0, NULL, 0);
+    check(1, 0xb8, &offline, 1);
+    count = 0;
+
+    /* 03 保留 08 选择。连续两个坏帧各报一次，限频只能影响日志。 */
+    request(0x03, NULL, 0);
+    expect_ok();
+    memcpy(frame, bad, sizeof(bad));
+    car_app_receive(frame, 21);
+    car_app_receive(frame, 21);
+    assert(count == 2);
+    check(0, 1, &error, 1);
+    check(1, 1, &error, 1);
+    count = 0;
+
+    /* 同批切回 CarPlay，坏校验不回错误，仍从载荷中找回 A4。 */
+    assert(car_frame_pack(burst, 11, 0x08, (unsigned char[]){1}, 1) == 11);
+    memcpy(frame, bad, sizeof(bad));
+    car_app_receive(burst, sizeof(burst));
+    assert(count == 4);
+    check(0, 0, NULL, 0);
+    assert(replies[1].cmd == 0xa5 && replies[1].len);
+    check(2, 0, NULL, 0);
+    check(3, 0xb8, &offline, 1);
+    count = 0;
+    puts("PASS: P-001 HiCar checksum, split, nested A4, B7, short write and mode switch");
 }
 
 static void test_android_before_ready(void)
@@ -1531,6 +1626,7 @@ int main(void)
     test_hicar_disconnect();
     test_hicar_host_order();
     test_shutdown();
+    test_hicar_checksum();
     test_android_before_ready();
     test_ble_discovery();
     puts("PASS: B6/AF/B5, raw ADV/RSP, public address, B7/B8, burst, busy and shutdown");

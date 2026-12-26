@@ -98,12 +98,15 @@ static void parse_available(struct car_frame_parser *parser, car_frame_handler o
             break;
         }
 
+        payload_len = read_le16(frame + 6);
         if (frame_checksum(frame, size) != read_le16(frame + size - CAR_CHECKSUM_SIZE)) {
-            /*
-             * 校验失败时声明总长也可能已损坏。只跳过首字节，从下一字节
-             * 重新找同步字，仍有机会找回错误长度覆盖的下一帧。
-             */
             ++parser->bad_checksums;
+            /* 先处理当前坏帧，不能等整批收完再报错，否则后一帧可能已切换模式。 */
+            if (parser->on_bad_checksum && parser->on_bad_checksum(size, payload_len)) {
+                offset += size;
+                continue;
+            }
+            /* 总长也可能已损坏，逐字节找回被错误长度覆盖的下一帧。 */
             ++offset;
             ++parser->resync_bytes;
             continue;
@@ -113,7 +116,6 @@ static void parse_available(struct car_frame_parser *parser, car_frame_handler o
          * 走到这里总长和校验均通过。若载荷长度单独出错，旧代码会丢弃
          * 整帧，不在载荷内部扫描同步字，也不向主控发送错误帧。
          */
-        payload_len = read_le16(frame + 6);
         if (payload_len != size - CAR_FRAME_OVERHEAD) {
             ++parser->bad_payload_lengths;
         } else {

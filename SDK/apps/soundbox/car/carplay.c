@@ -1121,6 +1121,11 @@ void cp_poll(void)
     }
 }
 
+unsigned char cp_selected_mode(void)
+{
+    return link_state.mode;
+}
+
 unsigned char cp_br_connected(void)
 {
     /* 不读未经匹配的 HCI 事件，也不把仅 RFCOMM 断开当作整机断开。 */
