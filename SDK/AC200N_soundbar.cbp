@@ -984,7 +984,9 @@
 <Unit filename="apps/soundbox/car/car_app.h" />
 <Unit filename="apps/soundbox/car/car_cmd.c"><Option compilerVer="CC"/></Unit>
 <Unit filename="apps/soundbox/car/car_cmd.h" />
+<Unit filename="apps/soundbox/car/car_board.c"><Option compilerVer="CC"/></Unit>
 <Unit filename="apps/soundbox/car/car_device.c"><Option compilerVer="CC"/></Unit>
+<Unit filename="apps/soundbox/car/car_board.h" />
 <Unit filename="apps/soundbox/car/car_device.h" />
 <Unit filename="apps/soundbox/car/car_frame.c"><Option compilerVer="CC"/></Unit>
 <Unit filename="apps/soundbox/car/car_frame.h" />

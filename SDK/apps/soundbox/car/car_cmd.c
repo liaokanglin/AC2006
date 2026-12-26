@@ -2,6 +2,7 @@
 #include "car_cmd.h"
 #include "car_app.h"
 #include "car_device.h"
+#include "car_board.h"
 #include "car_frame.h"
 #if TCFG_CARPLAY_ENABLE
 #include "carplay.h"
@@ -164,6 +165,18 @@ enum car_cmd_result car_cmd_dispatch(unsigned char cmd, const unsigned char *dat
     /* 第三步，按命令分发。TCFG_CARPLAY_ENABLE 是编译开关，上电打印可核对。
      * 设为 1 时四种投屏都走 carplay.c，运行时由 08 后面的模式字节选择。 */
     switch (cmd) {
+    case MY_SET_BT_MODE:                 /* 04 前台音频模式，不切换 08 投屏服务 */
+    case MY_SET_BT_RESET:                /* 05 直接软件复位，不发 ACK */
+    case MY_BT_SET_PIN_PAIR:             /* 07 配对策略，与临时 PIN 分开 */
+    case GX_SET_UART_UPDATE:             /* 09 业务串口移交升级 */
+    case GX_SET_BT_PIN_FUNCTION:         /* 30 配置授权引脚 */
+    case GX_SET_BT_GPO_POL:              /* 31 输出电平 */
+    case GX_SET_BT_PWM_PARAM:            /* 33 PWM 频率或占空比 */
+    case GX_SET_FMTX_ON_OFF:             /* E3 发射启停 */
+    case GX_SET_FMTX_POWER:              /* E4 发射功率 */
+    case GX_SET_BT_FMTX_FREQUENCY:       /* E5 小端频率 */
+    case GX_SET_BT_FMRX_DAC_EQ_MODE:     /* EC 音效预设或十段自定义增益 */
+        return car_board_command(cmd, data, len);
 #if TCFG_CARPLAY_ENABLE
     case GX_BT_SET_RFCOMUUID_CONN:       /* 0x08 选择投屏模式，发布对应 RFCOMM 服务 */
         /* 调试 08 在这里下断点，跟进 cp_command 的同名 case 看模式切换。 */
@@ -250,11 +263,7 @@ enum car_cmd_result car_cmd_dispatch(unsigned char cmd, const unsigned char *dat
     default:
         /* 进入尚未接入的业务前，先挡住可能越界的参数。长 C1/0B 最多可用
          * 整个协议载荷，不能沿用旧工程的 1024 字节临时数组上限。 */
-        if (cmd == MY_SET_BT_MODE && data[0] > 3) {
-            return reject(CAR_CMD_BAD_ARGUMENT, 0x01);
-        }
-        if ((cmd == GX_SET_BT_FMRX_DAC_EQ_MODE && data[0] == 6 && len < 11) ||
-            (cmd == GX_SET_BLE_ADV_DATA && len > 33) ||
+        if ((cmd == GX_SET_BLE_ADV_DATA && len > 33) ||
             (cmd == GX_SET_HID_DESCRIPTOR && len > 512) ||
             (cmd == GX_SET_HID_MESSAGE && len > 256) ||
             ((cmd == GX_SET_HID_DEVICE_NAME || cmd == MY_SET_BT_NAME) && len > 32)) {

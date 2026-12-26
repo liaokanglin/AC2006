@@ -54,7 +54,7 @@ def run_host(folder, cc, show_trace):
     env = os.environ.copy()
     env["PATH"] = str(Path(compiler).parent) + os.pathsep + env["PATH"]
     output = folder / ("test_car.exe" if os.name == "nt" else "test_car")
-    sources = [CAR / f for f in ("car_frame.c", "car_app.c", "car_cmd.c")]
+    sources = [CAR / f for f in ("car_frame.c", "car_app.c", "car_cmd.c", "car_board.c")]
     # 第一组保留第一阶段尚未开放 08/02 时的回归用例。第二组走量产帧入口，
     # 使用真实的状态机及 SDP/EIR 字节表，模拟底层蓝牙回调、VM、时钟和 UART。
     # 第三组单独验证 SPP 适配层，使用 SDK 头文件替身检查实际传给库的参数。
@@ -64,6 +64,7 @@ def run_host(folder, cc, show_trace):
         ("CarPlay/Android Auto/CarLife/HiCar", ["-DCARPLAY_HOST_TEST", *sources, CAR / "carplay.c", CAR / "carplay_sdp.c",
                      "-I", TESTS, CAR / "car_ble.c",
                      TESTS / "test_carplay.c"]),
+        ("Board", ["-DCARPLAY_HOST_TEST", TESTS / "test_board.c"]),
         ("SPP", ["-DCARPLAY_HOST_TEST", "-I", TESTS / "spp_stub", CAR / "carplay_spp.c",
                  CAR / "carplay_sdp.c", TESTS / "test_spp.c"]),
     ]
@@ -84,7 +85,7 @@ def run_host(folder, cc, show_trace):
                     print(line)
             result.check_returncode()
             # SPP 组只编译通道适配层，不经过车机命令入口。
-            if label != "SPP" and (show_trace or any(line.startswith("[CAR][") for line in lines)):
+            if label not in ("SPP", "Board") and (show_trace or any(line.startswith("[CAR][") for line in lines)):
                 check_trace(lines)
 
 

@@ -2000,6 +2000,7 @@ c_SRC_FILES += \
     apps/soundbox/car/car_uart.c \
     apps/soundbox/car/car_app.c \
     apps/soundbox/car/car_cmd.c \
+    apps/soundbox/car/car_board.c \
     apps/soundbox/car/car_device.c
 #endif
 

@@ -190,6 +190,17 @@ static void test_errors_and_silence(void)
     expect_error(6);
     request(0x34, NULL, 0);
     expect_error(2);
+    /* 出厂板没有 GPIO 映射，不能落入相邻命令或误操作串口和未接线的引脚。 */
+    request(0x30, (unsigned char[]){5, 2}, 2);
+    expect_error(2);
+    request(0x31, (unsigned char[]){6, 0}, 2);
+    expect_error(2);
+    request(0x33, (unsigned char[]){5, 1, 50}, 3);
+    expect_error(2);
+    request(0x07, (unsigned char[]){1}, 1);
+    expect_error(2);
+    request(0x09, NULL, 0);
+    expect_error(2);
     request(0x04, payload, 1);
     expect_error(1);
     request(0xb1, NULL, 0);

@@ -7,6 +7,7 @@
 #include "car_uart.h"
 #include "car_frame.h"
 #include "car_app.h"
+#include "car_board.h"
 #if TCFG_CARPLAY_ENABLE
 #include "carplay.h"
 #endif
@@ -98,6 +99,9 @@ static void car_uart_task(void *priv)
             /* 没有串口数据时也要处理手机回调和回连计时。连续接收时每读
              * 512 字节让出一次处理机会，两个方向都不能一直独占任务。 */
             cp_poll();
+#endif
+#ifdef CAR_BOARD_GPIO_MAP
+            car_board_poll();
 #endif
             if (handled_overflows != car_uart_stats.rx_overflows) {
                 handled_overflows = car_uart_reset_rx();
