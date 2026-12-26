@@ -4,6 +4,7 @@
 #include "carplay_port.h"
 #include "carplay_spp.h"
 #include "car_app.h"
+#include "car_device.h"
 #include "car_ble.h"
 #include "car_frame.h"
 #include <string.h>
@@ -1238,6 +1239,59 @@ static enum car_cmd_result hicar_request(const unsigned char *data, unsigned sho
     return CAR_CMD_MATCHED;
 }
 
+/* C3 和 B2 分别设置经典蓝牙和 BLE。BR67 的 32 字节配置需留一个
+ * 结束符，接受末尾补零，不接受内嵌零后的其他内容，避免实际名称被截断。 */
+static enum car_cmd_result set_local_name(const unsigned char *data, unsigned short len)
+{
+    unsigned char name[32] = {0};
+    unsigned char old[32];
+    const unsigned char invalid = 5;
+    while (len && len <= sizeof(name) && !data[len - 1]) {
+        --len;
+    }
+    unsigned int n = 0;
+    while (n < len && n < sizeof(name) && data[n]) {
+        ++n;
+    }
+    if (!len || len >= sizeof(name) || n != len) {
+        CAR_TRACE("[NAME] reject len=%u\n", (unsigned)len);
+        car_app_reply(MY_CMD_ERR, &invalid, 1);
+        return CAR_CMD_BAD_ARGUMENT;
+    }
+    if (!link_state.ready || link_state.dropping) {
+        CAR_TRACE("[NAME] skip stack not ready or dropping\n");
+        return unavailable();
+    }
+    if (car_device_read_name(old, sizeof(old)) == len && !memcmp(data, old, len)) {
+        CAR_TRACE("[NAME] unchanged\n");
+        car_app_reply(MY_CMD_ERR, &invalid, 1);
+        return CAR_CMD_BAD_ARGUMENT;
+    }
+    memcpy(name, data, len);
+    /* 离线改名先停发现与寻呼，在线改名保留通话和透传。 */
+    int offline = !link_state.br && !any_spp();
+    if (offline) {
+        set_scan(0);
+        if (link_state.scan_off_pending) {
+            set_scan(link_state.enabled);
+            CAR_TRACE("[NAME] busy stopping scan\n");
+            return unavailable();
+        }
+        cancel_page();
+    }
+    int rc = bt_modify_name(name);
+    CAR_TRACE("[NAME] write len=%u online=%u rc=%d\n", (unsigned)len, (unsigned)!offline, rc);
+    if (offline && link_state.enabled) {
+        set_scan(1);
+    }
+    if (rc != 1) {
+        car_app_reply(MY_CMD_ERR, &invalid, 1);
+        return CAR_CMD_PENDING;
+    }
+    answer_ok();
+    return CAR_CMD_MATCHED;
+}
+
 enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, unsigned short len)
 {
     if (!initialized) {
@@ -1245,6 +1299,8 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
         return unavailable();
     }
     switch (cmd) {
+    case MY_SET_BT_NAME:
+        return set_local_name(data, len);
     case GX_SET_BLE_ADV_DATA:            /* 0xAF 更新广播数据或扫描响应 */
     case GX_SET_HID_RADIO_FREQ_START:    /* 0xB5 申请开播 */
     case GX_SET_HID_RADIO_FREQ_STOP:     /* 0xB6 申请停播 */

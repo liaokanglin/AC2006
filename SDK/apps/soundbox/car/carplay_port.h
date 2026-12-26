@@ -23,6 +23,8 @@ int cp_load(struct cp_settings *settings);
 int cp_save(const struct cp_settings *settings);
 int cp_soft_reset(void);
 unsigned char cp_company(const unsigned char *addr);
+/* 参数是已补零的 32 字节可写缓冲。返回 1 表示 VM 写入并更新本机名。 */
+int bt_modify_name(unsigned char *new_name);
 void cp_read_name(const unsigned char *addr);
 
 /* 扫描和寻呼是两件事。scan 同时设置可发现和可连接，page 按指定地址主动寻呼。 */

@@ -80,11 +80,23 @@ int car_uart_send(const unsigned char *f, unsigned short size)
 }
 
 /* 本机查询不参与 CarPlay 地址判断。本机地址和手机地址必须不同。 */
+static unsigned char local_name[32] = "CAR";
+static int fail_write;
+int bt_modify_name(unsigned char *name)
+{
+    assert(!locked && !name[31]);
+    if (fail_write) {
+        return -1;
+    }
+    memcpy(local_name, name, 32);
+    return 1;
+}
 unsigned char car_device_read_name(unsigned char *out, unsigned char capacity)
 {
-    assert(capacity >= 3);
-    memcpy(out, "CAR", 3);
-    return 3;
+    unsigned char n = strlen((const char *)local_name);
+    assert(capacity >= n);
+    memcpy(out, local_name, n);
+    return n;
 }
 const unsigned char *car_device_mac(void)
 {
@@ -398,6 +410,38 @@ static void test_reports(void)
     assert(!cp_post_report(0xe1, record, 386));
     cp_poll();
     expect(0xe1, record, 386);
+}
+
+static void test_local_name(void)
+{
+    unsigned char full[32];
+    unsigned char invalid = 5;
+    memset(full, 'A', sizeof(full));
+    unsigned int scans = scan_calls;
+    request(0xc3, (const unsigned char *)"CAR", 3);
+    expect(1, &invalid, 1);
+    request(0xc3, full, 32);
+    expect(1, &invalid, 1);
+    request(0xc3, (unsigned char[]){1, 0, 2}, 3);
+    expect(1, &invalid, 1);
+    assert(scans == scan_calls);
+    request(0xc3, (const unsigned char *)"CARS", 4);
+    expect_ok();
+    assert(scanning && scan_calls == scans + 2);
+    fail_write = 1;
+    request(0xc3, full, 31);
+    expect(1, &invalid, 1);
+    assert(scanning);
+    fail_write = 0;
+    request(0xc4, NULL, 0);
+    expect_then_ok(0xc5, (const unsigned char *)"CARS", 4);
+    full[31] = 0;
+    request(0xc3, full, 32);
+    expect_ok();
+    request(0xc4, NULL, 0);
+    expect_then_ok(0xc5, full, 31);
+    request(0xc3, (const unsigned char *)"CAR", 3);
+    expect_ok();
 }
 
 static void test_incoming(void)
@@ -1635,6 +1679,7 @@ int main(void)
     assert(car_app_init() == 0);
     test_select_and_discovery();
     test_reports();
+    test_local_name();
     test_incoming();
     test_stream();
     test_first_tx_failure();

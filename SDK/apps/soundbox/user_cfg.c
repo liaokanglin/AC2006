@@ -445,7 +445,10 @@ int bt_modify_name(u8 *new_name)
     }
 
     if (strcmp((void *)new_name, (void *)bt_cfg.edr_name)) {
-        syscfg_write(CFG_BT_NAME, new_name, LOCAL_NAME_LEN);
+        /* C3 必须等整项写完再改内存，否则当次 C4 成功，重启却恢复旧名。 */
+        if (syscfg_write(CFG_BT_NAME, new_name, LOCAL_NAME_LEN) != LOCAL_NAME_LEN) {
+            return -1;
+        }
         memcpy(bt_cfg.edr_name, new_name, LOCAL_NAME_LEN);
         lmp_hci_write_local_name(bt_get_local_name());
         log_info("mdy_name sucess\n");

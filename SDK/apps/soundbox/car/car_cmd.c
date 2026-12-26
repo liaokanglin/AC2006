@@ -180,6 +180,7 @@ enum car_cmd_result car_cmd_dispatch(unsigned char cmd, const unsigned char *dat
     case GX_GET_HID_DEVICE_STATUS:       /* 0xB7 查询 BLE 连接状态 */
     case GX_SET_HICAR_RECONNECT:         /* 0xFA HiCar 指定回连通道，00 选 FE35，01 选 FE36 */
     case MY_IAP_GET_DATA:                /* 0xC1 单通道下行透传，不带通道号 */
+    case MY_SET_BT_NAME:                 /* 0xC3 更新经典蓝牙名称 */
     case MY_GET_PHONE_NAME:              /* 0xC6 查询已连接手机的名称 */
     case MY_GET_PHONE_MAC:               /* 0xCA 查询已连接手机的蓝牙地址 */
     case MY_DISCONNECT_PHONE:            /* 0xCC 请求断开手机，HiCar 模式下静默且不断链 */
