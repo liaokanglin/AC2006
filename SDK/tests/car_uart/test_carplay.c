@@ -119,7 +119,7 @@ void cp_notify(void) { car_uart_wake(); }
 /* 诊断输出必须在释放事件锁后进行，不走模拟的业务串口。 */
 void cp_trace(unsigned char mode, const char *event)
 {
-    assert(!locked && mode >= 1 && mode <= 4 && event && *event);
+    assert(!locked && mode <= 4 && event && *event);
 }
 unsigned int cp_now(void) { return now_ms; }
 int cp_soft_reset(void) { return 0; }
@@ -142,6 +142,13 @@ static void check_phone(const unsigned char *addr)
     assert(addr && !memcmp(addr, phone, sizeof(phone)));
 }
 unsigned char cp_company(const unsigned char *addr) { check_phone(addr); return company; }
+static unsigned int hid_requests;
+void cp_android_hid(const unsigned char *addr)
+{
+    assert(!locked && company == 1 && cp_selected_mode() != CP_MODE_HICAR);
+    check_phone(addr);
+    hid_requests++;
+}
 void cp_read_name(const unsigned char *addr) { check_phone(addr); reads++; }
 /* 模拟控制器第一次关扫描时队列已满。要求先补交关闭，再提交开启。 */
 static unsigned int scan_calls;
@@ -343,7 +350,7 @@ static void test_select_and_discovery(void)
     expect_ok();
     request(0x08, (unsigned char[]){1}, 1);
     assert(count == 0);
-    request(0x08, (unsigned char[]){5}, 1);
+    request(0x08, (unsigned char[]){0xff}, 1);
     expect(1, (unsigned char[]){2}, 1);
     request(0x08, (unsigned char[]){1}, 1);
     assert(count == 0); /* 不支持的模式不得改变已选的 CarPlay */
@@ -374,7 +381,9 @@ static void test_select_and_discovery(void)
 
 static void br_up(unsigned char reconnect)
 {
+    unsigned int previous_hid = hid_requests;
     event(CP_BR_UP, phone, &reconnect, 1);
+    assert(hid_requests == previous_hid + (company == 1 && cp_selected_mode() != CP_MODE_HICAR));
     expect(0x06, (unsigned char[]){1}, 1);
     event(CP_COMPANY, phone, &company, 1);
     assert(!count);
@@ -655,7 +664,9 @@ static void test_company_order(void)
     }
     request(0xd5, NULL, 0);
     expect_ok();
+    unsigned int previous_hid = hid_requests;
     event(CP_BR_UP, phone, &reconnect, 1);
+    assert(hid_requests == previous_hid + (company == 1 && cp_selected_mode() != CP_MODE_HICAR));
     expect(0x06, (unsigned char[]){1}, 1);
     event(CP_COMPANY, phone, &notice, 1);
     advance(1000);
@@ -862,7 +873,7 @@ static void check_android_service(const unsigned char *uuid)
     assert(!memcmp(cp_sdp_record + 64, uuid, 16));
 }
 
-static void check_android_stream(const unsigned char *uuid)
+static void check_single_stream(const unsigned char *uuid)
 {
     /* 仅真实 SPP_UP 触发一次 C0。首字节刻意取 0x0A，避免误走双通道解包。 */
     static const unsigned char sample[] = {0x0a, 0x00, 0xac, 0x69, 0xff};
@@ -884,6 +895,18 @@ static void test_android_auto(void)
     unsigned int before = queries, previous = drops;
     select_mode(2);
     check_android_service(aa_uuid);
+    /* 模拟 BR67 尚未初始化、限速、连接已满和队列满。均不能在 6 秒
+     * 后发出取消未入队请求的命令，下一条 02 可以提前重新申请。 */
+    unsigned int cancelled = cancels;
+    const int errors[] = {1, 4, 5, 6};
+    for (unsigned int i = 0; i < sizeof(errors) / sizeof(errors[0]); ++i) {
+        page_rc = errors[i];
+        request(0x02, NULL, 0);
+        expect_ok();
+        advance(6000);
+        assert(scanning && cancels == cancelled);
+    }
+    page_rc = 0;
     /* Android Auto 即便有上次保存的地址、回连标志和 A2DP，仍等手机入连。
      * 先用苹果厂商值验证不会启动 FE 查询，再模拟实际安卓设备的厂商通知。 */
     company = 2;
@@ -895,10 +918,10 @@ static void test_android_auto(void)
     advance(1500);
     company = 3;
     event(CP_COMPANY, phone, &company, 1);
-    check_android_stream(aa_uuid);
+    check_single_stream(aa_uuid);
     request(0x08, (unsigned char[]){2}, 1);
     assert(!count && bound && drops == previous);
-    request(0x08, (unsigned char[]){5}, 1);
+    request(0x08, (unsigned char[]){0xff}, 1);
     expect(1, (unsigned char[]){2}, 1);
     event(CP_SPP_DOWN, phone, NULL, 0);
     expect(0xcf, NULL, 0);
@@ -938,7 +961,7 @@ static void test_carlife(void)
         advance(1500);
         assert(carlife_queries == n);
     }
-    check_android_stream(carlife_uuid);
+    check_single_stream(carlife_uuid);
     event(CP_A2DP_UP, phone, NULL, 0);
     advance(3000);
     assert(carlife_queries == 42);
@@ -961,7 +984,7 @@ static void test_switch_online(void)
     /* CarLife 也允许手机先发起连接。真实 HCI 尚未断开时连续切两次模式，
      * 只请求一次断开，不提前广播，旧 C2 和新的 C1 均不得越过切换边界。 */
     br_up(0);
-    check_android_stream(carlife_uuid);
+    check_single_stream(carlife_uuid);
     busy_drop = 1;
     select_mode(1);
     assert(!scanning && !add_data_2_eir(eir) && drops == previous);
@@ -1023,7 +1046,7 @@ static void test_queued_old_link(void)
     br_down();
     request(0x08, (unsigned char[]){3}, 1);
     advance(3000);
-    assert(carlife_queries == before && !scanning && !cp_sdp_mode());
+    assert(carlife_queries == before && !scanning && cp_sdp_mode() == CP_SDP_HIDDEN);
     request(0x02, NULL, 0);
     expect_ok();
     check_android_service(carlife_uuid);
@@ -1091,7 +1114,7 @@ static void test_hicar_control(void)
     fail_b = 1;
     request(0x08, (unsigned char[]){4}, 1);
     expect(1, (unsigned char[]){2}, 1);
-    assert(!cp_sdp_mode() && !scanning && started == 1);
+    assert(cp_sdp_mode() == CP_SDP_HIDDEN && !scanning && started == 1);
     fail_b = 0;
     select_mode(4);
     check_hicar_service();
@@ -1285,7 +1308,7 @@ static void test_hicar_host_order(void)
     /* 在两路仍在线时切走。到达旧 HCI 断开事件之前禁止发布新服务，
      * 拒绝旧 FA，不允许数据或发送完成通知透到下一条会话。 */
     select_mode(1);
-    assert(!cp_sdp_mode() && !scanning);
+    assert(cp_sdp_mode() == CP_SDP_HIDDEN && !scanning);
     request(0xfa, (unsigned char[]){0}, 1);
     expect(1, (unsigned char[]){6}, 1);
     hicar_event(1, CP_SPP_DATA, phone, 6);
@@ -1322,7 +1345,21 @@ static void test_shutdown(void)
     assert(pages == before); /* 清除记录后，不能再尝试全零地址或旧手机。 */
     request(0x08, (unsigned char[]){0}, 1);
     expect_ok();
-    assert(!add_data_2_eir(eir));
+    /* 普通串口没有投屏 UUID 列表，只有 EIR 功率和 SDP 的 1101。 */
+    const unsigned char serial_uuid[] = {0,0,0x11,1,0,0,0x10,0,0x80,0,0,0x80,0x5f,0x9b,0x34,0xfb};
+    assert(add_data_2_eir(eir) == 3 && !memcmp(eir, (unsigned char[]){2,10,3}, 3));
+    assert(!memcmp(cp_sdp_record + 18, serial_uuid, 16));
+    assert(!memcmp(cp_sdp_record + 64, serial_uuid, 16));
+    request(0x08, (unsigned char[]){5}, 1);
+    expect_ok();
+    assert(cp_sdp_mode() == CP_MODE_BT && cp_selected_mode() == CP_MODE_BT);
+    request(0x08, (unsigned char[]){0}, 1);
+    assert(!count);
+    br_up(0);
+    check_single_stream(serial_uuid);
+    event(CP_SPP_DOWN, phone, NULL, 0);
+    expect(0xcf, NULL, 0);
+    br_down();
     request(0x08, (unsigned char[]){1}, 1);
     expect_ok();
     assert(add_data_2_eir(eir) == 37);
@@ -1348,7 +1385,7 @@ static void test_hicar_checksum(void)
     const unsigned char error = 1, offline = 0;
 
     /* 同一批先收到 08 04，尚未 READY 也应按刚选的模式检查下一帧。 */
-    assert(!count && !cp_sdp_mode());
+    assert(!count && cp_sdp_mode() == CP_SDP_HIDDEN);
     assert(car_frame_pack(burst, 11, 0x08, (unsigned char[]){4}, 1) == 11);
     memcpy(frame, bad, sizeof(bad));
     car_app_receive(burst, sizeof(burst));
@@ -1426,18 +1463,18 @@ static void test_android_before_ready(void)
      * 只允许发布最后一个选择，并验证上电首选安卓也能创建 SPP 句柄。 */
     select_mode(2);
     select_mode(3);
-    assert(!started && !cp_sdp_mode());
+    assert(!started && cp_sdp_mode() == CP_SDP_HIDDEN);
     event(CP_READY, NULL, NULL, 0);
     check_android_service(carlife_uuid);
     assert(cp_stop_pending());
     cp_poll();
-    assert(!started && !cp_sdp_mode());
+    assert(!started && cp_sdp_mode() == CP_SDP_HIDDEN);
     select_mode(2);
     event(CP_READY, NULL, NULL, 0);
     check_android_service(aa_uuid);
     assert(cp_stop_pending());
     cp_poll();
-    assert(!started && !cp_sdp_mode() && !count && !locked);
+    assert(!started && cp_sdp_mode() == CP_SDP_HIDDEN && !count && !locked);
 }
 
 
@@ -1542,7 +1579,7 @@ static void test_ble_discovery(void)
     expect_ok();
     fail_b = 1;
     event(CP_READY, NULL, NULL, 0);
-    assert(!phase && !starts && !cp_sdp_mode());
+    assert(!phase && !starts && cp_sdp_mode() == CP_SDP_HIDDEN);
     fail_b = 0;
     assert(cp_stop_pending());
     cp_poll();

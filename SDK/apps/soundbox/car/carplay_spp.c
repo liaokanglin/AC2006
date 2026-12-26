@@ -374,12 +374,16 @@ void cp_spp_disconnect(unsigned char ch, const unsigned char *addr)
     bound = app_spp_get_hdl_remote_addr(handles[ch]);
     if (bound && memcmp(bound, addr, 6) == 0) {
         /* 对当前手机，SDK 在提交断开命令的同时会清除地址过滤。 */
-        app_spp_disconnect(handles[ch]);
+        int rc = app_spp_disconnect(handles[ch]);
+        CAR_TRACE("[SPP] close bound local=%02X rc=%d wait=DOWN\n", (unsigned)local_id, rc);
+        (void)rc;
     } else {
         /* 拒绝未获业务层接纳的连接时，不能借用或更改已绑定手机的地址。
          * BR67 扩展通道的断开参数只有 1 字节本地通道号。 */
-        bt_cmd_prepare_for_addr((u8 *)addr, USER_CTRL_SPP_DISCONNECT_UPDATE,
-                                sizeof(local_id), &local_id);
+        int rc = bt_cmd_prepare_for_addr((u8 *)addr, USER_CTRL_SPP_DISCONNECT_UPDATE,
+                                         sizeof(local_id), &local_id);
+        CAR_TRACE("[SPP] close other local=%02X rc=%d\n", (unsigned)local_id, rc);
+        (void)rc;
     }
 }
 

@@ -14,6 +14,7 @@
  * 之间的 RFCOMM 载荷按字节流转交，两端负责上层握手。本模块不解析、改写
  * 或打印认证内容。所有状态迁移和 AC 69 帧发送都发生在 car_uart 任务。
  */
+#define CP_ANDROID             1
 #define CP_IOS                 2
 #define CP_VM_VERSION          1
 #define CP_PAGE_MS          6000u   /* 每轮主动寻呼的时长 */
@@ -96,6 +97,8 @@ static const char *mode_name(unsigned char mode)
 {
     switch (mode) {
     case CP_MODE_BT:           return "BT";
+    case CP_MODE_CARLINK:      return "Carlink->BT";
+    case CP_SDP_HIDDEN:        return "hidden";
     case CP_MODE_CARPLAY:      return "CarPlay";
     case CP_MODE_ANDROID_AUTO: return "Android Auto";
     case CP_MODE_CARLIFE:      return "CarLife";
@@ -108,7 +111,7 @@ static const char *mode_name(unsigned char mode)
 static const char *published_service(void)
 {
     unsigned char mode = cp_sdp_mode();
-    return mode == CP_MODE_BT ? "none" : mode_name(mode);
+    return mode_name(mode);
 }
 #endif
 
@@ -373,15 +376,14 @@ static int apply_service(void)
     }
     set_scan(0);
     if (!link_state.enabled) {
-        cp_sdp_publish(CP_MODE_BT);
+        cp_sdp_publish(CP_SDP_HIDDEN);
         CAR_TRACE("[SDP] BT off hidden\n");
         return 0;
     }
-    /* 普通蓝牙不需要 SPP，单通道投屏只需 A，HiCar 需要 A 和 B。
+    /* 普通蓝牙和单通道投屏只需 A，HiCar 需要 A 和 B。
      * B 分配失败时不发布不完整的双通道服务。保留已创建的 A 供下次重试，
      * 退出 HiCar 后 B 的 SDP 被过滤，额外的 B 入连在 channel_up 中拒绝。 */
-    unsigned char required = link_state.mode == CP_MODE_HICAR ? 2 :
-                             link_state.mode == CP_MODE_BT ? 0 : 1;
+    unsigned char required = link_state.mode == CP_MODE_HICAR ? 2 : 1;
     while (link_state.servers < required) {
         if (cp_spp_start(link_state.servers)) {
             CAR_TRACE("[SDP] start %s failed hidden\n",
@@ -391,7 +393,7 @@ static int apply_service(void)
             if (link_state.mode == CP_MODE_HICAR) {
                 car_ble_leave_hicar();
             }
-            cp_sdp_publish(CP_MODE_BT);
+            cp_sdp_publish(CP_SDP_HIDDEN);
             cp_stats.start_errors++;
             return -1;
         }
@@ -401,7 +403,7 @@ static int apply_service(void)
         ((link_state.br || any_spp()) && cp_sdp_mode() != link_state.mode)) {
         /* 即使断开命令提交失败，也不能在旧手机仍在线时改写 SDP。
          * 保留主控的选择，等实际断开事件到达后由 br_down 恢复服务。 */
-        cp_sdp_publish(CP_MODE_BT);
+        cp_sdp_publish(CP_SDP_HIDDEN);
         CAR_TRACE("[SDP] hidden wait BR_DOWN\n");
         return 0;
     }
@@ -575,12 +577,16 @@ static void start_page(unsigned int now)
     int rc = cp_page(link_state.saved.mac);
     if (link_state.mode == CP_MODE_CARPLAY) {
         CP_LOG("BR page submit rc=%d next=%s\n", rc, rc ? "listen" : "wait_HCI");
-        if (rc) {
-            /* 未入队就没有可取消的寻呼。监听期间收到 D5 可直接重试。 */
-            link_state.page = PAGE_LISTEN;
-            set_scan(1);
-            return;
-        }
+    } else {
+        CAR_TRACE("[PAGE] mode=%u submit=%d next=%s\n", (unsigned)link_state.mode,
+                  rc, rc ? "listen" : "wait_HCI");
+    }
+    /* 各模式均提交同一个 BR67 寻呼命令。失败时没有已入队的寻呼可取消，
+     * 直接进入原有监听期，期间 CD/D5 仍可重新申请。 */
+    if (rc) {
+        link_state.page = PAGE_LISTEN;
+        set_scan(1);
+        return;
     }
     link_state.page = PAGE_ACTIVE;
 }
@@ -802,6 +808,14 @@ static void br_up(const struct cp_message *msg)
     }
     link_state.company = link_state.mode == CP_MODE_CARPLAY ?
                          read_carplay_company(msg->addr, "br_up") : cp_company(msg->addr);
+    /* 6951 bt.c 的 RECONN_OR_CONN 仅在此时已识别安卓且不是 HiCar 时
+     * 请求经典 HID。后到的厂商事件可能重复或冲突，不能据此补发。 */
+    if (link_state.company == CP_ANDROID && link_state.mode != CP_MODE_HICAR) {
+        cp_android_hid(msg->addr);
+    } else {
+        CAR_TRACE("[HID] classic skip company=%u mode=%u\n",
+                  (unsigned)link_state.company, (unsigned)link_state.mode);
+    }
     /* 在清请求、更新历史地址之前记录判定输入，不打印地址本身。 */
     if (link_state.mode == CP_MODE_CARPLAY) {
         CP_LOG("BR_UP reconn=%u requested=%u same=%u spp=%u vm_company=%u retry=%u\n",
@@ -824,7 +838,11 @@ static void br_down(void)
     for (unsigned char ch = 0; ch < CP_CHANNELS; ++ch) {
         channel_down(ch, "BR_cleanup");
     }
-    cancel_retry();
+    /* 正常 HCI 断开在此取消。退出时 stop_stack 已先使排队的 FE 查询
+     * 失效，不能重复推进代次。独立的 cp_spp_stop 仍保留自身保护。 */
+    if (link_state.ready) {
+        cancel_retry();
+    }
     link_state.requested = next;
     link_state.drop_pending = 0;
     link_state.dropping = 0;
@@ -1031,6 +1049,8 @@ static void consume(const struct cp_message *msg)
             link_state.name_len = (unsigned char)msg->len;
             memcpy(link_state.name, msg->info, msg->len);
             /* SDK 主动读名和显式读名可能同时完成。相同连接只上报一次地址。 */
+            CAR_TRACE("[NAME] remote callback len=%u reported=%u\n",
+                      (unsigned)msg->len, (unsigned)link_state.name_reported);
             if (!link_state.name_reported) {
                 report(MY_SEND_PHONE_MAC, msg->addr, 6);
                 link_state.name_reported = 1;
@@ -1313,7 +1333,7 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
          * 00 普通蓝牙，01 CarPlay，02 Android Auto，03 CarLife，04 HiCar。 */
         CAR_TRACE("[MODE] 08 %02X current=%s target=%s\n",
                   (unsigned int)data[0], mode_name(link_state.mode), mode_name(data[0]));
-        if (data[0] > CP_MODE_HICAR) {
+        if (data[0] > CP_MODE_CARLINK) {
             CAR_TRACE("[MODE] invalid unchanged\n");
             return unavailable();
         }
@@ -1342,7 +1362,9 @@ enum car_cmd_result cp_command(unsigned char cmd, const unsigned char *data, uns
         }
         /* 4. 记下目标并申请服务。分配失败必须回退，主控重发同一个 08 才能重试。
          * 受理后走 switch 末尾的统一应答，即使还在等待蓝牙事件也会回 00。 */
-        link_state.mode = data[0];
+        /* 6951 的 05 落入默认分支，登记 1101，已设置值回到 00。
+         * 先按原始值判断重复，因此 05 之后的 00 静默，再发 05 仍应答。 */
+        link_state.mode = data[0] == CP_MODE_CARLINK ? CP_MODE_BT : data[0];
         link_state.enabled = 1;
         if (apply_service()) {
             link_state.mode = CP_MODE_BT;

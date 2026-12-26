@@ -72,10 +72,28 @@ unsigned char cp_company(const unsigned char *addr)
     return bt_remote_dev_company_ioctrl((u8 *)addr, 0, 0);
 }
 
+void cp_android_hid(const unsigned char *addr)
+{
+#if TCFG_BT_SUPPORT_HID
+    if (bt_get_curr_channel_state_for_addr((u8 *)addr) & HID_CH) {
+        CAR_TRACE("[HID] classic skip already connected\n");
+        return;
+    }
+    int rc = bt_cmd_prepare_for_addr((u8 *)addr, USER_CTRL_HID_CONN, 0, NULL);
+    CAR_TRACE("[HID] classic request rc=%d\n", rc);
+    (void)rc;
+#else
+    (void)addr;
+    CAR_TRACE("[HID] classic disabled\n");
+#endif
+}
+
 void cp_read_name(const unsigned char *addr)
 {
     /* 成功和失败均异步通知 bt_read_remote_name，不能把命令入队当作读名完成。 */
-    bt_cmd_prepare(USER_CTRL_READ_REMOTE_NAME, 6, (u8 *)addr);
+    int rc = bt_cmd_prepare(USER_CTRL_READ_REMOTE_NAME, 6, (u8 *)addr);
+    CAR_TRACE("[NAME] remote request rc=%d\n", rc);
+    (void)rc;
 }
 
 int cp_scan(unsigned char enabled)
@@ -105,7 +123,9 @@ int cp_page(const unsigned char *addr)
 
 void cp_cancel_page(void)
 {
-    bt_cmd_prepare(USER_CTRL_PAGE_CANCEL, 0, NULL);
+    int rc = bt_cmd_prepare(USER_CTRL_PAGE_CANCEL, 0, NULL);
+    CAR_TRACE("[PAGE] cancel rc=%d\n", rc);
+    (void)rc;
 }
 
 static int control_command(USER_CMD_TYPE cmd)

@@ -46,6 +46,11 @@ static const unsigned char carlife_uuid[16] = {
 #define HICAR_UUID_BYTES(low) \
     0x00, 0x00, 0xfe, low, 0x00, 0x00, 0x10, 0x00, \
     0x80, 0x00, 0x00, 0x80, 0x5f, 0x9b, 0x34, 0xfb
+/* 6951 normal_service_uuid_128。复用 A 记录，不额外注册 SDK 默认 SPP。 */
+static const unsigned char normal_uuid[16] = {
+    0x00, 0x00, 0x11, 0x01, 0x00, 0x00, 0x10, 0x00,
+    0x80, 0x00, 0x00, 0x80, 0x5f, 0x9b, 0x34, 0xfb
+};
 static const unsigned char hicar_fe35_uuid[16] = { HICAR_UUID_BYTES(0x35) };
 static const unsigned char hicar_fe36_uuid[16] = { HICAR_UUID_BYTES(0x36) };
 
@@ -55,6 +60,7 @@ const unsigned char *cp_report_uuid(unsigned char mode, unsigned char ch)
         return mode == CP_MODE_HICAR && ch == CP_CH_B ? hicar_fe36_uuid : NULL;
     }
     switch (mode) {
+    case CP_MODE_BT:           return normal_uuid;
     case CP_MODE_CARPLAY:      return cp_service_uuid;
     case CP_MODE_ANDROID_AUTO: return android_auto_uuid;
     case CP_MODE_CARLIFE:      return carlife_uuid;
@@ -98,8 +104,8 @@ const unsigned char cp_sdp_record_b[96] = {
 };
 
 /* 这里记录已经发布的模式。切换期间主控选择可能已经改变，旧 BR 还在
- * 拆链，此时保持 0。控制器回调只对单次读取的模式组包，不拼接两种 UUID。 */
-static volatile unsigned char cp_published;
+ * 拆链，此时保持隐藏。控制器回调只对单次读取的模式组包，不拼接两种 UUID。 */
+static volatile unsigned char cp_published = CP_SDP_HIDDEN;
 
 unsigned char cp_sdp_mode(void)
 {
@@ -142,7 +148,7 @@ static int cp_sdp_filter(u8 *record)
 {
     /* BR67 此回调中 1 放行、0 隐藏，和旧 user_define_sdp_info_filter 极性相反。 */
     if (record == cp_sdp_record) {
-        return cp_published != CP_MODE_BT;
+        return cp_published != CP_SDP_HIDDEN;
     }
     if (record == cp_sdp_record_b) {
         /* 两条记录共用一个发布标志，切出 HiCar 后立即隐藏 B。 */
@@ -155,7 +161,7 @@ static int cp_sdp_filter(u8 *record)
 /* 在 BT_STATUS_INIT_OK 之后覆盖协议栈的默认过滤器。尚未选中投屏模式时隐藏。 */
 void cp_sdp_install(void)
 {
-    cp_published = 0;
+    cp_published = CP_SDP_HIDDEN;
 #ifndef CARPLAY_HOST_TEST
     bt_profile_sdp_info_filter_handle_register(cp_sdp_filter);
 #endif
@@ -171,7 +177,7 @@ void cp_sdp_publish(unsigned char mode)
         /* 重复开蓝牙时不制造短暂的空档，以免恰好入队的建链通知丢失模式。 */
         return;
     }
-    cp_published = CP_MODE_BT;
+    cp_published = CP_SDP_HIDDEN;
     if (!local) {
         return;
     }
@@ -192,7 +198,7 @@ void cp_sdp_publish(unsigned char mode)
 /* 蓝牙退出时先停扫描再调用，恢复库的默认过滤器，下次栈初始化后重新安装。 */
 void cp_sdp_uninstall(void)
 {
-    cp_published = 0;
+    cp_published = CP_SDP_HIDDEN;
 #ifndef CARPLAY_HOST_TEST
     bt_profile_sdp_info_filter_handle_register(sdp_record_filter);
 #endif
@@ -219,6 +225,10 @@ unsigned char add_data_2_eir(unsigned char *eir)
     eir[0] = 2;
     eir[1] = 0x0a; /* Tx Power Level */
     eir[2] = 3;
+    if (mode == CP_MODE_BT) {
+        /* 普通串口在 SDP 可查，旧 EIR 只追加功率字段。 */
+        return 3;
+    }
     eir[3] = 1 + sizeof(cp_service_uuid);
     eir[4] = 0x06; /* 128 位 UUID 的非完整列表，沿用 AC695 的类型值 */
     memcpy(eir + 5, uuid, sizeof(cp_service_uuid));

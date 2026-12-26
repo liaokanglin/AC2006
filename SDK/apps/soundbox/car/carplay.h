@@ -8,11 +8,13 @@
  * 共用本地通道 0x0A，HiCar 同时发布两条服务。模式值不参与通道号换算。
  */
 enum cp_mode {
-    CP_MODE_BT = 0,           /* 普通蓝牙或撤销投屏服务 */
+    CP_MODE_BT = 0,           /* 普通蓝牙，发布 1101 串口 */
     CP_MODE_CARPLAY = 1,
     CP_MODE_ANDROID_AUTO = 2,
     CP_MODE_CARLIFE = 3,
-    CP_MODE_HICAR = 4
+    CP_MODE_HICAR = 4,
+    CP_MODE_CARLINK = 5,      /* 6951 枚举已定义，实际沿用普通串口 */
+    CP_SDP_HIDDEN = 0xff      /* 内部状态，不能从 08 下发 */
 };
 /* ch 是程序内部通道下标。海奇 FA 的 00/01 分别选择 A/B，0A、0B、0C
  * 的载荷使用真实本地通道号 0x0A/0x0B。远端 RFCOMM 通道号由 SDK 查询。 */
