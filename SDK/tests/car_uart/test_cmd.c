@@ -199,6 +199,20 @@ static void test_errors_and_silence(void)
     request(0xec, (unsigned char[]){6}, 1);
     expect_error(5);
 
+    /* 6951 普通命令只收 1024 字节，超长不执行也不回包，B1 独立限长。 */
+    request(0xa4, payload, 1024);
+    assert(tx_count == 2 && tx[0][5] == 0xa5);
+    request(0xa4, payload, 1025);
+    assert(!tx_count);
+    request(0xa4, payload, 1526);
+    assert(!tx_count);
+    request(0xb1, payload, 1025);
+    expect_error(5);
+    in_bt = 0;
+    request(0xda, payload, 1025);
+    assert(!tx_count);
+    in_bt = 1;
+
     /* 未接入的投屏业务不可返回成功。大帧通过分发层后还应能处理下个查询。 */
     /* 08 的初始模式 00 重复设置应静默，失败的 04 请求不应污染缓存。 */
     request(0x08, (unsigned char[]){0}, 1);

@@ -14,6 +14,8 @@
  * 长度指载荷，不含 8 字节帧头和 2 字节校验。min 为读取参数所需的最小值，
  * 不读取参数的查询仍允许主控带附加字节，保持旧代码的兼容性。
  */
+#define UART_CMD_DATA_CAPACITY 1024u
+
 enum car_mode_limit {
     ANY_MODE,
     BT_ONLY,    /* 旧 APP_BT_TASK，不能以手机在线代替前台模式判断 */
@@ -126,6 +128,16 @@ enum car_cmd_result car_cmd_dispatch(unsigned char cmd, const unsigned char *dat
     unsigned char n;
     unsigned int i;
     const struct cmd_rule *rule = NULL;
+
+    /* 6951 在进入命令 switch 前就静默释放超长的普通命令，不改变设备状态。
+     * B1 在旧机单独处理，仍按 HID 自己的上限检查。0B 与已验收的 C1 保留
+     * 完整透传能力。这里不缩小 UART 帧缓冲，也不截断任何一帧。 */
+    if (len > UART_CMD_DATA_CAPACITY && cmd != MY_IAP_GET_DATA_NEW &&
+        cmd != MY_IAP_GET_DATA && cmd != GX_SET_HID_MESSAGE) {
+        CAR_TRACE("[RX] DROP_LONG cmd=0x%02X len=%u max=%u reply=none\n",
+                  (unsigned)cmd, (unsigned)len, UART_CMD_DATA_CAPACITY);
+        return CAR_CMD_BAD_ARGUMENT;
+    }
 
     /* 第一步，按命令号找规则。这里的 BT_ONLY 指音箱前台任务，和 08 选择的
      * 投屏模式是两件事。08 是 ANY_MODE，哪怕手机还没连接也能切换。 */

@@ -418,6 +418,10 @@ static void test_stream(void)
     /* 在 SPP 忙时用另一帧写满 UART 解析缓冲，检验稍后续发的数据已单独保存。 */
     memset(temporary, 0x55, sizeof(temporary));
     request(0xca, temporary, 1526);
+    assert(!count); /* 普通查询超长静默，不能破坏在途的 1526 字节 C1。 */
+    request(0x08, temporary, 1025);
+    assert(!count && cp_sdp_mode() == CP_MODE_CARPLAY);
+    request(0xca, temporary, 1024);
     expect_then_ok(0xcb, phone, 6);
     busy_after_first = 0;
     event(CP_SPP_WAKE, NULL, NULL, 0);
