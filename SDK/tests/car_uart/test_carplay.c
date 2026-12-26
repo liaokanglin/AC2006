@@ -372,6 +372,34 @@ static void br_down(void)
     event(CP_BR_DOWN, phone, NULL, 0);
     expect(0x06, (unsigned char[]){0}, 1);
 }
+/* 协议栈回调内的数据只在本次调用有效。模拟原内存复用、两个长包占满、
+ * 短通知穿插、重新分配，任何时候都不能在回调中直接写 UART。 */
+static void test_reports(void)
+{
+    unsigned char record[770] = {7};
+    unsigned char status[] = {1, 2};
+    assert(cp_post_report(0xdb, NULL, 1) < 0);
+    assert(cp_post_report(0xd7, record, 771) < 0);
+    assert(cp_post_report(0xd7, record, 770) == 0);
+    assert(cp_post_report(0xdb, status, 2) == 0);
+    status[1] = 0;
+    record[0] = 8;
+    assert(cp_post_report(0xd9, record, 33) == 0);
+    assert(cp_post_report(0xd7, record, 33) < 0);
+    assert(!count);
+    cp_poll();
+    assert(count == 3);
+    record[0] = 7;
+    check(0, 0xd7, record, 770);
+    check(1, 0xdb, (unsigned char[]){1, 2}, 2);
+    record[0] = 8;
+    check(2, 0xd9, record, 33);
+    count = 0;
+    assert(!cp_post_report(0xe1, record, 386));
+    cp_poll();
+    expect(0xe1, record, 386);
+}
+
 static void test_incoming(void)
 {
     unsigned char name[] = "Test iPhone";
@@ -1606,6 +1634,7 @@ int main(void)
 {
     assert(car_app_init() == 0);
     test_select_and_discovery();
+    test_reports();
     test_incoming();
     test_stream();
     test_first_tx_failure();

@@ -26,6 +26,7 @@ enum car_cmd_id {
     /* GPIO 与 PWM */
     GX_SET_BT_PIN_FUNCTION         = 0x30, /* 设置 GPIO 功能 */
     GX_SET_BT_GPO_POL              = 0x31, /* 写 GPIO */
+    GX_SEND_BT_GPI_STAT            = 0x32, /* 上报/发送蓝牙 GPI (通用输入) 状态 */
     GX_SET_BT_PWM_PARAM            = 0x33, /* PWM 引脚、参数类型、值 */
 
     /* 版本、BLE 与 HID */
@@ -36,14 +37,17 @@ enum car_cmd_id {
     GX_SET_HID_MESSAGE             = 0xB1, /* HID 数据，首字节为 Report ID */
     GX_SET_HID_DEVICE_NAME         = 0xB2, /* 修改 BLE 名称 */
     GX_GET_HID_DEVICE_NAME         = 0xB3, /* 读取 BLE 名称 */
+    GX_SEND_HID_DEVICE_NAME        = 0xB4, /* 上报/发送 HID 设备名称 */
     GX_SET_HID_RADIO_FREQ_START    = 0xB5, /* 使用已缓存的数据开启 BLE 广播 */
     GX_SET_HID_RADIO_FREQ_STOP     = 0xB6, /* 停止 BLE 广播，有 LE 连接时请求断开 */
     GX_GET_HID_DEVICE_STATUS       = 0xB7, /* 查询 BLE 连接状态 */
     GX_SEND_HID_STATUS             = 0xB8, /* 返回 BLE 连接状态 */
     GX_GET_HID_FW_VERSION          = 0xB9, /* 查询 HID 版本，当前静默 */
+    GX_SEND_HID_FW_VERSION         = 0xBA, /* 上报/发送 HID 固件版本 */
     GX_SET_HID_FACTORY_SETTINGS    = 0xBB, /* 恢复 HID 出厂设置，当前静默 */
     GX_SET_HID_DELETE_DEVICE       = 0xBC, /* 清除 BLE 配对 */
     GX_GET_HID_BATTERY_LEVEL       = 0xBD, /* 读取电量 */
+    GX_SEND_HID_BATTERY_LEVEL      = 0xBE, /* 上报/发送 HID 设备电量 */
     GX_SET_HID_DEVICE_DISCONNECT   = 0xBF, /* 断开 BLE */
 
     /* 单通道投屏和手机管理 */
@@ -72,15 +76,19 @@ enum car_cmd_id {
     MY_SEND_VOL                    = 0xD4, /* 返回音乐音量 */
     MY_CARPLAY_RECONN              = 0xD5, /* 主控请求经典蓝牙回连，HiCar 也使用此命令 */
     GX_GET_BT_PBAP                 = 0xD6, /* 全部电话簿 */
+    GX_SEND_BT_PBAP                = 0xD7, /* 发送/上报电话本数据 */
     GX_GET_BT_PBAP_PART            = 0xD8, /* 部分电话簿 */
+    GX_SEND_BT_PBAP_PART           = 0xD9, /* 发送/上报通话记录数据 */
     GX_GET_BT_CALL_STATUS          = 0xDA, /* 通话状态 */
     GX_SEND_BT_CALL_STATUS         = 0xDB, /* 返回通话状态 */
     GX_SET_BT_CALL_BACK            = 0xDC, /* 拨号 */
     GX_SET_BT_CALL_STATUS          = 0xDD, /* 接听或挂断 */
     GX_GET_BT_CALLING_PHONE_NUMBER = 0xDE, /* 当前号码 */
+    GX_SEND_BT_CALLING_PHONE_NUMBER= 0xDF, /* 上报当前通话电话号码 */
 
     /* 媒体、FM、EQ 与时间 */
     GX_SET_BT_MUSIC_TRACK_DETAILS  = 0xE0, /* 曲目信息开关 */
+    GX_SEND_BT_MUSIC_TRACK_DETAILS = 0xE1, /* 上报蓝牙音乐曲目详情信息 */
     GX_SET_BT_MUSIC_STATUS         = 0xE2, /* 播放控制 */
     GX_SET_FMTX_ON_OFF             = 0xE3, /* FM 发射开关 */
     GX_SET_FMTX_POWER              = 0xE4, /* FM 发射功率 */
@@ -88,16 +96,19 @@ enum car_cmd_id {
     GX_SET_FMRX_ON_OFF             = 0xE6, /* FM 接收开关 */
     GX_SET_FMRX_AUTO_SEARCH        = 0xE7, /* FM 自动搜台 */
     GX_SET_FMRX_SEARCH_RANGE       = 0xE8, /* FM 搜台范围 */
+    GX_SEND_FMRX_PLAYING_FREQUENCY = 0xE9, /* 上报当前播放的 FM 频率 */
     GX_SET_BT_FMRX_DAC_OUTPUT_LR   = 0xEA, /* FM 接收声道 */
     GX_SET_BT_FMRX_Search_Power    = 0xEB, /* FM 搜台强度 */
     GX_SET_BT_FMRX_DAC_EQ_MODE     = 0xEC, /* EQ，模式 06 另有 10 个增益值 */
     GX_SET_BT_DTMF_SEND            = 0xED, /* DTMF */
     GX_GET_PHONE_TIME              = 0xEE, /* 查询手机时间 */
+    GX_SEND_PHONE_TIME             = 0xEF, /* 上报/同步手机系统时间 */
 
     /* 播放状态、语音、配对与 HiCar 回连 */
     GX_GET_A2DP_PLAYING_STATUS     = 0xF0, /* A2DP 状态 */
     GX_SEND_A2DP_PLAYING_STATUS    = 0xF1, /* 返回 A2DP 播放状态 */
     GX_GET_BT_MUSIC_PLAYING_TIME   = 0xF2, /* 音乐播放时间 */
+    GX_SEND_BT_MUSIC_PLAYING_TIME  = 0xF3, /* 上报当前蓝牙音乐播放进度/时间 */
     GX_SET_BT_CALLING_SCO_STATUS   = 0xF4, /* 切换 SCO */
     GX_GET_BT_CALLING_SCO_STATUS   = 0xF5, /* 查询 SCO */
     GX_SEND_BT_CALLING_SCO_STATUS  = 0xF6, /* 返回 SCO 连接状态 */

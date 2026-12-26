@@ -34,13 +34,17 @@ struct cp_message {
     unsigned char info[32];     /* 手机名或事件的一字节参数，按 len 使用 */
     unsigned short len;
     unsigned char ch;           /* 根据 SDK 句柄得到的通道下标，和缓存槽位无关 */
-    unsigned char slot;         /* 仅 CP_SPP_DATA 使用 */
+    unsigned char slot;         /* 长数据在各自缓冲区的下标 */
+    unsigned char report_cmd;   /* 仅 CP_UART_REPORT 使用 */
     unsigned char mode;         /* 入队时实际发布的模式，防止旧通道被当作新服务 */
 };
 
 static struct {
     struct cp_message events[CP_EVENTS];
     unsigned char bytes[CP_RX_SLOTS][1 + CP_RX_SIZE]; /* 预留 0C 通道前缀 */
+    /* 电话簿与曲目长包独用两块，不能挤掉 SPP 数据造成投屏断开。 */
+    unsigned char reports[2][CP_REPORT_MAX];
+    unsigned char next_report, used_reports;
     unsigned char head, count;
     unsigned char next_slot, used_slots;
     unsigned char running;      /* 从投递 READY 到释放协议栈资源结束 */
@@ -185,7 +189,7 @@ void cp_post_channel(unsigned char ch, enum cp_event type, const unsigned char *
                      const unsigned char *data, unsigned short len)
 {
     struct cp_message *msg;
-    if (!initialized || ch >= CP_CHANNELS) {
+    if (!initialized || ch >= CP_CHANNELS || type == CP_UART_REPORT) {
         return;
     }
     /* 唤醒也必须按顺序排队。合并多个唤醒会丢失发送窗口额度，越过断开
@@ -235,6 +239,39 @@ void cp_post_channel(unsigned char ch, enum cp_event type, const unsigned char *
     }
     cp_unlock();
     cp_notify();
+}
+
+/* SDK 回调传来的指针可能在返回后立即失效。短通知直接用事件内的
+ * 32 字节，长包按入队顺序占用和释放。只复制，不在此处打印或写 UART。
+ * 留出至少一半事件给蓝牙连接状态和透传，业务上报拥塞不触发断链。 */
+int cp_post_report(unsigned char cmd, const unsigned char *data, unsigned short len)
+{
+    struct cp_message *msg;
+    if (!initialized || len > CP_REPORT_MAX || (len && !data)) {
+        return -1;
+    }
+    cp_lock();
+    if (!inbox.running || inbox.stopping || inbox.overflow || inbox.count >= CP_EVENTS / 2 ||
+        (len > sizeof(msg->info) && inbox.used_reports >= 2)) {
+        cp_unlock();
+        return -1;
+    }
+    msg = &inbox.events[(inbox.head + inbox.count) % CP_EVENTS];
+    msg->type = CP_UART_REPORT;
+    msg->report_cmd = cmd;
+    msg->len = len;
+    if (len > sizeof(msg->info)) {
+        msg->slot = inbox.next_report;
+        inbox.next_report ^= 1;
+        inbox.used_reports++;
+        memcpy(inbox.reports[msg->slot], data, len);
+    } else if (len) {
+        memcpy(msg->info, data, len);
+    }
+    inbox.count++;
+    cp_unlock();
+    cp_notify();
+    return 0;
 }
 
 int cp_stop_pending(void)
@@ -911,6 +948,17 @@ static void refresh_apple_company(const struct cp_message *msg)
 static void consume(const struct cp_message *msg)
 {
     switch (msg->type) {
+    case CP_UART_REPORT: {
+        const unsigned char *bytes = msg->len > sizeof(msg->info) ?
+                                     inbox.reports[msg->slot] : msg->info;
+        int rc = car_app_reply(msg->report_cmd, bytes, msg->len);
+        /* 连续电话簿只记录错误，禁止输出姓名、号码或媒体内容。 */
+        if (rc || (msg->report_cmd != GX_SEND_BT_PBAP && msg->report_cmd != GX_SEND_BT_PBAP_PART)) {
+            CAR_TRACE("[REPORT] cmd=0x%02X len=%u rc=%d\n", (unsigned)msg->report_cmd,
+                      (unsigned)msg->len, rc);
+        }
+        break;
+    }
     case CP_READY:
         CAR_TRACE("[BR] READY apply latest\n");
         link_state.ready = 1;
@@ -1056,6 +1104,7 @@ static void stop_stack(void)
     cp_lock();
     inbox.count = inbox.head = 0;
     inbox.used_slots = inbox.next_slot = 0;
+    inbox.used_reports = inbox.next_report = 0;
     inbox.overflow = inbox.running = inbox.stopping = 0;
     cp_unlock();
 }
@@ -1106,6 +1155,9 @@ void cp_poll(void)
         if (msg->type == CP_SPP_DATA) {
             inbox.used_slots--;
             packets++;
+        } else if (msg->type == CP_UART_REPORT && msg->len > sizeof(msg->info)) {
+            inbox.used_reports--;
+            packets++;
         }
         inbox.head = (inbox.head + 1) % CP_EVENTS;
         inbox.count--;
@@ -1119,6 +1171,11 @@ void cp_poll(void)
     for (unsigned char ch = 0; ch < CP_CHANNELS; ++ch) {
         pump_channel(ch);
     }
+}
+
+unsigned char cp_remote_type(void)
+{
+    return link_state.br ? link_state.company : 0;
 }
 
 unsigned char cp_selected_mode(void)
