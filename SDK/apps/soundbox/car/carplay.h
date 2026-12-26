@@ -64,6 +64,8 @@ void cp_post(enum cp_event type, const unsigned char *addr,
 /* 在任务回调返回前复制数据，返回 0 表示入队，-1 表示未接收。 */
 #define CP_REPORT_MAX 770u
 int cp_post_report(unsigned char cmd, const unsigned char *data, unsigned short len);
+/* 数据与 00 必须相邻，写失败不补成功。 */
+int cp_post_report_then_ok(unsigned char cmd, const unsigned char *data, unsigned short len);
 /* 仅 UART 任务读取当前厂商，用于选择手机时间查询接口。 */
 unsigned char cp_remote_type(void);
 /* SPP 状态、数据和发送额度都必须携带来源句柄，不能靠最近一次 FA 推断。 */

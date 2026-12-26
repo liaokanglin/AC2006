@@ -2007,6 +2007,7 @@ c_SRC_FILES += \
 /* 单独列出 CarPlay，关闭功能时移除服务记录和协议栈的弱符号覆盖。 */
 #if TCFG_CARPLAY_ENABLE
 c_SRC_FILES += \
+    apps/soundbox/car/car_media.c \
     apps/soundbox/car/car_ble.c \
     apps/soundbox/car/carplay.c \
     apps/soundbox/car/carplay_port.c \

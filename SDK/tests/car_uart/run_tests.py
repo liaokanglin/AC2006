@@ -62,9 +62,10 @@ def run_host(folder, cc, show_trace):
         ("UART", ["-DCARPLAY_HOST_TEST", "-DTCFG_CARPLAY_ENABLE=0", *sources,
                   TESTS / "test_frame.c", TESTS / "test_cmd.c"]),
         ("CarPlay/Android Auto/CarLife/HiCar", ["-DCARPLAY_HOST_TEST", *sources, CAR / "carplay.c", CAR / "carplay_sdp.c",
-                     "-I", TESTS, CAR / "car_ble.c",
+                     "-I", TESTS, CAR / "car_ble.c", CAR / "car_media.c",
                      TESTS / "test_carplay.c"]),
         ("Board", ["-DCARPLAY_HOST_TEST", TESTS / "test_board.c"]),
+        ("Media", ["-DCARPLAY_HOST_TEST", "-I", TESTS, CAR / "car_media.c", TESTS / "test_media.c"]),
         ("SPP", ["-DCARPLAY_HOST_TEST", "-I", TESTS / "spp_stub", CAR / "carplay_spp.c",
                  CAR / "carplay_sdp.c", TESTS / "test_spp.c"]),
     ]
@@ -84,8 +85,8 @@ def run_host(folder, cc, show_trace):
                 if show_trace or result.returncode or not line.startswith("[CAR]["):
                     print(line)
             result.check_returncode()
-            # SPP 组只编译通道适配层，不经过车机命令入口。
-            if label not in ("SPP", "Board") and (show_trace or any(line.startswith("[CAR][") for line in lines)):
+            # 仅 UART 与四种投屏联测经过真实车机命令入口。
+            if label not in ("SPP", "Board", "Media") and (show_trace or any(line.startswith("[CAR][") for line in lines)):
                 check_trace(lines)
 
 
@@ -102,7 +103,8 @@ def check_linked_carplay(compiler_bin, elf):
     required = ("car_bt_stack_msg", "car_bt_hci_msg", "car_uart_task", "cp_post",
                 "cp_sdp_filter", "cp_sdp_record", "cp_sdp_record_item", "a2dp_sdp_record_item",
                 "android_auto_uuid", "carlife_uuid", "hicar_fe35_uuid", "hicar_fe36_uuid",
-                "cp_sdp_record_b", "cp_sdp_record_item_b", "le_event", "read_gap", "gap_db",
+                "cp_sdp_record_b", "cp_sdp_record_item_b", "pbap_sdp_record_item", "map_sdp_record_item",
+                "car_media_music", "write_hid", "pairing_event", "le_event", "read_gap", "gap_db",
                 "sdp_record_item_begin", "sdp_record_item_end", "add_data_2_eir",
                 "user_sdp_uuid_connect_result", "spp_receive", "spp_state", "spp_wakeup")
     for name in required:
@@ -119,11 +121,12 @@ def check_linked_carplay(compiler_bin, elf):
 
     # 目标为 32 位。每条记录占位指针、句柄、SDP 指针各 4 字节，必须按条目对齐。
     # HiCar 双通道必须具有两个独立登记项，CarLife 则依赖 A2DP 建链事件。
-    # 三个条目均应保留在最终 ELF 中，且不能别名到同一位置。
+    # 五个条目均应保留在最终 ELF 中，且不能别名到同一位置。
     begin, end = symbols["sdp_record_item_begin"], symbols["sdp_record_item_end"]
-    records = ("cp_sdp_record_item", "cp_sdp_record_item_b", "a2dp_sdp_record_item")
+    records = ("cp_sdp_record_item", "cp_sdp_record_item_b", "a2dp_sdp_record_item",
+               "pbap_sdp_record_item", "map_sdp_record_item")
     if len({symbols[name] for name in records}) != len(records):
-        raise SystemExit("A2DP、FE35、FE36 的 SDP 登记项地址重复。")
+        raise SystemExit("电话簿、时间、音频或投屏的 SDP 登记项地址重复。")
     for name in records:
         item = symbols[name]
         if not (begin <= item and item + 12 <= end and (item - begin) % 12 == 0):

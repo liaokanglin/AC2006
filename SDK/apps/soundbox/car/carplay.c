@@ -26,7 +26,7 @@
 #define CP_TX_WINDOW           3u   /* BR67 扩展通道内部等待链表上限 5，给下层留余量 */
 #define CP_RX_SIZE          1648u   /* BR67 对本地扩展通道配置的最大单次回调 */
 #define CP_RX_SLOTS            4u
-#define CP_EVENTS             24u
+#define CP_EVENTS             32u
 
 /* 事件描述符和大块载荷分开保存。少量状态通知不会占掉整块数据缓冲，
  * 最多缓存四个完整手机数据包。队头在 UART 使用完之前始终归消费者所有。 */
@@ -37,16 +37,18 @@ struct cp_message {
     unsigned short len;
     unsigned char ch;           /* 根据 SDK 句柄得到的通道下标，和缓存槽位无关 */
     unsigned char slot;         /* 长数据在各自缓冲区的下标 */
-    unsigned char report_cmd;   /* 仅 CP_UART_REPORT 使用 */
+    unsigned char report_cmd, then_ok;  /* 以下仅 CP_UART_REPORT 使用 */
+    unsigned short offset, span;       /* 有效数据起点、含尾部空隙的占用长度 */
     unsigned char mode;         /* 入队时实际发布的模式，防止旧通道被当作新服务 */
 };
 
 static struct {
     struct cp_message events[CP_EVENTS];
     unsigned char bytes[CP_RX_SLOTS][1 + CP_RX_SIZE]; /* 预留 0C 通道前缀 */
-    /* 电话簿与曲目长包独用两块，不能挤掉 SPP 数据造成投屏断开。 */
-    unsigned char reports[2][CP_REPORT_MAX];
-    unsigned char next_report, used_reports;
+    /* 一条 vCard 最多 770 字节，普通记录远小于此值，按实际长度占用。
+     * 仍只分配两个最大包的空间，不能挤掉投屏数据。 */
+    unsigned char reports[2 * CP_REPORT_MAX];
+    unsigned short next_report, used_reports;
     unsigned char head, count;
     unsigned char next_slot, used_slots;
     unsigned char running;      /* 从投递 READY 到释放协议栈资源结束 */
@@ -247,28 +249,36 @@ void cp_post_channel(unsigned char ch, enum cp_event type, const unsigned char *
 
 /* SDK 回调传来的指针可能在返回后立即失效。短通知直接用事件内的
  * 32 字节，长包按入队顺序占用和释放。只复制，不在此处打印或写 UART。
- * 留出至少一半事件给蓝牙连接状态和透传，业务上报拥塞不触发断链。 */
-int cp_post_report(unsigned char cmd, const unsigned char *data, unsigned short len)
+ * 给蓝牙连接与透传保留 8 个事件，业务上报拥塞不触发断链。 */
+static int queue_report(unsigned char cmd, const unsigned char *data, unsigned short len,
+                        unsigned char then_ok)
 {
     struct cp_message *msg;
     if (!initialized || len > CP_REPORT_MAX || (len && !data)) {
         return -1;
     }
     cp_lock();
-    if (!inbox.running || inbox.stopping || inbox.overflow || inbox.count >= CP_EVENTS / 2 ||
-        (len > sizeof(msg->info) && inbox.used_reports >= 2)) {
+    if (!inbox.running || inbox.stopping || inbox.overflow || inbox.count >= CP_EVENTS - 8) {
         cp_unlock();
         return -1;
     }
     msg = &inbox.events[(inbox.head + inbox.count) % CP_EVENTS];
     msg->type = CP_UART_REPORT;
     msg->report_cmd = cmd;
+    msg->then_ok = then_ok;
     msg->len = len;
     if (len > sizeof(msg->info)) {
-        msg->slot = inbox.next_report;
-        inbox.next_report ^= 1;
-        inbox.used_reports++;
-        memcpy(inbox.reports[msg->slot], data, len);
+        /* 保持每帧连续，尾部放不下就从头写。空隙随这一帧一起释放。 */
+        unsigned int tail = sizeof(inbox.reports) - inbox.next_report;
+        msg->span = len + (tail < len ? tail : 0);
+        if (msg->span > sizeof(inbox.reports) - inbox.used_reports) {
+            cp_unlock();
+            return -1;
+        }
+        msg->offset = tail < len ? 0 : inbox.next_report;
+        memcpy(inbox.reports + msg->offset, data, len);
+        inbox.next_report = msg->offset + len;
+        inbox.used_reports += msg->span;
     } else if (len) {
         memcpy(msg->info, data, len);
     }
@@ -276,6 +286,16 @@ int cp_post_report(unsigned char cmd, const unsigned char *data, unsigned short 
     cp_unlock();
     cp_notify();
     return 0;
+}
+
+int cp_post_report(unsigned char cmd, const unsigned char *data, unsigned short len)
+{
+    return queue_report(cmd, data, len, 0);
+}
+
+int cp_post_report_then_ok(unsigned char cmd, const unsigned char *data, unsigned short len)
+{
+    return queue_report(cmd, data, len, 1);
 }
 
 int cp_stop_pending(void)
@@ -969,8 +989,14 @@ static void consume(const struct cp_message *msg)
     switch (msg->type) {
     case CP_UART_REPORT: {
         const unsigned char *bytes = msg->len > sizeof(msg->info) ?
-                                     inbox.reports[msg->slot] : msg->info;
+                                     inbox.reports + msg->offset : msg->info;
         int rc = car_app_reply(msg->report_cmd, bytes, msg->len);
+        /* 6951 查询手机时间和播放进度在数据后补 00。EF 首字节为 1
+         * 表示主动通知，不补 00。数据写失败也不能发出成功帧。 */
+        if (!rc && (msg->then_ok || msg->report_cmd == GX_SEND_BT_MUSIC_PLAYING_TIME ||
+                    (msg->report_cmd == GX_SEND_PHONE_TIME && msg->len && !bytes[0]))) {
+            answer_ok();
+        }
         /* 连续电话簿只记录错误，禁止输出姓名、号码或媒体内容。 */
         if (rc || (msg->report_cmd != GX_SEND_BT_PBAP && msg->report_cmd != GX_SEND_BT_PBAP_PART)) {
             CAR_TRACE("[REPORT] cmd=0x%02X len=%u rc=%d\n", (unsigned)msg->report_cmd,
@@ -1177,7 +1203,10 @@ void cp_poll(void)
             inbox.used_slots--;
             packets++;
         } else if (msg->type == CP_UART_REPORT && msg->len > sizeof(msg->info)) {
-            inbox.used_reports--;
+            inbox.used_reports -= msg->span;
+            if (!inbox.used_reports) {
+                inbox.next_report = 0;
+            }
             packets++;
         }
         inbox.head = (inbox.head + 1) % CP_EVENTS;

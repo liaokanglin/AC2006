@@ -31,6 +31,14 @@
 #endif
 #undef TCFG_BT_SUPPORT_SPP
 #define TCFG_BT_SUPPORT_SPP 1
+/* D6/D8 电话簿、EE 手机时间和 E0/F2 曲目信息需要对应的协议栈能力。
+ * 仅车机业务编译时打开，不改变串口单独测试和原厂配置。 */
+#undef TCFG_BT_SUPPORT_PBAP
+#define TCFG_BT_SUPPORT_PBAP 1
+#undef TCFG_BT_SUPPORT_MAP
+#define TCFG_BT_SUPPORT_MAP 1
+#undef TCFG_BT_MUSIC_INFO_ENABLE
+#define TCFG_BT_MUSIC_INFO_ENABLE 1
 #endif
 
 #if TCFG_CAR_UART_ENABLE

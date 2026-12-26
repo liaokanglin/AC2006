@@ -10,6 +10,8 @@
 #include "carplay.h"
 #include "ble_stub.h"
 #include "carplay_port.h"
+#include "car_media.h"
+#include "media_stub.h"
 #include "carplay_spp.h"
 #include <assert.h>
 #include <limits.h>
@@ -51,6 +53,28 @@ static struct {
 } replies[4];
 static unsigned int count;
 static int fail_checksum_reply;
+
+/* 联测只替换硬件，验证串口帧经过真实分发、业务处理、回调队列再写回。
+ * 独立 Media 组另外覆盖各 SDK 控制码和异常分支。 */
+struct bt_mode_var g_bt_hdl = {1, 0};
+static unsigned int media_op;
+static int irq_off;
+void local_irq_disable(void) { assert(!irq_off); irq_off = 1; }
+void local_irq_enable(void) { assert(irq_off); irq_off = 0; }
+void bt_key_vol_up(void) {}
+void bt_key_vol_down(void) {}
+unsigned char bt_get_call_status(void) { return 1; }
+short app_audio_volume_max_query(int state) { assert(state == AppVol_BT_MUSIC); return 31; }
+void app_audio_set_volume(unsigned char state, short value, unsigned char fade)
+{
+    assert(state == APP_AUDIO_STATE_MUSIC && value == 10 && fade);
+}
+unsigned int bt_cmd_prepare(USER_CMD_TYPE op, unsigned short len, unsigned char *data)
+{
+    assert(!locked && !irq_off && (!len || data));
+    media_op = op;
+    return 0;
+}
 
 int car_uart_start(void) { return 0; }
 void car_uart_wake(void) {}
@@ -405,7 +429,7 @@ static void test_reports(void)
     assert(cp_post_report(0xdb, status, 2) == 0);
     status[1] = 0;
     record[0] = 8;
-    assert(cp_post_report(0xd9, record, 33) == 0);
+    assert(cp_post_report(0xd9, record, 770) == 0);
     assert(cp_post_report(0xd7, record, 33) < 0);
     assert(!count);
     cp_poll();
@@ -414,11 +438,66 @@ static void test_reports(void)
     check(0, 0xd7, record, 770);
     check(1, 0xdb, (unsigned char[]){1, 2}, 2);
     record[0] = 8;
-    check(2, 0xd9, record, 33);
+    check(2, 0xd9, record, 770);
     count = 0;
     assert(!cp_post_report(0xe1, record, 386));
     cp_poll();
     expect(0xe1, record, 386);
+    /* 20 条 60 字节的通讯录连续回调不能因两块长包区提前丢帧。 */
+    for (unsigned int i = 0; i < 20; i++) {
+        record[0] = i;
+        assert(!cp_post_report(0xd7, record, 60));
+    }
+    for (unsigned int i = 0; i < 10; i++) {
+        cp_poll();
+        assert(count == 2 && replies[0].data[0] == 2*i && replies[1].data[0] == 2*i+1);
+        count = 0;
+        if (i == 4) {
+            /* 尾部不够，重用刚释放的开头。 */
+            record[0] = 20;
+            assert(!cp_post_report_then_ok(0xd7, record, 386));
+        }
+    }
+    cp_poll();
+    expect_then_ok(0xd7, record, 386);
+    unsigned char time[8] = {0};
+    assert(!cp_post_report(0xef, time, 8));
+    cp_poll();
+    expect_then_ok(0xef, time, 8);
+    time[0] = 1;
+    assert(!cp_post_report(0xef, time, 8));
+    cp_poll();
+    expect(0xef, time, 8);
+    assert(!cp_post_report(0xf3, time, 4));
+    cp_poll();
+    expect_then_ok(0xf3, time, 4);
+}
+
+static void test_media_frames(void)
+{
+    request(0xd2, (unsigned char[]){10}, 1);
+    assert(media_op == USER_CTRL_HFP_CALL_SET_VOLUME);
+    expect_ok();
+    request(0xdd, (unsigned char[]){1}, 1);
+    assert(media_op == USER_CTRL_HFP_CALL_ANSWER);
+    expect_ok();
+    request(0xe0, (unsigned char[]){1}, 1);
+    expect_ok();
+    request(0xf2, NULL, 0);
+    assert(!count && media_op == USER_CTRL_AVCTP_OPID_GET_PLAY_TIME);
+    car_media_music(0x10, 125000, NULL, 0);
+    car_media_music(0x11, 1000, NULL, 0);
+    assert(!count);
+    cp_poll();
+    expect_then_ok(0xf3, (unsigned char[]){125, 0, 1, 0}, 4);
+    request(0xd6, NULL, 0);
+    assert(!count && media_op == USER_CTRL_PBAP_READ_ALL);
+    car_media_phonebook(255, (const unsigned char *)"close", NULL, NULL);
+    assert(!count);
+    cp_poll();
+    expect_then_ok(0xd7, (unsigned char[]){255,255,5,'c','l','o','s','e',0,0}, 10);
+    request(0xe0, (unsigned char[]){0}, 1);
+    expect_ok();
 }
 
 static void test_local_name(void)
@@ -1904,6 +1983,7 @@ int main(void)
     test_select_and_discovery();
     test_reports();
     test_local_name();
+    test_media_frames();
     test_incoming();
     test_stream();
     test_first_tx_failure();

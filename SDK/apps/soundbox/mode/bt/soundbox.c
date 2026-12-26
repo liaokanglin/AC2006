@@ -20,6 +20,8 @@
 #include "app_config.h"
 #if TCFG_CARPLAY_ENABLE
 #include "car/carplay.h"
+#include "car/car_media.h"
+#include "car/car_trace.h"
 #endif
 #include "app_action.h"
 
@@ -190,7 +192,12 @@ void bredr_handle_register()
 
 #if TCFG_BT_MUSIC_INFO_ENABLE
     //获取歌曲信息回调
+#if TCFG_CARPLAY_ENABLE
+    bt_music_info_handle_register(car_media_music);
+    CAR_TRACE("[MEDIA] music handler registered\n");
+#else
     bt_music_info_handle_register(user_get_bt_music_info);
+#endif
 #endif
 
 #if TCFG_USER_EMITTER_ENABLE
@@ -358,8 +365,6 @@ void bt_function_select_init()
     bt_make_ble_address(tmp_ble_addr, (void *)bt_get_mac_addr());
 #endif
     le_controller_set_mac((void *)tmp_ble_addr);
-    printf_buf((void *)bt_get_mac_addr(), 6);
-    printf_buf((void *)tmp_ble_addr, 6);
 #endif
 
 #if ((TCFG_LE_AUDIO_APP_CONFIG & (LE_AUDIO_UNICAST_SINK_EN | LE_AUDIO_JL_UNICAST_SINK_EN | LE_AUDIO_JL_AURACAST_SINK_EN)))
@@ -426,7 +431,8 @@ static int bt_connction_status_event_handler(struct bt_event *bt)
 #if TCFG_USER_TWS_ENABLE
         bt_tws_phone_connected();
 #endif
-#if TCFG_BT_SUPPORT_MAP
+/* 6951 由主控 EE 触发，连接成功不主动请求手机时间。 */
+#if TCFG_BT_SUPPORT_MAP && !TCFG_CARPLAY_ENABLE
         bt_cmd_prepare(USER_CTRL_MAP_READ_TIME, 0, NULL);
 #endif
         if (get_vm_ram_storage_enable()) {
@@ -524,7 +530,6 @@ static void bt_in_ear_detection_test_state_handle(u8 state, u8 *value)
 static void bt_vendor_meta_event_handle(u8 sub_evt, u8 *arg, u8 len)
 {
     log_info("vendor event:%x\n", sub_evt);
-    log_info_hexdump(arg, 6);
 
     if (sub_evt != HCI_SUBEVENT_VENDOR_TEST_MODE_CFG) {
         log_info("unknow_sub_evt:%x\n", sub_evt);
@@ -543,7 +548,7 @@ static void bt_vendor_meta_event_handle(u8 sub_evt, u8 *arg, u8 len)
 static int bt_hci_event_handler(struct bt_event *bt)
 {
     //对应原来的蓝牙连接上断开处理函数  ,bt->value=reason
-    log_info("-----------bt_hci_event_handler reason %x %x", bt->event, bt->value);
+    log_info("bt_hci_event_handler event %x", bt->event);
 
     if (bt->event == HCI_EVENT_VENDOR_REMOTE_TEST) {
         if (bt->value == VENDOR_TEST_DISCONNECTED) {
@@ -591,7 +596,6 @@ static int bt_hci_event_handler(struct bt_event *bt)
 #if (THIRD_PARTY_PROTOCOLS_SEL & GFPS_EN)
         if (gfps_ble_connect_state_get()) {
             gfps_provider_passkey_set(bt->value);
-            log_info("passkey %6u", bt->value);
         } else
 #endif
         {
@@ -603,7 +607,7 @@ static int bt_hci_event_handler(struct bt_event *bt)
         ///<可以开始输入6位passkey
         break;
     case HCI_EVENT_USER_PRESSKEY_NOTIFICATION:
-        log_info(" HCI_EVENT_USER_PRESSKEY_NOTIFICATION %x\n", bt->value);
+        log_info(" HCI_EVENT_USER_PRESSKEY_NOTIFICATION\n");
         ///<可用于显示输入passkey位置 value 0:start  1:enrer  2:earse   3:clear  4:complete
         break;
     case HCI_EVENT_PIN_CODE_REQUEST :
@@ -1082,7 +1086,25 @@ static int app_bt_exit()
     return 0;
 }
 
-#if TCFG_BT_SUPPORT_MAP
+#if TCFG_BT_SUPPORT_MAP && TCFG_CARPLAY_ENABLE
+void phone_date_and_time_feedback(u8 *data, u16 len)
+{
+    car_media_hfp_time(data, len);
+}
+
+/* BR67 map.c 同时调用两个弱符号。忽略默认打印原始数据的接口，
+ * 只通过带结果码的回调处理一次，避免重复上报和输出隐私。 */
+void map_phone_date_and_time_feedback(u8 *data, u16 len)
+{
+    (void)data;
+    (void)len;
+}
+
+void map_get_time_data(char *time, int status)
+{
+    car_media_map_time(time, status);
+}
+#elif TCFG_BT_SUPPORT_MAP
 #define    PROFILE_CMD_TRY_AGAIN_LATER      -1004
 void bt_get_time_date()
 {

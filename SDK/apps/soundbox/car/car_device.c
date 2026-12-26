@@ -1,4 +1,4 @@
-#include "app_config.h"
+#include "car_trace.h"
 
 #if TCFG_CAR_UART_ENABLE
 #include "system/includes.h"
@@ -9,7 +9,7 @@
 #include "car_device.h"
 #if TCFG_CARPLAY_ENABLE
 #include "carplay.h"
-#include "car_trace.h"
+#include "car_media.h"
 #endif
 
 /*
@@ -22,6 +22,17 @@
 static volatile unsigned char classic_connected;
 #endif
 static volatile unsigned char sco_connected;
+
+#if TCFG_CARPLAY_ENABLE
+/* DB、F1、F6 的主动上报标志都是 01。只在任务中复制投递，发送由车机任务完成。 */
+static void report_status(unsigned char cmd, unsigned char value)
+{
+    const unsigned char status[2] = {1, value};
+    int rc = cp_post_report(cmd, status, sizeof(status));
+    CAR_TRACE("[MEDIA] event=%02X state=%u post=%d\n", (unsigned)cmd, (unsigned)value, rc);
+    (void)rc;
+}
+#endif
 
 static int car_stack_event(int *message)
 {
@@ -39,6 +50,9 @@ static int car_stack_event(int *message)
         classic_connected = 0;
 #endif
         sco_connected = 0;
+#if TCFG_CARPLAY_ENABLE
+        car_media_disconnect();
+#endif
         break;
     case BT_STATUS_RECONN_OR_CONN:
 #if !TCFG_CARPLAY_ENABLE
@@ -49,6 +63,26 @@ static int car_stack_event(int *message)
             unsigned char reconnect = (bt->value != 0);
             cp_post(CP_BR_UP, bt->args, &reconnect, 1);
         }
+        break;
+    case BT_STATUS_PHONE_INCOME:
+        report_status(GX_SEND_BT_CALL_STATUS, 2);
+        break;
+    case BT_STATUS_PHONE_OUT:
+        report_status(GX_SEND_BT_CALL_STATUS, 3);
+        break;
+    case BT_STATUS_PHONE_ACTIVE:
+        report_status(GX_SEND_BT_CALL_STATUS, 4);
+        break;
+    case BT_STATUS_PHONE_HANGUP:
+        car_media_number(NULL);
+        report_status(GX_SEND_BT_CALL_STATUS, 1);
+        break;
+    case BT_STATUS_PHONE_NUMBER:
+        car_media_number((const unsigned char *)bt->value);
+        break;
+    case BT_STATUS_A2DP_MEDIA_START:
+    case BT_STATUS_A2DP_MEDIA_STOP:
+        report_status(GX_SEND_A2DP_PLAYING_STATUS, car_device_play_status());
         break;
     case BT_STATUS_CONN_HFP_CH:
         if (cp_sdp_mode() == CP_MODE_CARPLAY) {
@@ -70,6 +104,9 @@ static int car_stack_event(int *message)
     case BT_STATUS_SCO_STATUS_CHANGE:
         /* BR67 的 phone_call.c 和 AC695 都以 0xFF 表示 SCO 释放。 */
         sco_connected = (bt->value != 0xff);
+#if TCFG_CARPLAY_ENABLE
+        report_status(GX_SEND_BT_CALLING_SCO_STATUS, sco_connected);
+#endif
         break;
     default:
         break;
@@ -94,6 +131,7 @@ static int car_hci_event(int *message)
         sco_connected = 0;
 #if TCFG_CARPLAY_ENABLE
         unsigned char reason = (unsigned char)bt->value;
+        car_media_disconnect();
         cp_post(CP_BR_DOWN, bt->args, &reason, 1);
     } else if ((bt->event == HCI_EVENT_CONNECTION_COMPLETE ||
                 bt->event == BTSTACK_EVENT_HCI_CONNECTIONS_DELETE) &&
@@ -116,6 +154,25 @@ APP_MSG_HANDLER(car_bt_hci_msg) = {
     .from = MSG_FROM_BT_HCI,
     .handler = car_hci_event,
 };
+
+#if CAR_TRACE_ENABLED
+/* 04 入队成功只表示请求已提交。跟随 app_core 原有的进入、退出消息，
+ * 打印真正的前台变化，不在回调中再次切模式或向主控补发应答。 */
+static int car_mode_event(int *msg)
+{
+    if (msg[0] == APP_MSG_ENTER_MODE || msg[0] == APP_MSG_EXIT_MODE) {
+        CAR_TRACE("[BOARD] mode %s id=%u\n", msg[0] == APP_MSG_ENTER_MODE ? "enter" : "exit",
+                  (unsigned)(msg[1] & 0xff));
+    }
+    return 0;
+}
+
+APP_MSG_HANDLER(car_mode_msg) = {
+    .owner = 0xff,
+    .from = MSG_FROM_APP,
+    .handler = car_mode_event,
+};
+#endif
 
 unsigned char car_device_read_name(unsigned char *out, unsigned char capacity)
 {

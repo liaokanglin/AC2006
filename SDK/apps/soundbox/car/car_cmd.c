@@ -7,6 +7,7 @@
 #if TCFG_CARPLAY_ENABLE
 #include "carplay.h"
 #include "car_ble.h"
+#include "car_media.h"
 #endif
 #include <string.h>
 
@@ -179,6 +180,19 @@ enum car_cmd_result car_cmd_dispatch(unsigned char cmd, const unsigned char *dat
     case GX_SET_BT_FMRX_DAC_EQ_MODE:     /* EC 音效预设或十段自定义增益 */
         return car_board_command(cmd, data, len);
 #if TCFG_CARPLAY_ENABLE
+    case MY_SET_VOL:                     /* 0xD2 设置音乐、通话音量 */
+    case GX_GET_BT_PBAP:                 /* 0xD6 全部电话簿 */
+    case GX_GET_BT_PBAP_PART:            /* 0xD8 部分电话簿 */
+    case GX_SET_BT_CALL_BACK:            /* 0xDC 拨号 */
+    case GX_SET_BT_CALL_STATUS:          /* 0xDD 接听或挂断 */
+    case GX_GET_BT_CALLING_PHONE_NUMBER: /* 0xDE 当前号码 */
+    case GX_SET_BT_DTMF_SEND:            /* 0xED DTMF */
+    case GX_SET_BT_CALLING_SCO_STATUS:   /* 0xF4 切换 SCO */
+    case GX_SET_BT_MUSIC_STATUS:         /* 0xE2 播放控制 */
+    case GX_SET_BT_MUSIC_TRACK_DETAILS:  /* 0xE0 曲目信息开关 */
+    case GX_GET_BT_MUSIC_PLAYING_TIME:   /* 0xF2 音乐播放时间 */
+    case GX_GET_PHONE_TIME:              /* 0xEE 查询手机时间 */
+        return car_media_command(cmd, data, len);
     case GX_SET_HID_DESCRIPTOR:         /* B0 修改 HID 报告描述符 */
     case GX_SET_HID_MESSAGE:            /* B1 首字节为 Report ID */
     case GX_SET_HID_DEVICE_NAME:        /* B2 独立 BLE 名称 */

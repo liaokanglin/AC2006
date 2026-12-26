@@ -992,7 +992,9 @@
 <Unit filename="apps/soundbox/car/car_frame.h" />
 <Unit filename="apps/soundbox/car/car_uart.c"><Option compilerVer="CC"/></Unit>
 <Unit filename="apps/soundbox/car/car_uart.h" />
+<Unit filename="apps/soundbox/car/car_media.c"><Option compilerVer="CC"/></Unit>
 <Unit filename="apps/soundbox/car/car_ble.c"><Option compilerVer="CC"/></Unit>
+<Unit filename="apps/soundbox/car/car_media.h" />
 <Unit filename="apps/soundbox/car/car_ble.h" />
 <Unit filename="apps/soundbox/car/carplay.c"><Option compilerVer="CC"/></Unit>
 <Unit filename="apps/soundbox/car/carplay.h" />

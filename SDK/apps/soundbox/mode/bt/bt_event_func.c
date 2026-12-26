@@ -10,6 +10,7 @@
 #include "app_main.h"
 #if TCFG_CARPLAY_ENABLE
 #include "car/carplay.h"
+#include "car/car_media.h"
 #endif
 #include "app_testbox.h"
 #include "tone_player.h"
@@ -67,7 +68,7 @@ void bt_ble_exit(void)
 /*************************************************************************************************/
 void bt_send_keypress(u8 key)
 {
-    printf("bt_send_keypress:%d", key);
+    /* 配对输入不进入日志。 */
     bt_cmd_prepare(USER_CTRL_KEYPRESS, 1, &key);
 }
 
@@ -224,9 +225,8 @@ void bt_read_remote_name(u8 status, u8 *addr, u8 *name)
     if (status) {
         printf("remote_name fail \n");
     } else {
-        printf("remote_name : %s \n", name);
+        printf("remote_name ok\n");
     }
-    put_buf(addr, 6);
 #endif
 #if TCFG_USER_EMITTER_ENABLE
     emitter_search_noname(status, addr, name);
@@ -246,6 +246,7 @@ void bt_read_remote_name(u8 status, u8 *addr, u8 *name)
    要半秒或者1秒获取就做个定时发这个命令
 */
 /*----------------------------------------------------------------------------*/
+#if !TCFG_CARPLAY_ENABLE
 #include "math.h"
 static void ms_to_time(u8 *info, u16 len)
 {
@@ -294,10 +295,12 @@ static void bt_music_player_time_deal(void *priv)
         bt_cmd_prepare(USER_CTRL_AVCTP_OPID_GET_PLAY_TIME, 0, NULL);
     }
 }
+#endif
 //播歌时配置为1
 void bt_music_player_time_timer_deal(u8 en)
 {
-#if TCFG_BT_MUSIC_INFO_ENABLE
+/* 车机由 F2 主动发起，禁止音箱演示定时器插入额外进度。 */
+#if TCFG_BT_MUSIC_INFO_ENABLE && !TCFG_CARPLAY_ENABLE
     if (en) {
         if (g_bt_hdl.get_music_player_timer == 0) {
             g_bt_hdl.get_music_player_timer  = sys_timer_add(NULL, bt_music_player_time_deal, 800);
@@ -606,6 +609,9 @@ u8 bt_sco_state(void)
 /*----------------------------------------------------------------------------*/
 void bt_phonebook_packet_handler(u8 type, const u8 *name, const u8 *number, const u8 *date)
 {
+#if TCFG_CARPLAY_ENABLE
+    car_media_phonebook(type, name, number, date);
+#else
     static u16 number_cnt = 0;
     printf("NO.%d:", number_cnt);
     number_cnt++;
@@ -622,6 +628,7 @@ void bt_phonebook_packet_handler(u8 type, const u8 *name, const u8 *number, cons
     if (date) {
         printf("date:%s ", date);
     }
+#endif
 }
 
 /* --------------------------------------------------------------------------*/
